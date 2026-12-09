@@ -305,6 +305,14 @@ class ChatCompletionsClient(
          */
         private var closedByServer = false
 
+        /**
+         * **Un texte de réponse a réellement coulé.** Ni raisonnement, ni outil : le texte que
+         * la personne lit. Un flux qui se ferme sans fin annoncée **et** sans un caractère de
+         * texte n'est pas une réponse coupée — c'est un tour que l'hôte a clos sans répondre
+         * ([TransportError.EmptyReply]), et les deux cas ne se disent pas pareil.
+         */
+        private var sawText = false
+
         suspend fun pump(response: Response) {
             val body = response.body
             if (body == null) {
@@ -336,6 +344,10 @@ class ChatCompletionsClient(
             // C'est le défaut signalé comme « la réponse se coupe » : le tour finissait en `Done`,
             // sans erreur, sur un texte arrêté au milieu d'une phrase.
             if (!done && !closedByServer) {
+                // **Rien n'a coulé** : pas un caractère de texte, pas un fragment en attente.
+                // L'hôte a clos le tour sans répondre — le dire comme tel, pas comme une
+                // réponse coupée qui n'a jamais commencé.
+                if (!sawText && pending.isEmpty()) throw TransportError.EmptyReply()
                 throw TransportError.Truncated()
             }
 
@@ -482,10 +494,14 @@ class ChatCompletionsClient(
                     // ni `[DONE]`. Sans cette marque, un serveur qui ignore `stream` voyait sa
                     // réponse entière rejetée comme une coupure.
                     closedByServer = true
+                    sawText = true
                     scope.send(TurnEvent.TextFinal(whole))
                 }
                 val delta = choice.delta ?: continue
-                delta.content?.takeIf { it.isNotEmpty() }?.let { scope.send(TurnEvent.TextDelta(it)) }
+                delta.content?.takeIf { it.isNotEmpty() }?.let { text ->
+                    sawText = true
+                    scope.send(TurnEvent.TextDelta(text))
+                }
                 val reasoning = delta.reasoningContent ?: delta.reasoning
                 reasoning?.takeIf { it.isNotEmpty() }?.let { scope.send(TurnEvent.ReasoningDelta(it)) }
                 for (toolCall in delta.toolCalls.orEmpty()) {

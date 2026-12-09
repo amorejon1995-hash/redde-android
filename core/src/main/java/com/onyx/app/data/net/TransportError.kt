@@ -45,6 +45,13 @@ sealed class TransportError(message: String? = null, cause: Throwable? = null) :
     class Truncated : TransportError("truncated")
 
     /**
+     * Le flux s'est fermé sans **aucun** contenu et sans fin annoncée : l'hôte a clos le tour
+     * sans répondre. Ce n'est pas une réponse coupée — il n'y a jamais eu de réponse — et le
+     * dire comme un « coupé » envoie la personne chercher une coupure qui n'existe pas.
+     */
+    class EmptyReply : TransportError("empty_reply")
+
+    /**
      * Une erreur applicative du serveur (le `error` d'une réponse JSON-RPC), avec son code : un
      * `-32601` dit une méthode que ce Dashboard ne connaît pas, un `5119` une question déjà
      * répondue ailleurs. Miroir de `HermesServeClient.RPCError` (`Echo/Services/Transport/ServerGroups`).
@@ -72,7 +79,7 @@ sealed class TransportError(message: String? = null, cause: Throwable? = null) :
     /** Vrai si l'erreur est probablement transitoire et vaut un nouvel essai. */
     val isTransient: Boolean
         get() = when (this) {
-            is Unreachable, is StreamLost, is Timeout, is Truncated -> true
+            is Unreachable, is StreamLost, is Timeout, is Truncated, is EmptyReply -> true
             is Http -> status == 408 || status == 429 || status in 500..599
             else -> false
         }
@@ -156,6 +163,11 @@ sealed class TransportError(message: String? = null, cause: Throwable? = null) :
                 "La réponse s'est interrompue avant la fin. Réessayez."
             } else {
                 "The reply was cut off before the end. Try again."
+            }
+            is EmptyReply -> if (french) {
+                "Hermès a fermé le tour sans répondre. Réessayez."
+            } else {
+                "Hermes closed the turn without replying. Try again."
             }
             is Rpc -> if (french) "Le serveur a refusé : ${message.orEmpty()}" else "The server refused: ${message.orEmpty()}"
             is Unreachable -> if (french) {

@@ -104,6 +104,46 @@ object ModelCatalog {
         usable(parsed).map { it.copy(profile = it.profile ?: profile) }
     }
 
+    /**
+     * **Les offres brutes de la passerelle pour UN profil** : `GET /p/<profil>/v1/models` (la
+     * racine pour le profil principal), **sans** écarter l'alias.
+     *
+     * L'alias n'est pas un nom de modèle — [usable] a raison de l'écarter quand le serveur
+     * publie de vrais modèles. Mais un serveur qui ne publie **que** son alias laisse la
+     * feuille vide (« No model matches ») alors qu'un modèle est bel et bien servi, et que le
+     * chat le demande par ce nom-là. Quand rien d'autre n'existe, l'alias est l'offre : la
+     * feuille le montre, et le choisir écrit exactement le nom que le chat envoie déjà.
+     */
+    suspend fun fetchGatewayOffers(config: ServerConfig, profile: String): List<ModelChoice> =
+        withContext(Dispatchers.IO) {
+            if (config.apiBaseUrl.isBlank()) return@withContext emptyList()
+            val path = if (profile == DEFAULT_PROFILE) {
+                ENDPOINT_MODELS
+            } else {
+                "/p/" + profile + ENDPOINT_MODELS
+            }
+            val request = Request.Builder()
+                .url(config.apiBaseUrl + path)
+                .get()
+                .header("Accept", "application/json")
+                .header("User-Agent", OnyxHttp.USER_AGENT)
+                .apply {
+                    val key = config.effectiveApiKey.trim()
+                    if (key.isNotEmpty()) header("Authorization", "Bearer $key")
+                }
+                .build()
+            val parsed = try {
+                OnyxHttp.shortClient(12L).newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@withContext emptyList()
+                    val body = runCatching { response.peekBody(MAX_BODY).string() }.getOrDefault("")
+                    parse(body)
+                }
+            } catch (error: IOException) {
+                emptyList()
+            }
+            parsed.map { it.copy(profile = it.profile ?: profile) }
+        }
+
     // -----------------------------------------------------------------------------------------
     // L'agrégat des profils — la feuille montre **tous** les profils, pas l'alias de la passerelle
     // -----------------------------------------------------------------------------------------
@@ -132,10 +172,19 @@ object ModelCatalog {
         val profiles = runCatching { fetchProfiles(config) }.getOrDefault(emptyList())
 
         // Le tableau de bord n'a pas répondu : on retombe sur le serveur actif, avec son seul
-        // modèle — et **jamais** son alias de passerelle.
+        // modèle. Si ce seul modèle est l'alias de la passerelle, il est montré quand même :
+        // c'est l'unique offre réelle du serveur, et une feuille vide dirait un mensonge.
         if (profiles.isEmpty()) {
             val models = runCatching { fetch(config) }.getOrDefault(emptyList())
             val name = config.effectiveProfile ?: DEFAULT_PROFILE
+            if (models.isEmpty()) {
+                val offers = runCatching { fetchGatewayOffers(config, name) }.getOrDefault(emptyList())
+                if (offers.isNotEmpty()) {
+                    return@withContext listOf(
+                        ProfileCatalog(profile = name, models = offers, state = ProfileState.READY),
+                    )
+                }
+            }
             if (models.isEmpty() && !config.hasServeCredentials) return@withContext emptyList()
             val state = if (models.isEmpty()) ProfileState.UNREACHABLE else ProfileState.READY
             return@withContext listOf(ProfileCatalog(profile = name, models = models, state = state))
@@ -152,10 +201,28 @@ object ModelCatalog {
             }.mapValues { (_, deferred) -> deferred.await() }
         }
 
-        buildCatalog(
+        val catalogs = buildCatalog(
             profiles = profiles,
             options = options.mapNotNull { (name, rows) -> rows?.let { name to it } }.toMap(),
         )
+        // **Un profil resté vide reçoit l'offre de sa passerelle.** Son tableau de bord n'a
+        // rien publié pour lui (aucun fournisseur connecté, aucune option), mais sa route
+        // `/p/<profil>/v1/models` sert au moins l'alias — le modèle que le chat lui demande
+        // déjà. Le montrer vaut mieux qu'une feuille qui déclare « aucun modèle » sous un
+        // bot qui répond.
+        catalogs.map { entry ->
+            if (entry.models.isNotEmpty()) {
+                entry
+            } else {
+                val offers = runCatching { fetchGatewayOffers(config, entry.profile) }
+                    .getOrDefault(emptyList())
+                if (offers.isEmpty()) {
+                    entry
+                } else {
+                    entry.copy(models = offers, state = ProfileState.PARTIAL)
+                }
+            }
+        }
     }
 
     /** `GET api/profiles` : le registre des profils du tableau de bord. Vide s'il n'est pas joignable. */

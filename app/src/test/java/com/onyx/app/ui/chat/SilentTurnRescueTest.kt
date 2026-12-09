@@ -67,7 +67,7 @@ class SilentTurnRescueTest {
         // chez l'hôte, et c'est exactement ce que le veilleur doit aller chercher.
         assertTrue(
             "la coupure est reconnue à sa cause, pas à un silence",
-            source.contains("val cut = !phase.isStreaming && session.failure is TransportError.Truncated"),
+            source.contains("session.failure is TransportError.Truncated || session.failure is TransportError.EmptyReply"),
         )
         assertTrue(
             "l'échec est effacé par la réponse complète",

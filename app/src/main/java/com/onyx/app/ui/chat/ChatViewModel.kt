@@ -165,6 +165,8 @@ class ChatViewModel(
     private var recoveryJob: Job? = null
     /** The silence watcher: it re-reads the session when the stream sends nothing more. */
     private var rescueJob: Job? = null
+    /** Turns already auto-retried once after an empty reply: never twice for the same bubble. */
+    private val autoRetriedTurns = mutableSetOf<String>()
     /** The older page of the open thread (see [loadEarlier]): only one fetch at a time. */
     private var earlierJob: Job? = null
     private var retryAttempt = 0
@@ -2104,10 +2106,12 @@ class ChatViewModel(
         rescueJob?.cancel()
         rescueJob = viewModelScope.launch {
             var essais = 0
+            var polls = 0
             while (essais < RESCUE_ATTEMPTS) {
                 delay(RESCUE_POLL_MS)
                 val session = turns.session(conversation) ?: return@launch
                 val phase = session.phase
+                polls += 1
                 // **Two cases to catch up on, and only one before.**
                 //
                 //  1. the turn is still alive but the stream has gone quiet (agent thinking, slow tool):
@@ -2117,8 +2121,13 @@ class ChatViewModel(
                 //     exited right here — the bubble stayed truncated with an error, while
                 //     the host had finished writing the reply. This is precisely the
                 //     disconnect: the reply exists, and the app does not go fetch it.
-                val cut = !phase.isStreaming && session.failure is TransportError.Truncated
+                //  3. the host **closed the turn without replying** (`TransportError.EmptyReply`):
+                //     the same host re-read applies first — the reply may have landed there —
+                //     but three polls without one are enough: below, the turn is replayed once.
+                val cut = !phase.isStreaming &&
+                    (session.failure is TransportError.Truncated || session.failure is TransportError.EmptyReply)
                 if (!phase.isStreaming && !cut) return@launch
+                if (session.failure is TransportError.EmptyReply && polls >= 3) break
                 if (!cut && phase.quietSeconds(System.currentTimeMillis()) < RESCUE_AFTER_SECONDS) continue
                 val id = session.serverSessionId ?: serverSessionId ?: continue
                 essais += 1
@@ -2134,6 +2143,19 @@ class ChatViewModel(
                 session.edit { message -> message.copy(text = fusion, isStreaming = false, error = null) }
                 session.succeed()
                 return@launch
+            }
+            // **One automatic replay for an empty turn, and only one.** The host closed the
+            // turn without writing anything and no reply was recovered from it: replaying the
+            // same prompt once is what the person would tap anyway. Guarded three ways — this
+            // conversation is the one on screen, the failed bubble is still there with its
+            // error, and this bubble was never auto-retried before.
+            val settled = turns.session(conversation) ?: return@launch
+            if (settled.failure is TransportError.EmptyReply &&
+                conversationId == conversation &&
+                autoRetriedTurns.add(assistantId) &&
+                _state.value.messages.any { it.id == assistantId && it.error != null }
+            ) {
+                retry()
             }
         }
     }

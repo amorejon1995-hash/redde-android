@@ -141,4 +141,20 @@ class ChatCompletionsCutTest {
         assertEquals("Réponse entière", texte)
         assertTrue("une réponse non streamée est complète", evenements.last() is TurnEvent.Done)
     }
+
+    @Test
+    fun `un flux qui se ferme sans aucun contenu est un tour vide, pas une troncature`() {
+        // L'hôte a accepté le tour puis a fermé le flux sans un caractère de texte, sans
+        // [DONE], sans finish_reason : il n'y a jamais eu de réponse à couper. Le dire
+        // « tronqué » envoie la personne chercher une coupure qui n'existe pas ; le tour
+        // part en `EmptyReply`, que l'app rejoue une fois toute seule.
+        val sse = ""
+
+        try {
+            events(sse)
+            fail("un flux vide ne doit jamais passer pour une réponse complète")
+        } catch (erreur: TransportError.EmptyReply) {
+            // Exactement ce qu'on veut.
+        }
+    }
 }
