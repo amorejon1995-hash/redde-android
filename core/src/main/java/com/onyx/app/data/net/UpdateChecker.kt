@@ -47,8 +47,16 @@ class UpdateChecker(
     }
 
     companion object {
-        /** La dernière release publiée du dépôt. */
-        const val LATEST_RELEASE_URL = "https://api.github.com/repos/JemaOS/hermes-onyx/releases/latest"
+        /**
+         * FORK «Redde para Android» (casa): el chequeo contra el repo de JemaOS queda
+         * desactivado a propósito. Apuntar al upstream ofrecería «actualizaciones» de Onyx
+         * firmadas con una llave ajena, no instalables sobre este fork; y las entregas de la
+         * casa llegan como APK directa firmada con la llave de Alfredo (mecanismo de Conduit),
+         * no por releases de GitHub. El dominio `.invalid` (RFC 2606) nunca resuelve:
+         * `latest()` devuelve `null` y la app no ofrece nada. Cuando el fork tenga repo
+         * propio de releases, re-apuntar esta constante a su `releases/latest`.
+         */
+        const val LATEST_RELEASE_URL = "https://api.github.invalid/redde-android/releases/latest"
 
         /**
          * Un client **court** : la réponse doit venir vite, et une attente de trente secondes
