@@ -198,7 +198,7 @@ internal fun botMenuLabel(action: BotMenuAction, frame: BotMenuFrame = BotMenuFr
     BotMenuAction.MarkUnread -> "Mark as Unread"
     BotMenuAction.Voice -> "Voice…"
     BotMenuAction.Mute -> "Mute"
-    BotMenuAction.RemoveFromOnyx -> "Remove from Onyx"
+    BotMenuAction.RemoveFromOnyx -> "Remove from Redde"
     BotMenuAction.ChangeFace -> "Change Face…"
     BotMenuAction.Reorder -> "Reorder Bots"
     BotMenuAction.SortByRecent -> "Sort Bots by Recent"
@@ -250,7 +250,7 @@ internal fun BotTileMenu(
     /** A conversation of the bot other than its chat: « Ouvrir la dernière session » (Open recent session). */
     hasRecent: Boolean = false,
     /** The bot's label: it enters « Nouvelle conversation avec <le nom> » (New chat with the name). */
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
     /** The touched row (its bounds in the window): the panel opens near it. */
     anchor: Rect? = null,
     onDismiss: () -> Unit,

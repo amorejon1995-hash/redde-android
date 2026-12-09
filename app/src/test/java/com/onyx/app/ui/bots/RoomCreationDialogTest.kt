@@ -179,7 +179,7 @@ class RoomCreationDialogTest {
         assertFalse("pas de promesse sur ce téléphone", phone.contains("application fermée"))
         assertFalse("ni de promesse quand c'est refusé", refused.contains("application fermée"))
         assertTrue("le salon gardé ici se dit : $phone", phone.contains("gardé sur ce téléphone"))
-        assertTrue("avec ce qui est vrai : $phone", phone.contains("pendant qu’Onyx est ouvert"))
+        assertTrue("avec ce qui est vrai : $phone", phone.contains("pendant que Redde est ouvert"))
         assertTrue("et un refus annoncé : $refused", refused.contains("refusée"))
     }
 

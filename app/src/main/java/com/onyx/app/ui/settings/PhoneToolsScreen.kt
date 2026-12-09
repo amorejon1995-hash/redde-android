@@ -157,7 +157,7 @@ fun PhoneToolsScreen(
 
                 OnyxFormSection(
                     header = "The widget",
-                    footer = "A few lines the agent can put on Onyx's “From Your Agent” widget.",
+                    footer = "A few lines the agent can put on Redde's “From Your Agent” widget.",
                 ) {
                     Row(
                         modifier = Modifier

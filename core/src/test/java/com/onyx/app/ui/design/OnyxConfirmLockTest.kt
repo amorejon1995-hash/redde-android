@@ -278,7 +278,7 @@ object ConfirmInsetAudit {
     private val HousePanel = Regex("""OnyxConfirm(Surface)?\s*[({]""")
 
     /** Tout retrait d'un panneau : la forme à partir de laquelle on juge où le panneau est posé. */
-    private val AnyPanelPadding = Regex("""padding\(\s*Onyx(?:Socle|Space)\.[A-Za-z]+""")
+    private val AnyPanelPadding = Regex("""padding\(\s*Redde(?:Socle|Space)\.[A-Za-z]+""")
 
     /** Vrai si [source] passe par le panneau de la maison — la seule surface de confirmation. */
     fun rendersThroughHousePanel(source: String): Boolean = HousePanel.containsMatchIn(source)

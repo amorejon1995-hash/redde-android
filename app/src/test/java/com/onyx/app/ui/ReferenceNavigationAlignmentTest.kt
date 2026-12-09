@@ -92,7 +92,7 @@ class ReferenceNavigationAlignmentTest {
         // Et il vient **avant** le groupe d'Onyx, jamais mêlé.
         assertEquals(SidebarDestinations.referenceOrder, tiles.take(ordreDeLaReference.size).map { it.id })
         assertTrue(
-            "le groupe d'Onyx vient après le groupe de la référence",
+            "le groupe de Redde vient après le groupe de la référence",
             tiles.drop(ordreDeLaReference.size).all { it.group == SidebarTileGroup.ONYX },
         )
     }
@@ -100,9 +100,9 @@ class ReferenceNavigationAlignmentTest {
     @Test
     fun `les tuiles propres a Onyx restent toutes la, dans leur propre groupe`() {
         sectionsPropresaOnyx.forEach { id ->
-            assertTrue("la tuile $id, propre à Onyx, doit rester", tiles.any { it.id == id })
+            assertTrue("la tuile $id, propre à Redde, doit rester", tiles.any { it.id == id })
             assertEquals(
-                "la tuile $id appartient au groupe Onyx",
+                "la tuile $id appartient au groupe Redde",
                 SidebarTileGroup.ONYX,
                 tiles.first { it.id == id }.group,
             )
@@ -122,7 +122,7 @@ class ReferenceNavigationAlignmentTest {
         )
         // Le reste des sections de la référence, lui, a bien sa tuile (aucune autre absente).
         assertEquals(
-            "aucune section de la référence n'est absente d'Onyx hors Inbox",
+            "aucune section de la référence n'est absente de Redde hors Inbox",
             setOf("Inbox"),
             SidebarDestinations.absentFromReference.keys,
         )
@@ -193,7 +193,7 @@ class ReferenceNavigationAlignmentTest {
         // grille ne les dessine plus — la bibliothèque les rend, et la liste est remise au
         // propriétaire.
         assertEquals("les cinq tuiles de l'app restent déclarées", 5, SidebarDestinations.onyxTiles.size)
-        assertEquals("Onyx", SidebarDestinations.ONYX_GROUP_LABEL)
+        assertEquals("Redde", SidebarDestinations.ONYX_GROUP_LABEL)
     }
 
     @Test

@@ -15,7 +15,7 @@ class PushSettingsParityTest {
 
     @Test
     fun `les trois sections de la référence sont presentes`() {
-        listOf("Android", "Channels", "Onyx", "Work tracking").forEach { header ->
+        listOf("Android", "Channels", "Redde", "Work tracking").forEach { header ->
             assertTrue(header, source.contains("header = \"$header\""))
         }
     }

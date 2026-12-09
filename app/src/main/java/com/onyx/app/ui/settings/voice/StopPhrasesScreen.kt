@@ -67,7 +67,7 @@ fun StopPhrasesScreen(
         ) {
             OnyxFormSection(
                 header = "Your phrases",
-                footer = "Say one of these on its own in hands-free mode and Onyx stops listening, without sending it to the agent. Add the words you'd use, or the ones for the language you speak to Onyx in: write them the way they are said. A phrase inside a longer sentence doesn't count.",
+                footer = "Say one of these on its own in hands-free mode and Redde stops listening, without sending it to the agent. Add the words you'd use, or the ones for the language you speak to Redde in: write them the way they are said. A phrase inside a longer sentence doesn't count.",
             ) {
                 phrases.forEachIndexed { index, phrase ->
                     if (index > 0) OnyxRowDivider()
@@ -124,7 +124,7 @@ fun StopPhrasesScreen(
 
             OnyxFormSection(
                 header = "Always heard",
-                footer = "With or without “okay”, “Onyx”, “please” or “thanks” around them.",
+                footer = "With or without “okay”, “Redde”, “please” or “thanks” around them.",
             ) {
                 Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)) {
                     BasicText(
@@ -156,7 +156,7 @@ fun addable(phrase: String, own: List<String>): String? {
 fun normalizePhrase(phrase: String): String {
     val clean = phrase.lowercase().replace(Regex("[\\p{Punct}’‘´`«»]"), " ")
     val tokens = clean.split(Regex("\\s+")).filter { it.isNotEmpty() }.toMutableList()
-    val leading = setOf("okay", "ok", "hey", "onyx", "please")
+    val leading = setOf("okay", "ok", "hey", "redde", "onyx", "please")
     val trailing = listOf(listOf("thank", "you"), listOf("thanks"), listOf("please"))
 
     while (tokens.isNotEmpty() && tokens.first() in leading) tokens.removeAt(0)

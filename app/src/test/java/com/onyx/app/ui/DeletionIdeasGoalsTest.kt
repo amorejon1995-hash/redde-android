@@ -143,7 +143,7 @@ class DeletionIdeasGoalsTest {
         assertFalse("le repère-visage n'est pas une page du pageur : $barPath (ChatTab.paged)",
             ChatTab.BOT in ChatTab.paged)
         assertEquals("le libellé du repère-visage : $barPath (ChatTab.FACE_LABEL)",
-            "Onyx", ChatTab.FACE_LABEL)
+            "Redde", ChatTab.FACE_LABEL)
         // Actual identity taps and Back are covered by CompactChatNavigationTest.
     }
 

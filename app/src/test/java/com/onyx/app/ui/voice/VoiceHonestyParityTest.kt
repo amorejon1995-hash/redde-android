@@ -52,7 +52,7 @@ class VoiceHonestyParityTest {
     @Test
     fun `le refus de permission est explique et mene aux reglages`() {
         // Le message du refus est porté par l'écran, et le journal note la décision.
-        assertTrue(app.contains("\"Onyx needs the microphone to listen. Allow it in Android's Settings → Apps → Onyx.\""))
+        assertTrue(app.contains("\"Redde needs the microphone to listen. Allow it in Android's Settings → Apps → Redde.\""))
         assertTrue(app.contains("voice: permission du micro refusée (RECORD_AUDIO)"))
         assertTrue(app.contains("voice: permission du micro accordée"))
         // L'action ouvre les réglages du système pour le paquet de l'app.

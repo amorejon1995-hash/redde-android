@@ -14,8 +14,8 @@ package com.onyx.app.localization
  */
 val onyxLanguageFrench: Map<String, String> = linkedMapOf(
     "Language" to "Langue",
-    "Onyx follows the phone's language unless you pick one. Screens, sheets, menus and " +
+    "Redde follows the phone's language unless you pick one. Screens, sheets, menus and " +
         "notifications follow it at once." to
-        "Onyx suit la langue du téléphone, sauf si vous en choisissez une. Les écrans, les " +
+        "Redde suit la langue du téléphone, sauf si vous en choisissez une. Les écrans, les " +
         "feuilles, les menus et les notifications la suivent aussitôt.",
 )

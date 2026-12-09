@@ -60,13 +60,13 @@ class DeletionPermanentLockTest {
 
     private fun botConversation() = Conversation(
         id = botChatId,
-        title = "Onyx",
+        title = "Redde",
         createdAt = 1_000L,
         updatedAt = 10_000L,
         serverId = "srv",
         serverSessionId = botChatId,
         messages = listOf(
-            ChatMessage(id = "m1", role = Role.USER, text = "Onyx", createdAt = 1_000L),
+            ChatMessage(id = "m1", role = Role.USER, text = "Redde", createdAt = 1_000L),
             ChatMessage(id = "m2", role = Role.ASSISTANT, text = "Je suis là.", createdAt = 9_000L),
         ),
     )
@@ -81,7 +81,7 @@ class DeletionPermanentLockTest {
         messages = listOf(ChatMessage(id = "m3", role = Role.USER, text = "Où est la clé ?", createdAt = 2_000L)),
     )
 
-    private val onyx = BotProfile(name = "default", title = "Onyx", isDefault = true, chatId = botChatId)
+    private val onyx = BotProfile(name = "default", title = "Redde", isDefault = true, chatId = botChatId)
 
     /** Ce que l'app réécrit dans la foulée d'une suppression d'une conversation **ouverte**. */
     private suspend fun rewriteAsTheAppWould(repo: ConversationRepository, conversation: Conversation) {
@@ -112,20 +112,20 @@ class DeletionPermanentLockTest {
         rewriteAsTheAppWould(repo, botConversation())
 
         assertEquals(
-            "« Onyx » survit dans la liste du volet : le compte ne décrémente pas",
+            "« Redde » survit dans la liste du volet : le compte ne décrémente pas",
             before - 1,
             repo.conversations.value.size,
         )
         assertNull(
-            "« Onyx » survit dans la liste du volet",
+            "« Redde » survit dans la liste du volet",
             repo.conversations.value.firstOrNull { it.id == botChatId },
         )
-        assertNull("« Onyx » survit au `find` du magasin local", repo.find(botChatId))
+        assertNull("« Redde » survit au `find` du magasin local", repo.find(botChatId))
         assertTrue(
-            "« Onyx » se retrouve par la recherche",
-            sidebarRows(repo.conversations.value, emptyMap(), emptyMap(), 100.0, query = "Onyx").none { it.id == botChatId },
+            "« Redde » se retrouve par la recherche",
+            sidebarRows(repo.conversations.value, emptyMap(), emptyMap(), 100.0, query = "Redde").none { it.id == botChatId },
         )
-        assertNull("« Onyx » survit à l'écran du bot", botChat(onyx, repo.conversations.value))
+        assertNull("« Redde » survit à l'écran du bot", botChat(onyx, repo.conversations.value))
         assertTrue("l'autre conversation, elle, reste", repo.find("conv-autre") != null)
     }
 
@@ -141,7 +141,7 @@ class DeletionPermanentLockTest {
         val relu = ConversationRepository(store)
         relu.load()
 
-        assertNull("« Onyx » revient au lancement suivant", relu.find(botChatId))
+        assertNull("« Redde » revient au lancement suivant", relu.find(botChatId))
         assertEquals("le redémarrage laisse le reste", 1, relu.conversations.value.size)
         assertTrue("et l'autre est intacte", relu.find("conv-autre") != null)
     }
@@ -159,7 +159,7 @@ class DeletionPermanentLockTest {
         // Et le fil entier est réenregistré comme s'il était encore ouvert.
         rewriteAsTheAppWould(repo, conversation)
 
-        assertNull("la réponse écrite après coup ressuscite « Onyx »", repo.find(botChatId))
+        assertNull("la réponse écrite après coup ressuscite « Redde »", repo.find(botChatId))
     }
 
     @Test
@@ -201,8 +201,8 @@ class DeletionPermanentLockTest {
 
         // Ouvrir le bot : il n'a plus de conversation, donc l'app en ouvre une **neuve** — jamais
         // celle qu'on vient de supprimer.
-        val opened = botChatToOpen(onyx, repo.conversations.value, serverId = "srv", mainName = "Onyx", now = 50_000L)
+        val opened = botChatToOpen(onyx, repo.conversations.value, serverId = "srv", mainName = "Redde", now = 50_000L)
         assertNotEquals("la conversation rouverte est celle qu'on a supprimée", botChatId, opened.id)
-        assertNull("« Onyx » ne se retrouve pas dans la liste", repo.conversations.value.firstOrNull { it.id == botChatId })
+        assertNull("« Redde » ne se retrouve pas dans la liste", repo.conversations.value.firstOrNull { it.id == botChatId })
     }
 }

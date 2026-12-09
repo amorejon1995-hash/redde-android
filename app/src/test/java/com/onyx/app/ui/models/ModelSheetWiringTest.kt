@@ -39,7 +39,7 @@ class ModelSheetWiringTest {
         // recouvrent rien). Le verrou tient donc la **forme de la vitre** et le nom de la surface,
         // pas la chaîne d'appel intermédiaire du lot.
         assertTrue(
-            "la carte doit être une vitre d'Onyx, pas un aplat",
+            "la carte doit être une vitre de Redde, pas un aplat",
             composer.contains("liquidGlass(GlassSurface.COMPOSER, RoundedCornerShape(ComposerCardRadius))"),
         )
         assertTrue("elle doit flotter, pas toucher les bords", composer.contains("ComposerCardSideMargin"))

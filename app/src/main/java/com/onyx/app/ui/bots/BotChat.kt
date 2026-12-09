@@ -31,7 +31,7 @@ fun conversationProfile(
     conversation: Conversation,
     bots: List<BotProfile>,
     server: ServerConfig,
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
 ): String = ProfileInForce.inForce(
     // **The profile retained by the conversation counts.** A conversation imported from the server
     // carries neither a bot title nor a `canonical_session`: its only link is `botProfile`, written at
@@ -86,7 +86,7 @@ fun ledgerProfiles(bots: List<BotProfile>, server: ServerConfig): List<String> =
 fun botOfConversation(
     conversation: Conversation,
     bots: List<BotProfile>,
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
 ): BotProfile? {
     val named = conversation.botName()
     val byChat = bots.filter { bot ->
@@ -127,7 +127,7 @@ fun botOfConversation(
 fun botOfConversationOrRemembered(
     conversation: Conversation,
     bots: List<BotProfile>,
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
 ): BotProfile? = botOfConversation(conversation, bots, mainName)
     ?: conversation.botProfile?.let { profile ->
         if (profile.isEmpty()) BotProfile(name = "default", isDefault = true)
@@ -152,7 +152,7 @@ fun botRecentConversation(
     bot: BotProfile,
     conversations: List<Conversation>,
     bots: List<BotProfile> = listOf(bot),
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
 ): Conversation? {
     val own = bot.chatId?.takeIf { it.isNotBlank() }
     return conversations
@@ -179,7 +179,7 @@ fun botChatToOpen(
     bot: BotProfile,
     conversations: List<Conversation>,
     serverId: String = "",
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
     now: Long = System.currentTimeMillis(),
 ): Conversation = botChat(bot, conversations)
     ?: Conversation.start(now = now).copy(
@@ -209,7 +209,7 @@ fun freshConversationForPencil(
     bot: BotProfile?,
     conversations: List<Conversation> = emptyList(),
     serverId: String = "",
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
     now: Long = System.currentTimeMillis(),
 ): Conversation {
     if (bot != null) {

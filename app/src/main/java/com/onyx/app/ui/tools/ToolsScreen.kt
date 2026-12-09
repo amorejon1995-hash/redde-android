@@ -113,7 +113,7 @@ fun ToolsScreen(
 
             if (loading && toolsets.isEmpty()) {
                 OnyxFormSection {
-                    OnyxRow { BasicText("Loading from Onyx…", style = theme.body.copy(color = theme.secondaryText)) }
+                    OnyxRow { BasicText("Loading from Redde…", style = theme.body.copy(color = theme.secondaryText)) }
                 }
                 return@Column
             }

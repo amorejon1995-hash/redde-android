@@ -440,7 +440,7 @@ internal fun ChatSidebarHost(
                     // « Copier le titre » : le titre de la conversation dans le presse-papiers.
                     onCopyTitle = {
                         scope.launch {
-                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Onyx", conversation.title)))
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Redde", conversation.title)))
                         }
                     },
                     // « Ouvrir ailleurs » : sur ce téléphone, le pendant de la fenêtre séparée est

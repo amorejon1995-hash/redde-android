@@ -228,7 +228,7 @@ fun ConnectionDetailsScreen(
                 header = "Custom headers (optional)",
                 footer = "If a reverse proxy in front of your Hermes server asks for a header of " +
                     "its own, add it here. It is sent with every request to this server and kept " +
-                    "in the Keystore. Onyx's own headers, such as the API key, take precedence.",
+                    "in the Keystore. Redde's own headers, such as the API key, take precedence.",
             ) {
                 draft.customHeaders.forEachIndexed { index, header ->
                     if (index > 0) OnyxRowDivider()

@@ -573,7 +573,7 @@ fun SettingsScreen(
                 }
             }
 
-            OnyxFormSection(header = "About", footer = "Onyx for Android, a client for your own Hermes server.") {
+            OnyxFormSection(header = "About", footer = "Redde for Android, a client for your own Hermes server.") {
                 onOpenAcknowledgements?.let {
                     OnyxValueRow(label = "Acknowledgements", value = "", symbol = Symbols.Doc, onClick = it)
                     OnyxAnatomyDivider()
@@ -650,7 +650,7 @@ fun SettingsScreen(
     if (showLanguage) {
         OnyxActionSheet(
             title = "Language",
-            message = "Onyx follows the phone's language unless you pick one. Screens, sheets, " +
+            message = "Redde follows the phone's language unless you pick one. Screens, sheets, " +
                 "menus and notifications follow it at once.",
             items = OnyxLanguage.choices.map { choice ->
                 MenuItem(
@@ -831,7 +831,7 @@ private fun ServerEditor(
         OnyxFieldRow(
             label = "Name",
             value = config.name,
-            placeholder = "Onyx",
+            placeholder = "Redde",
             onValueChange = { value -> onChange { it.copy(name = value) } },
         )
         OnyxAnatomyDivider()
@@ -1035,7 +1035,7 @@ fun AppearanceScreen(
                     OnyxTextField(
                         value = displayName,
                         onValueChange = onDisplayName,
-                        placeholder = "Onyx",
+                        placeholder = "Redde",
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1194,7 +1194,7 @@ fun AppearanceScreen(
                 // `Toggle(isOn: $settings.botFaces)` : chacun avec son explication sous le titre.
                 BlurbToggleRow(
                     title = "Bot faces",
-                    blurb = "Off, each bot, Onyx too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way.",
+                    blurb = "Off, each bot, Redde too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way.",
                     checked = botFaces,
                     onCheckedChange = onBotFaces,
                 )
@@ -1208,7 +1208,7 @@ fun AppearanceScreen(
                 OnyxRowDivider()
                 BlurbToggleRow(
                     title = "Bot colors in their chats",
-                    blurb = "Your bubbles and the buttons in a bot's chat take its color, and Onyx's own chats take its face's if it has one. Group chats keep the theme's.",
+                    blurb = "Your bubbles and the buttons in a bot's chat take its color, and Redde's own chats take its face's if it has one. Group chats keep the theme's.",
                     checked = botColors,
                     onCheckedChange = onBotColors,
                 )
@@ -1221,8 +1221,8 @@ fun AppearanceScreen(
                 BlurbToggleRow(
                     title = "Link previews",
                     blurb = "A card with the page's title and picture under a message with a link. " +
-                        "To make it, Onyx opens the page itself, so the site sees the visit. " +
-                        "Off, Onyx only talks to your own servers.",
+                        "To make it, Redde opens the page itself, so the site sees the visit. " +
+                        "Off, Redde only talks to your own servers.",
                     checked = linkPreviews,
                     onCheckedChange = onLinkPreviews,
                 )

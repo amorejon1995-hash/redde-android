@@ -61,7 +61,7 @@ data class SessionSummary(
     /** Le libellé de l'origine, mot pour mot de `SessionSummary.sourceLabel`. */
     val sourceLabel: String
         get() = when (source.orEmpty()) {
-            "api_server", "api-server" -> "Onyx / API"
+            "api_server", "api-server" -> "Redde / API"
             "cli" -> "CLI"
             "" -> "?"
             else -> source.orEmpty().replace('_', ' ')

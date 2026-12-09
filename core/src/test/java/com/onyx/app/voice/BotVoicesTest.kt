@@ -104,9 +104,9 @@ class BotVoicesTest {
         val picked = emptyMap<String, BotVoice>()
         val names = listOf("quill", "scout")
         val chosen = names.map { BotVoices.kokoro(it, picked, "am_onyx", kokoro, names) }
-        assertTrue("jamais celle d'Onyx", chosen.none { it == "am_onyx" })
+        assertTrue("jamais celle de Redde", chosen.none { it == "am_onyx" })
         assertEquals("deux voix différentes", chosen.size, chosen.toSet().size)
-        assertTrue("dans la langue d'Onyx, l'américain", chosen.all { BotVoices.kokoroLanguage(it!!) == "en" })
+        assertTrue("dans la langue de Redde, l'américain", chosen.all { BotVoices.kokoroLanguage(it!!) == "en" })
     }
 
     @Test
@@ -151,7 +151,7 @@ class BotVoicesTest {
             BotVoices.speed("quill", mapOf("quill" to BotVoice(speed = 0f)), 1.0f),
             0.0001f,
         )
-        assertEquals("le principal garde la vitesse d'Onyx", 1.0f, BotVoices.speed("default", emptyMap(), 1.0f), 0.0001f)
+        assertEquals("le principal garde la vitesse de Redde", 1.0f, BotVoices.speed("default", emptyMap(), 1.0f), 0.0001f)
     }
 
     @Test

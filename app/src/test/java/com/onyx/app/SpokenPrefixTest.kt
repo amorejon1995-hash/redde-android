@@ -43,7 +43,7 @@ class SpokenPrefixTest {
 
     @Test
     fun `les politesses sont retirees avant comparaison`() {
-        assertEquals("stop", normalizeStopPhrase("Okay Onyx, stop please."))
+        assertEquals("stop", normalizeStopPhrase("Okay Redde, stop please."))
     }
 
     @Test

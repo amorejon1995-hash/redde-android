@@ -120,7 +120,7 @@ class CardFaceSynchroTest {
         val scout = BotProfile(name = "scout", displayName = "scout", faceCode = visageA, chatId = "s-scout")
         val quill = BotProfile(name = "quill", displayName = "quill", faceCode = visageB, chatId = "s-quill")
         val bots = listOf(scout, quill)
-        val server = ServerConfig(id = "srv", name = "Onyx", hermesProfile = "default")
+        val server = ServerConfig(id = "srv", name = "Redde", hermesProfile = "default")
         val conversations = listOf(
             conversation("c-scout", "s-scout"),
             conversation("c-quill", "s-quill"),

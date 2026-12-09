@@ -194,7 +194,7 @@ fun BotFacePickerScreen(
             OnyxFormSection(
                 footer = when {
                     keptWithBot -> "This face goes with the bot you are creating, on your server."
-                    serverBacked -> "Kept on your Hermes server, so Onyx on your other devices shows it too."
+                    serverBacked -> "Kept on your Hermes server, so Redde on your other devices shows it too."
                     else -> "Kept on this phone; this connection has no Hermes server login."
                 },
             ) {

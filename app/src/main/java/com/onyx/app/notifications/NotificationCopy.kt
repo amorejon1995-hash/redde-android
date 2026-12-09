@@ -23,7 +23,7 @@ object NotificationCopy {
 
     /** An answer that could not be sent: the command is still waiting. */
     const val UNANSWERED_TITLE = "Couldn't answer"
-    const val UNANSWERED_TEXT = "Open Onyx to answer from the conversation."
+    const val UNANSWERED_TEXT = "Open Redde to answer from the conversation."
 
     /** What the notification of a question says once the answer has been sent. */
     const val ANSWERED_TITLE = "Answered"
@@ -50,8 +50,8 @@ object NotificationCopy {
      * then names the bot — "writer has a question" — which French renders with its own pattern.
      */
     fun questionTitle(kind: QuestionKind, name: String? = null): String = when (kind) {
-        QuestionKind.CLARIFY -> name?.takeIf { it.isNotBlank() && it != "Onyx" }?.let { "$it has a question" }
-            ?: "Onyx has a question"
+        QuestionKind.CLARIFY -> name?.takeIf { it.isNotBlank() && it != "Redde" }?.let { "$it has a question" }
+            ?: "Redde has a question"
         QuestionKind.SUDO -> "A password is needed"
         QuestionKind.SECRET -> "A secret is needed"
     }
@@ -101,7 +101,7 @@ object NotificationCopy {
     const val FAILED_TITLE = "Failed"
 
     /** The title a progress notification carries when the thread has no name yet. */
-    const val ONYX = "Onyx"
+    const val ONYX = "Redde"
 
     /** How much of the answer the excerpt keeps: enough to recognize the answer without reading it whole. */
     const val EXCERPT_CHARS = 200

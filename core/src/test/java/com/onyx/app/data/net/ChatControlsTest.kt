@@ -19,7 +19,7 @@ class ChatControlsTest {
         val merged = controls.merged(
             buildJsonObject {
                 put("service_tier", "normal")
-                put("project", buildJsonObject { put("name", "Onyx") })
+                put("project", buildJsonObject { put("name", "Redde") })
             },
         )
 

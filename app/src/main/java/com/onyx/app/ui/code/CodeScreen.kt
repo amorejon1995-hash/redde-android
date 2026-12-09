@@ -193,7 +193,7 @@ fun CodeScreen(
                         // **L'attente** : des rangées grises, jamais un écran vide — sans quoi un
                         // serveur lent se lirait comme « aucune session ».
                         state.loading && state.sessions.isEmpty() -> OnyxLoadingRows(
-                            label = "Loading from Onyx…",
+                            label = "Loading from Redde…",
                         )
 
                         // **Une lecture qui a échoué ne se lit pas comme « aucune session »** : le

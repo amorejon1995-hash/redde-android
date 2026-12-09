@@ -33,7 +33,7 @@ class AutoSettingsBridge(context: Context) {
             ?: return null
         return ServerConfig(
             id = "phone",
-            name = result.getString(AutoSettingsContract.EXTRA_SERVER_NAME) ?: "Onyx",
+            name = result.getString(AutoSettingsContract.EXTRA_SERVER_NAME) ?: "Redde",
             baseUrl = url,
             apiKey = result.getString(AutoSettingsContract.EXTRA_SERVER_KEY).orEmpty(),
             model = result.getString(AutoSettingsContract.EXTRA_SERVER_MODEL).orEmpty(),

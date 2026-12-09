@@ -154,11 +154,11 @@ class AppearanceParityTest {
         // Les trois `Toggle` d'`AppearanceSettings`, titre et explication mot pour mot.
         listOf(
             "\"Bot faces\"",
-            "Off, each bot, Onyx too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way.",
+            "Off, each bot, Redde too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way.",
             "\"Pictures from Hermes\"",
             "A bot with a picture set in Hermes Desktop shows that picture instead of its face.",
             "\"Bot colors in their chats\"",
-            "Your bubbles and the buttons in a bot's chat take its color, and Onyx's own chats take its face's if it has one. Group chats keep the theme's.",
+            "Your bubbles and the buttons in a bot's chat take its color, and Redde's own chats take its face's if it has one. Group chats keep the theme's.",
         ).forEach { assertTrue("$it absent", source.contains(it)) }
 
         // « Chat text size » : un `Picker` en menu, et le pied de section de la référence.
@@ -175,7 +175,7 @@ class AppearanceParityTest {
         assertTrue(source.contains("VoiceOrbSettingsRows("))
         assertTrue(rows.contains("\"Voice orb\""))
         assertTrue(rows.contains("\"Orb light\""))
-        assertTrue(rows.contains("The bars move when you speak; the light inside follows \u201COrb light\u201D. Onyx looks at you instead, and talks with the reply."))
+        assertTrue(rows.contains("The bars move when you speak; the light inside follows \u201COrb light\u201D. Redde looks at you instead, and talks with the reply."))
         assertTrue(rows.contains("VoiceOrbChoice.entries.chunked(columns)"))
 
         // L'ordre de la référence : les bots, la taille du texte, l'icône, puis l'orbe.
@@ -271,7 +271,7 @@ class AppearanceParityTest {
         val voice = appSource("ui/voice/VoiceScreen.kt")
         // Le vocabulaire de la référence, dans son ordre, avec la valeur brute gardée pour le réglage.
         val expected = listOf(
-            "onyxFace" to "Onyx",
+            "onyxFace" to "Redde",
             "waveform" to "Softer Glass",
             "glassWave" to "Glass",
             "matteWave" to "Matte",
@@ -308,10 +308,10 @@ class AppearanceParityTest {
             "\"Bot colors in their chats\"",
             "\"Chat text size\"",
             "\"Voice orb\"",
-            "Off, each bot, Onyx too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way.",
+            "Off, each bot, Redde too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way.",
             "A bot with a picture set in Hermes Desktop shows that picture instead of its face.",
-            "Your bubbles and the buttons in a bot's chat take its color, and Onyx's own chats take its face's if it has one. Group chats keep the theme's.",
-            "The bars move when you speak; the light inside follows \u201COrb light\u201D. Onyx looks at you instead, and talks with the reply.",
+            "Your bubbles and the buttons in a bot's chat take its color, and Redde's own chats take its face's if it has one. Group chats keep the theme's.",
+            "The bars move when you speak; the light inside follows \u201COrb light\u201D. Redde looks at you instead, and talks with the reply.",
             "\u201CChat text size\u201D sets the conversation larger or smaller than the rest of the phone's text. It still follows the phone's own text size from there.",
             "\"Softer Glass\"",
             "\"Matte Bubble\"",

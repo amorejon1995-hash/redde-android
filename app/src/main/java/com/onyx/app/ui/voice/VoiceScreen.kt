@@ -226,7 +226,7 @@ fun VoiceScreen(
     onTalkOverChange: ((TalkOverChoice) -> Unit)? = null,
     // — Liste des derniers échanges (« live captions ») —
     /** Le nom de l'agent, à la place de « You » pour ses répliques. */
-    agentName: String = "Onyx",
+    agentName: String = "Redde",
     /** Vrai tant que la dernière réplique s'écrit : allume l'indicateur sur cet échange. */
     streaming: Boolean = false,
     // — Chronomètre et tours de la session —
@@ -850,7 +850,7 @@ private fun GroupVoiceLineRow(line: GroupVoiceLine, server: ServerConfig, speaki
  */
 enum class VoiceOrbChoice(val id: String, val label: String, @DrawableRes val face: Int?) {
     /** L'orbe-maison, dessiné : c'est `LiquidOrb` (`onyxFace`), pas une image. */
-    ONYX("onyxFace", "Onyx", null),
+    ONYX("onyxFace", "Redde", null),
     /** `waveform` de la référence (« Softer Glass »), en image. */
     WAVEFORM("waveform", "Softer Glass", R.drawable.ic_waveformblank),
     /** `glassWave` de la référence. */
@@ -1006,7 +1006,7 @@ private fun OrbPictureFace(
 private fun OrbChooserRow(
     selected: VoiceOrbChoice,
     onSelect: (VoiceOrbChoice) -> Unit,
-    agentName: String = "Onyx",
+    agentName: String = "Redde",
 ) {
     val theme = LocalOnyxTheme.current
     Row(
@@ -1314,7 +1314,7 @@ enum class VoiceEngineFailure(val message: String, @DrawableRes val symbol: Int)
     ),
     /** Permission refusée : `Failure.permissionDenied`. */
     PERMISSION_DENIED(
-        "Microphone access was denied. Enable it for Onyx in Settings.",
+        "Microphone access was denied. Enable it for Redde in Settings.",
         Symbols.Mic,
     ),
     /** Réseau requis : la langue a besoin du moteur en ligne. */
@@ -1366,7 +1366,7 @@ private fun EngineFailureHelp(failure: VoiceEngineFailure?, onRetry: (() -> Unit
 @Composable
 private fun VoiceHeader(
     conversationTitle: String,
-    agentName: String = "Onyx",
+    agentName: String = "Redde",
     handsFree: Boolean,
     onToggleHandsFree: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
@@ -1533,7 +1533,7 @@ private fun VoiceOrb(
     level: Float,
     listening: Boolean,
     phase: VoicePhase = VoicePhase.IDLE,
-    agentName: String = "Onyx",
+    agentName: String = "Redde",
 ) {
     val theme = LocalOnyxTheme.current
     val amplitude by animateFloatAsState(

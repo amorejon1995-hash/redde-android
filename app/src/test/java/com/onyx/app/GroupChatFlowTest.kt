@@ -44,14 +44,14 @@ class GroupChatFlowTest {
 
     @Test
     fun `la question reste derniere et les erreurs hors historique`() {
-        val onyx = BotProfile(name = "default", title = "Onyx", isDefault = true)
+        val onyx = BotProfile(name = "default", title = "Redde", isDefault = true)
         val kilo = BotProfile(name = "kilo", title = "kilo")
         val messages = listOf(
             GroupMessage(id = "old-q", bot = null, text = "Ancienne question"),
             GroupMessage(id = "old-a", bot = onyx, text = "Ancienne réponse"),
             GroupMessage(id = "q", bot = null, text = "Question courante"),
             GroupMessage(id = "failed", bot = onyx, text = "timeout", failed = true),
-            GroupMessage(id = "other", bot = onyx, text = "Réponse de Onyx"),
+            GroupMessage(id = "other", bot = onyx, text = "Réponse de Redde"),
             GroupMessage(id = "draft", bot = kilo, text = "", isStreaming = true),
         )
 
@@ -61,7 +61,7 @@ class GroupChatFlowTest {
         assertEquals(Role.USER, history.last().role)
         assertFalse(history.any { it.text.contains("timeout") })
         assertEquals(
-            listOf("Ancienne question", "Onyx: Ancienne réponse", "Onyx: Réponse de Onyx", "Question courante"),
+            listOf("Ancienne question", "Redde: Ancienne réponse", "Redde: Réponse de Redde", "Question courante"),
             history.map { it.text },
         )
     }

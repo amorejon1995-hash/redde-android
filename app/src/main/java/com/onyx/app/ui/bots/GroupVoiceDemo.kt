@@ -42,7 +42,7 @@ internal class GroupVoiceDemo(
 
         /** The room's three faces, so that the header and the orb have distinct faces. */
         private val bots = listOf(
-            BotProfile(name = "default", title = "Onyx", isDefault = true, faceCode = "1:bubble:happy:smile:none:13:0:0"),
+            BotProfile(name = "default", title = "Redde", isDefault = true, faceCode = "1:bubble:happy:smile:none:13:0:0"),
             BotProfile(name = "scout", title = "Scout", faceCode = "1:egg:happy:smile:freckles:3:0:0"),
             BotProfile(name = "quill", title = "Quill", faceCode = QUILL),
         )
@@ -59,7 +59,7 @@ internal class GroupVoiceDemo(
             GroupVoiceLine(
                 id = "demo-seq-2",
                 profile = "default",
-                name = "Onyx",
+                name = "Redde",
                 faceCode = bots[0].faceCode,
                 text = "On it. Saturday at 8 is on your calendar, with an alarm at 6:45.",
                 seq = 2,
@@ -189,7 +189,7 @@ private class ScriptedGroupRoom(private val scope: CoroutineScope) : GroupVoiceT
     private companion object {
         /** Three bots, three answers: enough to show that the turn does pass from one to the other. */
         val scriptedReplies = listOf(
-            Triple("default", "Onyx", "J'ai noté la sortie de samedi à 8 h, avec un réveil à 6 h 45."),
+            Triple("default", "Redde", "J'ai noté la sortie de samedi à 8 h, avec un réveil à 6 h 45."),
             Triple(
                 "scout",
                 "Scout",

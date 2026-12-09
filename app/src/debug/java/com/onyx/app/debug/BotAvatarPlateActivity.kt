@@ -69,7 +69,7 @@ class BotAvatarPlateActivity : FragmentActivity() {
 }
 
 /** The owner's six captured bots (their real conversations). */
-private val BOTS_DU_PROPRIETAIRE = listOf("Onyx", "coder", "kilo", "scout", "kilo (copie)", "QA-tester")
+private val BOTS_DU_PROPRIETAIRE = listOf("Redde", "coder", "kilo", "scout", "kilo (copie)", "QA-tester")
 
 /** The demo set served by the server double. */
 private val BOTS_DE_DEMO = listOf("default", "quill", "scout", "fix-it", "weekend hike", "garage project")

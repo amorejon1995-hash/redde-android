@@ -20,7 +20,7 @@ enum class AutoCardLook(val id: String, val label: String, val blurb: String) {
     ORB("orb", "Orb", "The voice orb, ringed in each card's color"),
     GOLD("gold", "Gold", "Graphite, with the symbols in gold"),
     GRAPHITE("graphite", "Graphite", "Graphite and plain light symbols"),
-    MARKS("marks", "Marks", "Onyx's own marks: voice bars and the gold spark"),
+    MARKS("marks", "Marks", "Redde's own marks: voice bars and the gold spark"),
     ;
 
     companion object {
@@ -33,8 +33,8 @@ enum class AutoVoiceLook(val id: String, val label: String, val blurb: String) {
     BARS("bars", "Bars", "Three solid bars of light, and one that glides"),
     LAMPS("lamps", "Lamps", "The bars as stacks of small lamps, and a scanner"),
     KITT("kitt", "KITT", "The lamps in red, on black"),
-    ORB("orb", "Orb", "A ring of light around Onyx's spark"),
-    ONYX("onyx", "Onyx", "Onyx's face: it looks up to think, and talks"),
+    ORB("orb", "Orb", "A ring of light around Redde's spark"),
+    ONYX("onyx", "Redde", "Redde's face: it looks up to think, and talks"),
     ;
 
     companion object {

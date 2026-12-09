@@ -60,7 +60,7 @@ fun ClarifyCard(
     onRespond: (Map<String, String>) -> Unit,
     modifier: Modifier = Modifier,
     /** Qui pose la question : le nom du bot dans son fil, sinon « Onyx ». */
-    speaker: String = "Onyx",
+    speaker: String = "Redde",
 ) {
     val theme = LocalOnyxTheme.current
     var picked by remember(request.id) { mutableStateOf<Map<String, Set<String>>>(emptyMap()) }
@@ -194,7 +194,7 @@ fun SudoCard(
             )
         }
         BasicText(
-            text = "A command on the gateway host needs elevated rights. The password goes straight to that terminal and isn't stored by Onyx.",
+            text = "A command on the gateway host needs elevated rights. The password goes straight to that terminal and isn't stored by Redde.",
             style = theme.footnote.copy(color = theme.secondaryText),
         )
         Row(
@@ -230,7 +230,7 @@ fun SecretCard(
     onRespond: (String) -> Unit,
     modifier: Modifier = Modifier,
     /** Qui demande le secret : le nom du bot dans son fil, sinon « Onyx ». */
-    speaker: String = "Onyx",
+    speaker: String = "Redde",
 ) {
     val theme = LocalOnyxTheme.current
     var value by remember(request.id) { mutableStateOf("") }

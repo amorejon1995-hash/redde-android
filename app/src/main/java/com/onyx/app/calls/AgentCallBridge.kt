@@ -185,7 +185,7 @@ class AgentCallBridge(
             context,
             CallRinger.Ringing(
                 id = request.id,
-                title = titleOf(request.session) ?: "Onyx",
+                title = titleOf(request.session) ?: "Redde",
                 why = reason.reason,
                 talk = settings.phoneRingsTalk.value,
                 conversationId = request.session.takeIf { it.isNotBlank() },
@@ -286,7 +286,7 @@ class AgentCallIdentity(context: Context) {
 
     /** The name the gateway lists for this phone. */
     var name: String
-        get() = prefs.getString(KEY_NAME, null).orEmpty().ifBlank { "Onyx" }
+        get() = prefs.getString(KEY_NAME, null).orEmpty().ifBlank { "Redde" }
         set(value) = prefs.edit().putString(KEY_NAME, value).apply()
 
     private fun stored(key: String, bytes: Int): String {

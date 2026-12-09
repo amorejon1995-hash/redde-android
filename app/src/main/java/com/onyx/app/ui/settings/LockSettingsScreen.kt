@@ -83,7 +83,7 @@ fun LockSettingsScreen(
         ) {
             OnyxFormSection(
                 header = "Lock",
-                footer = "Onyx asks for your face or fingerprint when it comes back, once the delay has passed.",
+                footer = "Redde asks for your face or fingerprint when it comes back, once the delay has passed.",
             ) {
                 OnyxToggleRow(
                     // Comme la référence : le libellé générique « Face or fingerprint » quand le

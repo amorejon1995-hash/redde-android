@@ -22,9 +22,9 @@ internal val onyxVaultFrench: Map<String, String> = linkedMapOf(
 
     // Le titre de l'écran et la section de liste.
     "Secrets" to "Secrets du profil",
-    "Secret names and fingerprints only. A value is never shown, here or anywhere else in Onyx." to
+    "Secret names and fingerprints only. A value is never shown, here or anywhere else in Redde." to
         "Des noms et des empreintes, rien de plus. Une valeur n'est jamais affichée, ici ni " +
-        "nulle part ailleurs dans Onyx.",
+        "nulle part ailleurs dans Redde.",
     "No secrets for this profile yet. Add one below." to
         "Aucun secret pour ce profil pour l'instant. Ajoutez-en un ci-dessous.",
 

@@ -77,7 +77,7 @@ data class LedgerStandIn(
             BotProfile(
                 name = "hermes",
                 title = null,
-                displayName = "Onyx",
+                displayName = "Redde",
                 isDefault = true,
                 model = "minimax/minimax-m2.7",
                 chatId = "sess-chargee",
@@ -148,7 +148,7 @@ data class LedgerStandIn(
         private fun fresh(): LedgerStandIn {
             val conversation = Conversation(
                 id = "conv-fraiche",
-                title = "Onyx",
+                title = "Redde",
                 createdAt = 1_793_200_000_000L,
                 updatedAt = 1_793_200_060_000L,
                 serverSessionId = null,
@@ -225,7 +225,7 @@ data class LedgerStandIn(
             )
             val conversation = Conversation(
                 id = "conv-chargee",
-                title = "Onyx",
+                title = "Redde",
                 createdAt = 1_793_000_000_000L,
                 updatedAt = 1_793_000_170_000L,
                 serverSessionId = "sess-chargee",

@@ -30,7 +30,7 @@ class ChatProjectsTest {
 
     @Test
     fun `les chemins du serveur gardent une seule barre oblique`() {
-        assertEquals("/home/Projects/Onyx", serverPathJoin("/home/", "Projects", "Onyx"))
+        assertEquals("/home/Projects/Redde", serverPathJoin("/home/", "Projects", "Redde"))
         assertEquals("~/Projects", serverPathJoin("~", "Projects"))
     }
 
@@ -58,14 +58,14 @@ class ChatProjectsTest {
             assertEquals("Home", legacy.displayLabel)
             val named = serverProjectFromRow(
                 kotlinx.serialization.json.Json.parseToJsonElement(
-                    """{"id":"/home/dev/onyx","label":"Onyx","path":"/home/dev/onyx","isAuto":false}""",
+                    """{"id":"/home/dev/onyx","label":"Redde","path":"/home/dev/onyx","isAuto":false}""",
                 ) as kotlinx.serialization.json.JsonObject,
             )!!
             // Un projet est un dossier : son nom ne se traduit jamais.
-            assertEquals("Onyx", named.displayLabel)
+            assertEquals("Redde", named.displayLabel)
             java.util.Locale.setDefault(java.util.Locale.US)
             assertEquals("Home", bucket.displayLabel)
-            assertEquals("Onyx", named.displayLabel)
+            assertEquals("Redde", named.displayLabel)
         } finally {
             java.util.Locale.setDefault(previous)
         }
@@ -75,7 +75,7 @@ class ChatProjectsTest {
     fun `seul un projet fait par quelqu un se renomme et se retire`() {
         val made = serverProjectFromRow(
             kotlinx.serialization.json.Json.parseToJsonElement(
-                """{"id":"/home/dev/onyx","label":"Onyx","path":"/home/dev/onyx","isAuto":false}""",
+                """{"id":"/home/dev/onyx","label":"Redde","path":"/home/dev/onyx","isAuto":false}""",
             ) as kotlinx.serialization.json.JsonObject,
         )!!
         val found = serverProjectFromRow(

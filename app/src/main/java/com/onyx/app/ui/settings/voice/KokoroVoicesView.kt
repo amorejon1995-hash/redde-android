@@ -99,7 +99,7 @@ fun KokoroVoicesView(
             try {
                 val name = kokoroVoiceDisplayName(voice)
                 val audio = client.speak(
-                    text = "Hi, I'm $name. This is how Onyx would sound.",
+                    text = "Hi, I'm $name. This is how Redde would sound.",
                     baseUrl = baseUrl,
                     voice = voice,
                 )

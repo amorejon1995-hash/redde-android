@@ -91,9 +91,9 @@ fun SetupCodeScanner(
     modifier: Modifier = Modifier,
 ) = CodeScanner(
     title = "Scan a setup code",
-    prompt = "Point the camera at a Onyx setup code.",
-    wrong = "That isn't a Onyx setup code.",
-    denied = "Allow the camera for Onyx in Settings to scan a setup code, or paste the setup link instead.",
+    prompt = "Point the camera at a Redde setup code.",
+    wrong = "That isn't a Redde setup code.",
+    denied = "Allow the camera for Redde in Settings to scan a setup code, or paste the setup link instead.",
     accept = { text ->
         val offer = SetupCodeOffer.fromText(text) ?: return@CodeScanner false
         onCode(offer)
@@ -301,7 +301,7 @@ fun CodeScanner(
             )
             CameraAccess.FAILED -> ScannerMessage(
                 title = "Camera unavailable",
-                message = "Onyx couldn't start the camera. Close other camera apps and try again.",
+                message = "Redde couldn't start the camera. Close other camera apps and try again.",
                 action = "Try Again",
                 onAction = { access = CameraAccess.ALLOWED; retry++ },
                 modifier = Modifier.align(Alignment.Center),

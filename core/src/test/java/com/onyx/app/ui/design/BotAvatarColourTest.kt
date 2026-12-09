@@ -212,10 +212,10 @@ class BotAvatarColourTest {
 
         // La même identité, deux fois : la même couleur, au bit près.
         assertEquals("scout deux fois", deep("scout"), deep("scout"))
-        assertEquals("Onyx deux fois", deep("Onyx"), deep("Onyx"))
+        assertEquals("Redde deux fois", deep("Redde"), deep("Redde"))
 
         // Deux identités : ni la forme ni la couleur ne se confondent.
-        val bots = listOf("Onyx", "coder", "kilo", "scout", "kilo (copie)", "QA-tester")
+        val bots = listOf("Redde", "coder", "kilo", "scout", "kilo (copie)", "QA-tester")
         val shapes = bots.map { botFace(it, null).shape }
         assertTrue("deux bots ne partagent pas la même forme", shapes.toSet().size > 1)
 
@@ -238,7 +238,7 @@ class BotAvatarColourTest {
      */
     @Test
     fun themesTwentyDpSurvive() {
-        val bots = listOf("Onyx", "coder", "kilo", "scout", "kilo (copie)", "QA-tester")
+        val bots = listOf("Redde", "coder", "kilo", "scout", "kilo (copie)", "QA-tester")
         println("reconnaissance à 20 dp — formes distinctes (information, non-exigence) :")
         bots.forEach { name ->
             val face = botFace(name, null)

@@ -200,7 +200,7 @@ class SidebarTileLayoutTest {
     fun `la bibliotheque porte les destinations qui ne sont pas sur la grille`() {
         val library = SidebarTileLayout.library(SidebarTileLayout.defaultIds)
         assertEquals(
-            "les cinq destinations propres à Onyx sont dans la bibliothèque",
+            "les cinq destinations propres à Redde sont dans la bibliothèque",
             listOf("FILES", "MODELS", "KANBAN", "CODE", "VAULT"),
             library.map { it.id },
         )

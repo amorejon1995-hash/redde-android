@@ -21,7 +21,7 @@ import org.junit.Test
  */
 class ThreadFaceTest {
 
-    private val server = ServerConfig(id = "srv", name = "Onyx", baseUrl = "https://exemple.test")
+    private val server = ServerConfig(id = "srv", name = "Redde", baseUrl = "https://exemple.test")
     private val bot = BotProfile(name = "coder", faceCode = "1")
 
     private fun thread(id: String, face: String? = null) = Conversation(

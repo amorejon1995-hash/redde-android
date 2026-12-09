@@ -50,7 +50,7 @@ class IdentityMarkLockTest {
         ResolvedTheme.resolve(theme, dark = dark, fonts = OnyxFonts.System)
 
     /** Les identités de l'épreuve : les deux bots de la capture, le bot principal, et deux libellés. */
-    private val identities = listOf("QA-tester", "coder", "default", "Onyx", "qa", "code")
+    private val identities = listOf("QA-tester", "coder", "default", "Redde", "qa", "code")
 
     /** `fichier:ligne` d'une aiguille dans un source, ou `null` — pour nommer la faute. */
     private fun where(source: String, needle: String): String? =

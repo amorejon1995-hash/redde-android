@@ -42,10 +42,10 @@ class LanguageSettingLocalizationTest {
     fun `la ligne et la feuille de langue sont traduites`() {
         assertEquals("Langue", OnyxLocalization.translate("Language", Locale.FRANCE))
         assertEquals("Language", OnyxLocalization.translate("Language", Locale.ENGLISH))
-        val message = "Onyx follows the phone's language unless you pick one. Screens, sheets, " +
+        val message = "Redde follows the phone's language unless you pick one. Screens, sheets, " +
             "menus and notifications follow it at once."
         assertEquals(
-            "Onyx suit la langue du téléphone, sauf si vous en choisissez une. Les écrans, les " +
+            "Redde suit la langue du téléphone, sauf si vous en choisissez une. Les écrans, les " +
                 "feuilles, les menus et les notifications la suivent aussitôt.",
             OnyxLocalization.translate(message, Locale.FRANCE),
         )

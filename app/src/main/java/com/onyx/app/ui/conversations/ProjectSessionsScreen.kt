@@ -331,7 +331,7 @@ fun ProjectSessionsScreen(
                                 title = "Not available on this gateway yet",
                                 description = "This project's sessions come from the gateway route " +
                                     "projects.project_sessions, which this gateway does not serve. " +
-                                    "Onyx shows nothing here rather than an empty project.",
+                                    "Redde shows nothing here rather than an empty project.",
                                 localizeDescription = false,
                             )
                             OnyxFormSection {
@@ -349,7 +349,7 @@ fun ProjectSessionsScreen(
 
             if (state.loading && lanes.isEmpty()) {
                 item(key = "loading") {
-                    OnyxLoadingRows(label = "Loading from Onyx…")
+                    OnyxLoadingRows(label = "Loading from Redde…")
                 }
             }
 
@@ -481,7 +481,7 @@ fun ProjectSessionsScreen(
         val count = selected.size
         OnyxAlert(
             title = "Delete $count conversation${if (count == 1) "" else "s"}?",
-            message = "They are removed from Onyx's registry for every client.",
+            message = "They are removed from Redde's registry for every client.",
             actions = listOf(
                 AlertAction("Delete", destructive = true) {
                     val ids = selected

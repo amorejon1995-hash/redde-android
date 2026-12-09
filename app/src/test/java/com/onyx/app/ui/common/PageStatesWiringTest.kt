@@ -221,7 +221,7 @@ class PageStatesWiringTest {
             "la phrase dit d'où viennent les bots cachés",
             hidden.contains("Hidden bots are the gateway roster's own, shared with "),
         )
-        assertTrue("et l'attente y est aussi", hidden.contains("OnyxLoadingRows(label = \"Loading from Onyx…\")"))
+        assertTrue("et l'attente y est aussi", hidden.contains("OnyxLoadingRows(label = \"Loading from Redde…\")"))
     }
 
     @Test

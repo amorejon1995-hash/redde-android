@@ -80,7 +80,7 @@ class AskScreen(
         job = lifecycleScope.launch {
             if (!settings.isConfigured) {
                 asking = false
-                problem = "Set the server address in Onyx on the phone first."
+                problem = "Set the server address in Redde on the phone first."
                 invalidate()
                 return@launch
             }

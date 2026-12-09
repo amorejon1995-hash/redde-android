@@ -63,7 +63,7 @@ class SetupAnatomyParityTest {
         // mettre ([SetupPaste.problemFor]) : la carte la rend telle quelle, et le refus générique
         // — muet sur la suite à donner — a disparu.
         assertTrue("l'erreur de collage est rendue", card.contains("text = problem"))
-        assertFalse("le refus générique est révolu", card.contains("\"That isn't a Onyx setup link.\""))
+        assertFalse("le refus générique est révolu", card.contains("\"That isn't a Redde setup link.\""))
         // Le QR n'est plus un écran isolé : il n'a plus de section « Have a setup code? » à lui.
         assertFalse(source.contains("header = \"Have a setup code?\""))
     }
@@ -80,7 +80,7 @@ class SetupAnatomyParityTest {
             "\"Behind Cloudflare Access?\"",
             "\"Connect another way\"",
             "\"What else is on the server?\"",
-            "\"What does Onyx do?\"",
+            "\"What does Redde do?\"",
         ).forEach { title ->
             assertTrue("le repliable $title manque", source.contains("title = $title"))
         }
@@ -136,7 +136,7 @@ class SetupAnatomyParityTest {
     fun `les meilleures fonctions d'Onyx sont gardees`() {
         // La liste des transports et sa coche.
         assertTrue(source.contains("BackendTransports.forEachIndexed"))
-        assertTrue(source.contains("header = \"How does Onyx reach it?\""))
+        assertTrue(source.contains("header = \"How does Redde reach it?\""))
         // Les trois identifiants de transport restent là, avec leurs textes.
         assertTrue(source.contains("header = \"Hermes API server\""))
         assertTrue(source.contains("header = \"Hermes Dashboard\""))

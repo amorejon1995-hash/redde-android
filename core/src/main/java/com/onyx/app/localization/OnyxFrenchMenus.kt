@@ -117,8 +117,8 @@ internal val onyxMenuSheetFrench: Map<String, String> = linkedMapOf(
     "Retry the connection now" to "Réessayer la connexion maintenant",
     "Disconnect" to "Se déconnecter",
     "Disconnect from this gateway?" to "Se déconnecter de cette passerelle ?",
-    "Onyx goes back to its setup screen. The address and keys stay in its settings, and nothing is removed from the server." to
-        "Onyx revient à son écran de configuration. L'adresse et les clés restent dans ses réglages, et rien n'est supprimé du serveur.",
+    "Redde goes back to its setup screen. The address and keys stay in its settings, and nothing is removed from the server." to
+        "Redde revient à son écran de configuration. L'adresse et les clés restent dans ses réglages, et rien n'est supprimé du serveur.",
     "Change or add a gateway" to "Changer ou ajouter une passerelle",
     // La **consommation réelle** (`ChatActionSheet`, n° 9) : les motifs d'un échec de lecture, **en
     // clair** — le gateway refuse l'identifiant du registre en « session not found », et ce code brut

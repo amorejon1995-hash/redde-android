@@ -17,7 +17,7 @@ class ServerAttachments(private val files: ServeFilesApi) {
     suspend fun place(attachments: List<ServerAttachment>, now: Date = Date()): List<PlacedServerAttachment> {
         if (attachments.isEmpty()) return emptyList()
         val home = files.folderPath(null)
-        val folder = serverPathJoin(home, "Onyx attachments")
+        val folder = serverPathJoin(home, "Redde attachments")
         try {
             files.makeFolder(folder)
         } catch (_: Exception) {

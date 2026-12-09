@@ -45,7 +45,7 @@ class VisibleTextHasNoForeignPlatformTest {
     fun `la page des remerciements est traduite dans les deux langues`() {
         val keys = listOf(
             "Acknowledgements",
-            "Onyx draws math with KaTeX and diagrams with mermaid, both embedded in the app and used offline; its terminal is written here and speaks SSH with sshj. The rest comes from Android's libraries and from the services running on your own PC.",
+            "Redde draws math with KaTeX and diagrams with mermaid, both embedded in the app and used offline; its terminal is written here and speaks SSH with sshj. The rest comes from Android's libraries and from the services running on your own PC.",
             "On this phone",
             "On your PC",
             "KaTeX renders mathematics offline, from the copy shipped in the app — MIT License, © 2013-2020 Khan Academy and other contributors.",

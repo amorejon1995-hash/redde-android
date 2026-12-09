@@ -7,12 +7,12 @@
          `NomEtIconeDuLanceurTest`. -->
     <string name="app_name">Redde</string>
     <string name="widget_description">The last answer, or the one on its way.</string>
-    <string name="shortcut_ask_short">Ask Onyx</string>
-    <string name="shortcut_ask_long">Ask Onyx a question</string>
-    <string name="shortcut_talk_short">Talk to Onyx</string>
-    <string name="shortcut_talk_long">Talk to Onyx, hands-free</string>
+    <string name="shortcut_ask_short">Ask Redde</string>
+    <string name="shortcut_ask_long">Ask Redde a question</string>
+    <string name="shortcut_talk_short">Talk to Redde</string>
+    <string name="shortcut_talk_long">Talk to Redde, hands-free</string>
     <string name="shortcut_vault_short">Secret vault</string>
     <string name="shortcut_vault_long">Open the secret vault</string>
     <string name="shortcut_note_short">Take a note</string>
-    <string name="shortcut_note_long">Take a note for Onyx to file</string>
+    <string name="shortcut_note_long">Take a note for Redde to file</string>
 </resources>

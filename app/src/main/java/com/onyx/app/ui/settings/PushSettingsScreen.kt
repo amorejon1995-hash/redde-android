@@ -215,9 +215,9 @@ fun PushSettingsScreen(
             OnyxFormSection(
                 header = "Android",
                 footer = if (systemEnabled) {
-                    "Android allows Onyx to post notifications. System and channel settings take precedence over the choices below."
+                    "Android allows Redde to post notifications. System and channel settings take precedence over the choices below."
                 } else {
-                    "Android is blocking Onyx notifications. Open its settings, allow notifications, then return here to enable background alerts."
+                    "Android is blocking Redde notifications. Open its settings, allow notifications, then return here to enable background alerts."
                 },
             ) {
                 OnyxValueRow(
@@ -235,7 +235,7 @@ fun PushSettingsScreen(
                 header = "Channels",
                 footer = "Android keeps one channel for each kind of alert: when a reply is ready, when the agent waits " +
                     "for you (an approval, a question, a password) and when it couldn't reply. Tap a channel to change " +
-                    "its sound or turn it off in Android's settings; Onyx can't change those settings itself. " +
+                    "its sound or turn it off in Android's settings; Redde can't change those settings itself. " +
                     "Local alerts are posted on this phone, from the connection in Settings; a paired server's " +
                     "alerts arrive sealed, through its relay — the section below.",
             ) {
@@ -339,10 +339,10 @@ fun PushSettingsScreen(
             // « Suivi du travail » : ce qu'un bot annonce pendant et après son travail.
             OnyxFormSection(
                 header = "Work tracking",
-                footer = "Tells you when a bot finishes its work. While a bot works, Onyx keeps a notification in the " +
+                footer = "Tells you when a bot finishes its work. While a bot works, Redde keeps a notification in the " +
                     "status bar — that is what keeps the work alive when Android puts the app to sleep. “At every step” " +
                     "turns it into a live update — the current step, the elapsed time and a Stop button. Nothing is " +
-                    "posted once Android stops allowing Onyx's notifications.",
+                    "posted once Android stops allowing Redde's notifications.",
             ) {
                 WorkTracking.choices.forEachIndexed { index, choice ->
                     if (index > 0) OnyxRowDivider()
@@ -362,9 +362,9 @@ fun PushSettingsScreen(
 
             // Les choix, et l'action qui met le tout à l'épreuve.
             OnyxFormSection(
-                header = "Onyx",
+                header = "Redde",
                 footer = "Background alerts tell you when an agent needs an approval while you use another app. " +
-                    "They work while Android lets Onyx run; force-stopping Onyx stops them.",
+                    "They work while Android lets Redde run; force-stopping Redde stops them.",
             ) {
                 OnyxToggleRow(
                     label = "Notify me in the background",

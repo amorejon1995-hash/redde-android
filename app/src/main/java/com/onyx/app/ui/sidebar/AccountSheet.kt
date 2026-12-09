@@ -186,7 +186,7 @@ fun AccountSheet(
     if (confirmingDisconnect) {
         OnyxAlert(
             title = "Disconnect from this gateway?",
-            message = "Onyx goes back to its setup screen. The address and keys stay in its settings, and nothing is removed from the server.",
+            message = "Redde goes back to its setup screen. The address and keys stay in its settings, and nothing is removed from the server.",
             actions = listOf(
                 AlertAction("Disconnect", destructive = true) {
                     confirmingDisconnect = false

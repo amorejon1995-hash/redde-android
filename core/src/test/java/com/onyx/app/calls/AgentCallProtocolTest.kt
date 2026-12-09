@@ -100,11 +100,11 @@ class AgentCallProtocolTest {
     @Test
     fun `phone tools declare l'outil aupres du plugin`() {
         val body = Json.parseToJsonElement(
-            AgentCallProtocol.toolsReport("dev", "sek", "Onyx", listOf(AgentCallTool.CALL_ME)),
+            AgentCallProtocol.toolsReport("dev", "sek", "Redde", listOf(AgentCallTool.CALL_ME)),
         ).jsonObject
         assertEquals("dev", body["device_id"]?.jsonPrimitive?.content)
         assertEquals("sek", body["key"]?.jsonPrimitive?.content)
-        assertEquals("Onyx", body["name"]?.jsonPrimitive?.content)
+        assertEquals("Redde", body["name"]?.jsonPrimitive?.content)
         val tools = body["tools"] as kotlinx.serialization.json.JsonArray
         assertEquals(listOf("phone_call_me"), tools.map { it.jsonPrimitive.content })
     }
@@ -147,3 +147,4 @@ class AgentCallProtocolTest {
         assertFalse(AgentCallProtocol.isWellFormedId("z".repeat(32)))
     }
 }
+

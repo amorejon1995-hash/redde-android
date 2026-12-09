@@ -32,9 +32,9 @@ class PlatePromptTest {
 
     @Test
     fun `le libelle de la planche est ecrit mot pour mot, et traduit`() {
-        assertEquals("la planche", "Write to Onyx…", PlaqueInvite.FULL)
-        assertEquals("Écrire à Onyx…", OnyxLocalization.translate(PlaqueInvite.FULL, Locale.FRANCE))
-        assertEquals("Écrire à Onyx", OnyxLocalization.translate(PlaqueInvite.SHORT, Locale.FRANCE))
+        assertEquals("la planche", "Write to Redde…", PlaqueInvite.FULL)
+        assertEquals("Écrire à Redde…", OnyxLocalization.translate(PlaqueInvite.FULL, Locale.FRANCE))
+        assertEquals("Écrire à Redde", OnyxLocalization.translate(PlaqueInvite.SHORT, Locale.FRANCE))
     }
 
     @Test
@@ -80,8 +80,8 @@ class PlatePromptTest {
     fun `en anglais les deux cles se lisent telles quelles`() {
         // Les clés **sont** l'anglais : la plaque ne montre jamais une phrase française sous un
         // appareil anglais, et le repli verbatim du dictionnaire est ce qui le garantit.
-        assertEquals("Write to Onyx…", OnyxLocalization.translate(PlaqueInvite.FULL, Locale.ENGLISH))
-        assertEquals("Write to Onyx", OnyxLocalization.translate(PlaqueInvite.SHORT, Locale.ENGLISH))
+        assertEquals("Write to Redde…", OnyxLocalization.translate(PlaqueInvite.FULL, Locale.ENGLISH))
+        assertEquals("Write to Redde", OnyxLocalization.translate(PlaqueInvite.SHORT, Locale.ENGLISH))
     }
 
     @Test

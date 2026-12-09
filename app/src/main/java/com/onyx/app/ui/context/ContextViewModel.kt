@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 enum class ContextFile(val label: String, val purpose: String, val relative: String) {
     SOUL(
         label = "SOUL.md",
-        purpose = "The agent's persona: who Onyx is, how it speaks, what it values.",
+        purpose = "The agent's persona: who Redde is, how it speaks, what it values.",
         relative = ".hermes/SOUL.md",
     ),
     ENVIRONMENT(

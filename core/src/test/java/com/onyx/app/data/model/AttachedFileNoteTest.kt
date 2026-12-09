@@ -7,16 +7,16 @@ class AttachedFileNoteTest {
     @Test
     fun `les notes sont retirees du texte et les chemins restent dans l ordre`() {
         val said = "Regarde ces fichiers" +
-            AttachedFileNote.note("/home/onyx/Onyx attachments/2026-10-24 120000 notes.txt") +
-            AttachedFileNote.picture("/home/onyx/Onyx attachments/2026-10-24 120001 photo.jpg")
+            AttachedFileNote.note("/home/onyx/Redde attachments/2026-10-24 120000 notes.txt") +
+            AttachedFileNote.picture("/home/onyx/Redde attachments/2026-10-24 120001 photo.jpg")
 
         val split = AttachedFileNote.split(said)
 
         assertEquals("Regarde ces fichiers", split.text)
         assertEquals(
             listOf(
-                "/home/onyx/Onyx attachments/2026-10-24 120000 notes.txt",
-                "/home/onyx/Onyx attachments/2026-10-24 120001 photo.jpg",
+                "/home/onyx/Redde attachments/2026-10-24 120000 notes.txt",
+                "/home/onyx/Redde attachments/2026-10-24 120001 photo.jpg",
             ),
             split.paths,
         )
@@ -24,7 +24,7 @@ class AttachedFileNoteTest {
 
     @Test
     fun `un message compose seulement d une image est reconnu`() {
-        val path = "/srv/Onyx attachments/2026-10-24 120000 image.png"
+        val path = "/srv/Redde attachments/2026-10-24 120000 image.png"
         val split = AttachedFileNote.split(AttachedFileNote.picture(path).trim())
 
         assertEquals("", split.text)

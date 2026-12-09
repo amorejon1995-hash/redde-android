@@ -383,7 +383,7 @@ class AgentLedgerTest {
             subject = "b",
             messages = messagesWith(seconds = listOf(40.0), tools = listOf(tool("t2", ToolStatus.FAILED))),
         )
-        val total = AgentLedger.cumulative("Onyx", listOf(first, second))
+        val total = AgentLedger.cumulative("Redde", listOf(first, second))
         assertEquals(LedgerScope.BOT, total.scope)
         assertEquals(2, total.conversations)
         assertEquals(132.4, total.workSeconds!!, 1e-6)

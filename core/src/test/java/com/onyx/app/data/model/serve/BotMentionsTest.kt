@@ -37,7 +37,7 @@ class BotMentionsTest {
         assertEquals("sc", BotMentions.typing("Ask @sc"))
         assertEquals("sc", BotMentions.typing("Peux-tu demander à @sc"))
         // Rien qui commence par « @ » : aucun mot en cours.
-        assertNull(BotMentions.typing("Ask Onyx"))
+        assertNull(BotMentions.typing("Ask Redde"))
         assertNull(BotMentions.typing("Ask @scout et la suite"))
     }
 

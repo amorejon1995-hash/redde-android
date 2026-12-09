@@ -314,7 +314,7 @@ internal fun roomExplanation(hosting: RoomHosting): String = when (hosting) {
 
     RoomHosting.PHONE -> OnyxLocalization[
         "The bots you pick talk things over in the room. This one is kept on this phone: it is still " +
-            "there after a restart, but its bots only answer while Onyx is open."
+            "there after a restart, but its bots only answer while Redde is open."
     ]
 
     RoomHosting.UNAVAILABLE -> OnyxLocalization[

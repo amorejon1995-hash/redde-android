@@ -22,7 +22,7 @@ import org.junit.Test
  */
 class ShellStateTest {
 
-    private val server = ServerConfig(id = "srv", name = "Onyx", baseUrl = "http://host:8080", model = "m")
+    private val server = ServerConfig(id = "srv", name = "Redde", baseUrl = "http://host:8080", model = "m")
 
     private fun message(
         id: String,

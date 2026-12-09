@@ -57,7 +57,7 @@ data class BotProfile(
     val workerActiveMillis: Long? = null,
 ) {
     /** Ce qu'il est appelé : son titre de bot, sinon le nom de son profil. */
-    fun label(mainName: String = "Onyx"): String =
+    fun label(mainName: String = "Redde"): String =
         title?.takeIf { it.isNotBlank() }
             ?: displayName?.takeIf { it.isNotBlank() }
             ?: if (isDefault) mainName else name

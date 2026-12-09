@@ -223,7 +223,7 @@ fun KanbanScreen(
                     }
 
                     when {
-                        state.loading -> OnyxLoadingRows(label = "Loading from Onyx…")
+                        state.loading -> OnyxLoadingRows(label = "Loading from Redde…")
 
                         state.cardsIn(state.column).isEmpty() -> KanbanEmptyState(
                             symbol = kanbanStatusSymbol(state.column),
@@ -838,7 +838,7 @@ private fun KanbanDetailScreen(
                 }
             }
 
-            OnyxFormSection(header = "Ask Onyx about this card") {
+            OnyxFormSection(header = "Ask Redde about this card") {
                 OnyxRow(onClick = {
                     onAskOnyx("Tell me about the kanban card “${card.title}” (${card.id}) and what to do next.")
                 }) {

@@ -21,7 +21,7 @@ class BotProfileBindingStateLockTest {
     private fun etat(bot: String?) = ChatUiState(
         server = ServerConfig(
             id = "default",
-            name = "Onyx",
+            name = "Redde",
             baseUrl = "http://10.0.2.2:8890",
             serveBaseUrl = "http://10.0.2.2:8890",
             transport = Transport.HERMES_SERVE,

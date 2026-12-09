@@ -26,25 +26,25 @@ class SetupScreenLocalizationTest {
     @Test
     fun `l ecran de configuration parle entierement francais`() {
         assertFrench(linkedMapOf(
-            "Set up Onyx" to "Configurer Onyx",
+            "Set up Redde" to "Configurer Redde",
             "Skip" to "Ignorer",
             "Done" to "Terminé",
-            "Welcome to Onyx" to "Bienvenue dans Onyx",
+            "Welcome to Redde" to "Bienvenue dans Redde",
             "Talk to your own AI agent by voice or chat." to "Parlez à votre propre agent IA par voix ou par chat.",
             "Have a setup code?" to "Vous avez un code de configuration ?",
             "One link sets up everything at once: server, key, model, voices, the Computer bridge and the language. Make one on a device that is already set up: Settings › Connection › Set up another device." to "Un seul lien configure tout d’un coup : serveur, clé, modèle, voix, le pont Ordinateur et la langue. Créez-en un sur un appareil déjà configuré : Réglages › Connexion › Configurer un autre appareil.",
             "Scan a setup code" to "Scanner un code de configuration",
             "Paste a setup link" to "Coller un lien de configuration",
-            "That isn't a Onyx setup link." to "Ce n’est pas un lien de configuration Onyx.",
+            "That isn't a Redde setup link." to "Ce n’est pas un lien de configuration Redde.",
             "Your own server" to "Votre propre serveur",
             "Works with Hermes, the open-source agent you run on your own machine, or any OpenAI-compatible model server." to "Fonctionne avec Hermes, l’agent open source que vous exécutez sur votre propre machine, ou tout serveur de modèle compatible OpenAI.",
             "Private by design" to "Confidentialité dès la conception",
             "Your conversations go only to the server you enter below." to "Vos conversations ne vont qu’au serveur saisi ci-dessous.",
             "Speech stays on device" to "La parole reste sur l’appareil",
             "Your voice is recognized on this device, not in the cloud." to "Votre voix est reconnue sur cet appareil, pas dans le cloud.",
-            "How does Onyx reach it?" to "Comment Onyx s’y connecte-t-il ?",
+            "How does Redde reach it?" to "Comment Redde s’y connecte-t-il ?",
             "Advanced" to "Avancé",
-            "Address and key. Onyx finds the rest." to "Adresse et clé. Onyx trouve le reste.",
+            "Address and key. Redde finds the rest." to "Adresse et clé. Redde trouve le reste.",
             "Choose the transport and fill everything by hand." to "Choisissez le transport et remplissez tout à la main.",
             "Address" to "Adresse",
             "API key" to "Clé API",
@@ -59,7 +59,7 @@ class SetupScreenLocalizationTest {
             "Hermes API (shared sessions)" to "API Hermes (sessions partagées)",
             "OpenAI-compatible (direct to a model)" to "Compatible OpenAI (directement vers un modèle)",
             "Hermes API server" to "Serveur API Hermes",
-            "The gateway's API server and its API_SERVER_KEY. Sessions from every platform appear in Onyx." to "Le serveur API de la passerelle et sa API_SERVER_KEY. Les sessions de toutes les plateformes apparaissent dans Onyx.",
+            "The gateway's API server and its API_SERVER_KEY. Sessions from every platform appear in Redde." to "Le serveur API de la passerelle et sa API_SERVER_KEY. Les sessions de toutes les plateformes apparaissent dans Redde.",
             "Hermes Dashboard" to "Dashboard Hermes",
             "The same login as the Hermes Dashboard: its username and password, or Sign in with a browser where it uses Google or another provider. Adds tool approvals and slash commands." to "Les mêmes identifiants que le Dashboard Hermes : nom d’utilisateur et mot de passe, ou une connexion par navigateur là où il utilise Google ou un autre fournisseur. Ajoute les approbations d’outils et les commandes slash.",
             "OpenAI-compatible endpoint" to "Point de terminaison compatible OpenAI",
@@ -73,7 +73,7 @@ class SetupScreenLocalizationTest {
             "Test connection" to "Tester la connexion",
             "Paste" to "Coller",
             "Set the transport by hand. Simple fills these in from the server." to "Réglez le transport à la main. Simple les remplit depuis le serveur.",
-            "Enter the server's address and its key. Onyx finds the model, the voices, the Computer bridge and the language on its own — leave anything it doesn't announce empty." to "Saisissez l’adresse du serveur et sa clé. Onyx trouve seul le modèle, les voix, le pont Ordinateur et la langue — laissez vide ce qu’il n’annonce pas.",
+            "Enter the server's address and its key. Redde finds the model, the voices, the Computer bridge and the language on its own — leave anything it doesn't announce empty." to "Saisissez l’adresse du serveur et sa clé. Redde trouve seul le modèle, les voix, le pont Ordinateur et la langue — laissez vide ce qu’il n’annonce pas.",
             "Nothing answered at that address. Check it, or add the connection by hand under Advanced." to "Rien n’a répondu à cette adresse. Vérifiez-la, ou ajoutez la connexion à la main dans Avancé.",
             "token included" to "jeton inclus",
         ))
@@ -82,14 +82,14 @@ class SetupScreenLocalizationTest {
     @Test
     fun `la feuille Scanner parle entierement francais`() {
         assertFrench(linkedMapOf(
-            "Point the camera at a Onyx setup code." to "Pointez la caméra vers un code de configuration Onyx.",
-            "That isn't a Onyx setup code." to "Ce n’est pas un code de configuration Onyx.",
+            "Point the camera at a Redde setup code." to "Pointez la caméra vers un code de configuration Redde.",
+            "That isn't a Redde setup code." to "Ce n’est pas un code de configuration Redde.",
             "No camera access" to "Accès à la caméra refusé",
-            "Allow the camera for Onyx in Settings to scan a setup code, or paste the setup link instead." to "Autorisez la caméra pour Onyx dans les réglages afin de scanner un code de configuration, ou collez plutôt le lien.",
+            "Allow the camera for Redde in Settings to scan a setup code, or paste the setup link instead." to "Autorisez la caméra pour Redde dans les réglages afin de scanner un code de configuration, ou collez plutôt le lien.",
             "Open Settings" to "Ouvrir les réglages",
             "Camera unavailable" to "Caméra indisponible",
             "This device has no camera available for scanning. Paste the setup link instead." to "Aucune caméra ne permet de scanner sur cet appareil. Collez plutôt le lien de configuration.",
-            "Onyx couldn't start the camera. Close other camera apps and try again." to "Onyx n’a pas pu démarrer la caméra. Fermez les autres apps qui l’utilisent et réessayez.",
+            "Redde couldn't start the camera. Close other camera apps and try again." to "Redde n’a pas pu démarrer la caméra. Fermez les autres apps qui l’utilisent et réessayez.",
             "Try Again" to "Réessayer",
             "Cancel" to "Annuler",
             "Paste the link" to "Coller le lien",
@@ -121,7 +121,7 @@ class SetupScreenLocalizationTest {
             "Test again" to "Tester à nouveau",
             "Edit connection…" to "Modifier la connexion…",
             "Remove this server" to "Supprimer ce serveur",
-            "Onyx will use this" to "Onyx utilisera cette connexion",
+            "Redde will use this" to "Redde utilisera cette connexion",
             "no key" to "aucune clé",
             "no password" to "aucun mot de passe",
             "key included" to "clé incluse",
@@ -152,7 +152,7 @@ class SetupScreenLocalizationTest {
             "Stored encrypted on this phone, and sent only to this address." to "Stocké chiffré sur ce téléphone, et envoyé uniquement à cette adresse.",
             "Connect another way" to "Connecter autrement",
             "What else is on the server?" to "Quoi d’autre sur le serveur ?",
-            "What does Onyx do?" to "Que fait Onyx ?",
+            "What does Redde do?" to "Que fait Redde ?",
             "Test" to "Tester",
             "Connected" to "Connecté",
             "Failed" to "Échec",
@@ -164,8 +164,8 @@ class SetupScreenLocalizationTest {
     @Test
     fun `le titre de section est la question de la reference pas un infinitif`() {
         // La référence pose la question ; l'écran ne dit plus « Connecter ».
-        assertEquals("Comment Onyx s’y connecte-t-il ?", OnyxLocalization.translate("How does Onyx reach it?", fr))
-        assertNotEquals("Connecter", OnyxLocalization.translate("How does Onyx reach it?", fr))
+        assertEquals("Comment Redde s’y connecte-t-il ?", OnyxLocalization.translate("How does Redde reach it?", fr))
+        assertNotEquals("Connecter", OnyxLocalization.translate("How does Redde reach it?", fr))
         assertEquals("Connecter", OnyxLocalization.translate("Connect", fr))
     }
 

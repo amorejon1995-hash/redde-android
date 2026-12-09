@@ -33,11 +33,11 @@ class AttachmentSendPathTest {
         val seen = Recording()
         val api = filesApi { request ->
             seen.record(request)
-            request.respond(200, """{"ok":true,"path":"/home/john/Onyx attachments/x.jpg"}""")
+            request.respond(200, """{"ok":true,"path":"/home/john/Redde attachments/x.jpg"}""")
         }
 
         api.upload(
-            destinationFolder = "/home/john/Onyx attachments",
+            destinationFolder = "/home/john/Redde attachments",
             name = "2026-10-27 121000 image.jpg",
             bytes = byteArrayOf(1, 2, 3),
             overwrite = false,
@@ -47,11 +47,11 @@ class AttachmentSendPathTest {
         assertTrue("le corps doit être un multipart", seen.contentType.startsWith("multipart/form-data"))
         assertTrue(
             "path nomme le fichier cible, pas le dossier (sinon le serveur répond 409)",
-            seen.body.contains("\r\n\r\n/home/john/Onyx attachments/2026-10-27 121000 image.jpg\r\n"),
+            seen.body.contains("\r\n\r\n/home/john/Redde attachments/2026-10-27 121000 image.jpg\r\n"),
         )
         assertFalse(
             "le dossier seul est le défaut d'origine",
-            seen.body.contains("\r\n\r\n/home/john/Onyx attachments\r\n"),
+            seen.body.contains("\r\n\r\n/home/john/Redde attachments\r\n"),
         )
         assertTrue(
             "overwrite part avec le corps",
@@ -68,18 +68,18 @@ class AttachmentSendPathTest {
         val seen = Recording()
         val api = filesApi { request ->
             seen.record(request)
-            request.respond(200, """{"ok":true,"path":"/home/john/Onyx attachments/x.jpg"}""")
+            request.respond(200, """{"ok":true,"path":"/home/john/Redde attachments/x.jpg"}""")
         }
 
         api.upload(
-            destinationFolder = "/home/john/Onyx attachments",
+            destinationFolder = "/home/john/Redde attachments",
             name = "2026-10-27 121000 café 日本.jpg",
             bytes = byteArrayOf(9),
         )
 
         assertTrue(
             "le chemin cible garde le nom entier",
-            seen.body.contains("/home/john/Onyx attachments/2026-10-27 121000 café 日本.jpg"),
+            seen.body.contains("/home/john/Redde attachments/2026-10-27 121000 café 日本.jpg"),
         )
         assertTrue("le nom de la partie suit", seen.body.contains("name=\"file\"; filename="))
     }
@@ -93,11 +93,11 @@ class AttachmentSendPathTest {
                     request.respond(200, """{"path":"/home/john","parent":"/home","entries":[]}""")
 
                 request.url.encodedPath.endsWith("/api/files/mkdir") ->
-                    request.respond(200, """{"ok":true,"entry":{"name":"Onyx attachments","path":"/home/john/Onyx attachments","is_directory":true}}""")
+                    request.respond(200, """{"ok":true,"entry":{"name":"Redde attachments","path":"/home/john/Redde attachments","is_directory":true}}""")
 
                 request.url.encodedPath.endsWith("/api/files/upload-stream") -> {
                     uploads += request.bodyText()
-                    request.respond(200, """{"ok":true,"path":"/home/john/Onyx attachments/x.jpg"}""")
+                    request.respond(200, """{"ok":true,"path":"/home/john/Redde attachments/x.jpg"}""")
                 }
 
                 else -> request.respond(200, "{}")
@@ -111,13 +111,13 @@ class AttachmentSendPathTest {
         assertEquals(1, uploads.size)
         assertTrue(
             "le corps de l'envoi vise le fichier complet",
-            uploads.single().contains("/home/john/Onyx attachments/") &&
+            uploads.single().contains("/home/john/Redde attachments/") &&
                 uploads.single().contains(" image.jpg\r\n"),
         )
         assertEquals(1, placed.size)
         assertTrue(
             "le chemin rendu est celui du fichier déposé",
-            placed.single().path.startsWith("/home/john/Onyx attachments/") && placed.single().path.endsWith(" image.jpg"),
+            placed.single().path.startsWith("/home/john/Redde attachments/") && placed.single().path.endsWith(" image.jpg"),
         )
     }
 

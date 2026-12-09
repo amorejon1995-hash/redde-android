@@ -58,7 +58,7 @@ fun IncomingCallScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             BasicText(
-                text = "Onyx call",
+                text = "Redde call",
                 style = theme.footnote.copy(color = theme.secondaryText),
             )
             BasicText(

@@ -35,7 +35,7 @@ class BotRosterCacheTest {
         chatId = "sess-coder",
         faceCode = "2:round:round:smile:none:0:0:0",
     )
-    private val main = BotProfile(name = "default", title = "Onyx", isDefault = true, viaAPI = true)
+    private val main = BotProfile(name = "default", title = "Redde", isDefault = true, viaAPI = true)
 
     /** La connexion A et la connexion B : deux serveurs, deux portées. */
     private val serveurA = "HERMES_SERVE|http://10.0.2.2:8890|A"

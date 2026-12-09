@@ -114,7 +114,7 @@ class ComposerFieldLayersTest {
     fun `le controle mord — l invite et le brouillon dessines ensemble sont refuses`() {
         // Le défaut exact de la capture : l'invite **et** un état, écrits en même temps.
         val broken = composerFieldTexts(
-            draft = "Écrire à Onyx…",
+            draft = "Écrire à Redde…",
             invite = ComposerFieldInvite.ASK,
             inviteText = "En attente du serveur",
         )
@@ -241,7 +241,7 @@ class ComposerFieldLayersTest {
         )
         // **La dent, éprouvée sur le défaut** : le contrôle refuse deux libellés dans la couche.
         assertTrue("le contrôle doit refuser deux libellés", labelCount("""
-            BasicText(text = "Écrire à Onyx…")
+            BasicText(text = "Écrire à Redde…")
             BasicText(text = "En attente du serveur")
         """.trimIndent()) > 1)
     }
@@ -251,7 +251,7 @@ class ComposerFieldLayersTest {
         // Le défaut : une invite **et** la ligne d'état, écrites dans la même couche.
         val broken = """
             if (draft.isEmpty()) {
-                BasicText(text = "Écrire à Onyx…")
+                BasicText(text = "Écrire à Redde…")
                 BasicText(text = "En attente du serveur")
             }
         """.trimIndent()

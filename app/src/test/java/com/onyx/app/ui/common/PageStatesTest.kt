@@ -106,7 +106,7 @@ class PageStatesTest {
     @Test
     fun `les etats ajoutes disent leur phrase en francais`() {
         val expected = mapOf(
-            "Loading from Onyx…" to "Chargement depuis Onyx…",
+            "Loading from Redde…" to "Chargement depuis Redde…",
             "Try Again" to "Réessayer",
             "No gateway configured" to "Aucun gateway configuré",
             "No hidden bots" to "Aucun bot caché",
@@ -121,8 +121,8 @@ class PageStatesTest {
     @Test
     fun `les phrases longues des etats vides sont traduites et non vides`() {
         val long = listOf(
-            "This folder has nothing Onyx can show. Files whose names start with a dot stay hidden unless you ask for them.",
-            "This project's sessions come from the gateway route projects.project_sessions, which this gateway does not serve. Onyx shows nothing here rather than an empty project.",
+            "This folder has nothing Redde can show. Files whose names start with a dot stay hidden unless you ask for them.",
+            "This project's sessions come from the gateway route projects.project_sessions, which this gateway does not serve. Redde shows nothing here rather than an empty project.",
             "Hidden bots are the gateway roster's own, shared with Hermes Desktop. Nothing is hidden right now, so there is nothing to bring back here.",
             "The gateway's usage route didn't answer for this session, so these are the counts this phone kept. Reasoning tokens and cost come from the gateway alone and stay blank.",
             // La route qui a **répondu** sans la ligne de cette session sous ce profil : le profil

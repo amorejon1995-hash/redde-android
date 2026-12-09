@@ -318,10 +318,10 @@ object PlateGeometry {
 object PlaqueInvite {
 
     /** Le libellé de la planche, mot pour mot. */
-    const val FULL: String = "Write to Onyx…"
+    const val FULL: String = "Write to Redde…"
 
     /** Le même, **sans l'ellipse** : ce que la rangée porte quand la place manque. */
-    const val SHORT: String = "Write to Onyx"
+    const val SHORT: String = "Write to Redde"
 
     /**
      * La clé à employer : [FULL] si elle tient dans [roomDp], [SHORT] sinon.

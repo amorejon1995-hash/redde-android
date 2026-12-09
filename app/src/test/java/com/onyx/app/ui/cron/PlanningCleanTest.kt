@@ -156,7 +156,7 @@ class PlanningCleanTest {
             "Edit job" to "Modifier la tâche",
             "Delete job" to "Supprimer la tâche",
             "Saving…" to "Enregistrement…",
-            "What should Onyx do?" to "Que doit faire Onyx ?",
+            "What should Redde do?" to "Que doit faire Redde ?",
             "Job" to "Tâche",
             "Resume" to "Reprendre",
             "Edit" to "Modifier",

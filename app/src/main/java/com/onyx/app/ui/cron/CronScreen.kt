@@ -225,14 +225,14 @@ fun CronScreen(
 
                     when {
                         state.loading -> item(key = "loading") {
-                            OnyxLoadingRows(label = "Loading from Onyx…")
+                            OnyxLoadingRows(label = "Loading from Redde…")
                         }
 
                         state.jobs.isEmpty() -> item(key = "empty") {
                             OnyxEmptyState(
                                 symbol = Symbols.Clock,
                                 title = "No jobs yet",
-                                description = "Schedule Onyx to run a prompt every hour, every weekday at 9am, or once at a time you pick.",
+                                description = "Schedule Redde to run a prompt every hour, every weekday at 9am, or once at a time you pick.",
                             )
                         }
 
@@ -464,7 +464,7 @@ private fun CronEditorScreen(
                     OnyxTextField(
                         value = draft.prompt,
                         onValueChange = { value -> onChange { it.copy(prompt = value) } },
-                        placeholder = "What should Onyx do?",
+                        placeholder = "What should Redde do?",
                         singleLine = false,
                         maxLines = 5,
                     )

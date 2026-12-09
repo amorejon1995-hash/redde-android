@@ -41,7 +41,7 @@ class SidebarWorkingLabelTest {
             kind = ActivityKind.WORKING,
             seenMark = null,
             now = 1_700_000_030.0,
-            agentName = "Onyx",
+            agentName = "Redde",
         )
         assertEquals(ActivityKind.WORKING, working.activity)
         assertEquals("Working", working.subtitle)
@@ -51,7 +51,7 @@ class SidebarWorkingLabelTest {
             kind = null,
             seenMark = null,
             now = 1_700_000_030.0,
-            agentName = "Onyx",
+            agentName = "Redde",
         )
         assertNull("au repos, aucune activité : l'aperçu reste du texte d'utilisateur", idle.activity)
     }

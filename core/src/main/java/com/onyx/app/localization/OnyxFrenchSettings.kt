@@ -12,7 +12,7 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Require Face or fingerprint" to "Exiger le visage ou l’empreinte",
     "Require a passcode" to "Exiger un code",
     "Lock" to "Verrouillage",
-    "Onyx asks for your face or fingerprint when it comes back, once the delay has passed." to "Onyx demande votre visage ou votre empreinte à son retour, une fois le délai écoulé.",
+    "Redde asks for your face or fingerprint when it comes back, once the delay has passed." to "Redde demande votre visage ou votre empreinte à son retour, une fois le délai écoulé.",
     "Lock after" to "Verrouiller après",
     "Passcode" to "Code",
     "Kept on this phone, salted and hashed; it never leaves it. Enter a new one to replace it." to "Conservé sur ce téléphone, salé et haché ; il ne le quitte jamais. Saisissez-en un nouveau pour le remplacer.",
@@ -21,14 +21,14 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Change the passcode" to "Modifier le code",
     "Set the passcode" to "Définir le code",
     "Remove the passcode" to "Supprimer le code",
-    "That code isn't a Onyx connection." to "Ce code n’est pas une connexion Onyx.",
+    "That code isn't a Redde connection." to "Ce code n’est pas une connexion Redde.",
     "Connect" to "Connecter",
     "Set up another device" to "Configurer un autre appareil",
     "Scan this on the other phone, in Settings › Servers › Set up connection." to "Scannez ce code sur l’autre téléphone, dans Réglages › Serveurs › Configurer la connexion.",
     "Connection QR code" to "Code QR de connexion",
     "The code couldn't be drawn." to "Impossible de générer le code.",
     "The code carries this server's address and keys. Treat it like a password." to "Ce code contient l’adresse et les clés de ce serveur. Traitez-le comme un mot de passe.",
-    "Scan a Onyx connection" to "Scanner une connexion Onyx",
+    "Scan a Redde connection" to "Scanner une connexion Redde",
     "Scan a code instead" to "Scanner un code à la place",
 
     // Outils du téléphone.
@@ -39,11 +39,11 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Look someone up: names, numbers, addresses. It can't change them." to "Rechercher une personne : noms, numéros, adresses. Aucune modification possible.",
     "Photos" to "Photos",
     "Find photos by date, kind and what they show." to "Rechercher des photos par date, type et contenu.",
-    "Read and save files in Onyx's folder in the Files app." to "Lire et enregistrer des fichiers dans le dossier Onyx de l’app Fichiers.",
+    "Read and save files in Redde's folder in the Files app." to "Lire et enregistrer des fichiers dans le dossier Redde de l’app Fichiers.",
     "Alarms" to "Alarmes",
     "Set an alarm or a timer, see the ones it set, and cancel one." to "Régler une alarme ou une minuterie, voir celles créées et en annuler une.",
     "Widget" to "Widget",
-    "Write a few lines on Onyx's “From Your Agent” widget." to "Écrire quelques lignes sur le widget « De votre agent » de Onyx.",
+    "Write a few lines on Redde's “From Your Agent” widget." to "Écrire quelques lignes sur le widget « De votre agent » de Redde.",
     "Calls and Messages" to "Appels et messages",
     "Start a call, and write a message for you to send." to "Démarrer un appel et rédiger un message que vous pourrez envoyer.",
     "Ask each time" to "Demander à chaque fois",
@@ -51,7 +51,7 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "What it may use" to "Ce qu’il peut utiliser",
     "Ask each time puts the request in front of you before anything happens; Allow lets it run." to "« Demander à chaque fois » vous présente la demande avant toute action ; « Autoriser » permet son exécution.",
     "The widget" to "Le widget",
-    "A few lines the agent can put on Onyx's “From Your Agent” widget." to "Quelques lignes que l’agent peut afficher sur le widget « De votre agent » de Onyx.",
+    "A few lines the agent can put on Redde's “From Your Agent” widget." to "Quelques lignes que l’agent peut afficher sur le widget « De votre agent » de Redde.",
     "What to show on the widget" to "Contenu du widget",
     "Asked for lately" to "Demandes récentes",
     "Nothing yet." to "Rien pour le moment.",
@@ -85,7 +85,7 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Test" to "Tester",
     "Maintenance" to "Maintenance",
     "Hermes updates itself on its host; the gateway restarts when it is done." to "Hermes se met à jour sur son hôte ; le gateway redémarre une fois terminé.",
-    "This Hermes can't be updated from Onyx. Update it on the host." to "Cet Hermes ne peut pas être mis à jour depuis Onyx. Mettez-le à jour sur l’hôte.",
+    "This Hermes can't be updated from Redde. Update it on the host." to "Cet Hermes ne peut pas être mis à jour depuis Redde. Mettez-le à jour sur l’hôte.",
     "Restart Gateway…" to "Redémarrer le gateway…",
     "Restarting the gateway…" to "Redémarrage du gateway…",
     "Check for Updates" to "Rechercher des mises à jour",
@@ -105,7 +105,7 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Loading %1\$s…" to "Chargement de %1\$s…",
     "This file doesn't exist yet. Saving creates it." to "Ce fichier n’existe pas encore. L’enregistrer le créera.",
     "Nothing is at this path, and the Hermes Dashboard didn't say where this profile keeps its files. Saving creates the file here." to "Aucun fichier ne se trouve à ce chemin et le Dashboard Hermes n’a pas indiqué où ce profil conserve ses fichiers. L’enregistrer créera le fichier ici.",
-    "The agent's persona: who Onyx is, how it speaks, what it values." to "La personnalité de l’agent : qui est Onyx, comment il s’exprime et ce qui compte pour lui.",
+    "The agent's persona: who Redde is, how it speaks, what it values." to "La personnalité de l’agent : qui est Redde, comment il s’exprime et ce qui compte pour lui.",
     "Standing facts about your setup: machines, services, names, conventions." to "Les faits permanents sur votre environnement : machines, services, noms et conventions.",
     "The agent's own notes: things it decided to remember across conversations. Injected into every system prompt." to "Les notes de l’agent : ce qu’il a choisi de retenir entre les conversations. Elles sont injectées dans chaque invite système.",
     "What the agent knows about you: preferences, facts, how you like answers. Also injected into every prompt." to "Ce que l’agent sait de vous : préférences, faits et votre façon d’aimer les réponses. Ces informations sont aussi injectées dans chaque invite.",
@@ -134,22 +134,22 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Not created yet" to "Pas encore créé",
     "Send a test notification" to "Envoyer une notification de test",
     "Test notification" to "Notification de test",
-    "This is what an alert looks like. Onyx posts them on this phone." to "Voici à quoi ressemble une alerte. Onyx les publie sur ce téléphone.",
-    "Android keeps one channel for each kind of alert: when a reply is ready, when the agent waits for you (an approval, a question, a password) and when it couldn't reply. Tap a channel to change its sound or turn it off in Android's settings; Onyx can't change those settings itself. Local alerts are posted on this phone, from the connection in Settings; a paired server's alerts arrive sealed, through its relay — the section below." to "Android garde un canal par type d’alerte : quand une réponse est prête, quand l’agent vous attend (une approbation, une question, un mot de passe) et quand il n’a pas pu répondre. Touchez un canal pour changer son son ou l’éteindre dans les réglages d’Android ; Onyx ne peut pas modifier ces réglages lui-même. Les alertes locales sont publiées sur ce téléphone, depuis la connexion des Réglages ; celles d’un serveur appairé arrivent scellées, par son relais — la section ci-dessous.",
+    "This is what an alert looks like. Redde posts them on this phone." to "Voici à quoi ressemble une alerte. Redde les publie sur ce téléphone.",
+    "Android keeps one channel for each kind of alert: when a reply is ready, when the agent waits for you (an approval, a question, a password) and when it couldn't reply. Tap a channel to change its sound or turn it off in Android's settings; Redde can't change those settings itself. Local alerts are posted on this phone, from the connection in Settings; a paired server's alerts arrive sealed, through its relay — the section below." to "Android garde un canal par type d’alerte : quand une réponse est prête, quand l’agent vous attend (une approbation, une question, un mot de passe) et quand il n’a pas pu répondre. Touchez un canal pour changer son son ou l’éteindre dans les réglages d’Android ; Redde ne peut pas modifier ces réglages lui-même. Les alertes locales sont publiées sur ce téléphone, depuis la connexion des Réglages ; celles d’un serveur appairé arrivent scellées, par son relais — la section ci-dessous.",
     "Alerts When Redde Is Closed" to "Alertes quand Redde est fermé",
     "When Redde is closed, a paired Hermes can still reach this phone. Its notes travel sealed — encrypted between that server and this phone — through the relay, which can see that a note passed, never what it says, and Android delivers them. Approvals and questions can be answered from the notification itself. A pairing counts once its first notification has arrived and opened." to "Quand Redde est fermé, un Hermes appairé peut encore joindre ce téléphone. Ses notes voyagent scellées — chiffrées entre ce serveur et ce téléphone — à travers le relais, qui peut voir qu’une note est passée, jamais ce qu’elle dit, et Android les livre. Les approbations et les questions peuvent être répondues depuis la notification elle-même. Un appairage compte une fois que sa première notification est arrivée et s’est ouverte.",
     "Silent approvals" to "Approbations silencieuses",
-    "Android allows Onyx to post notifications. System and channel settings take precedence over the choices below." to "Android autorise Onyx à publier des notifications. Les réglages du système et des canaux priment sur les choix ci-dessous.",
-    "Android is blocking Onyx notifications. Open its settings, allow notifications, then return here to enable background alerts." to "Android bloque les notifications de Onyx. Ouvrez ses réglages, autorisez les notifications, puis revenez ici pour activer les alertes en arrière-plan.",
-    "Background alerts tell you when an agent needs an approval while you use another app. They work while Android lets Onyx run; force-stopping Onyx stops them. The ongoing answer notification shows progress and keeps the current turn alive." to "Les alertes en arrière-plan vous signalent qu’un agent attend une approbation pendant que vous utilisez une autre app. Elles fonctionnent tant qu’Android laisse Onyx s’exécuter ; forcer l’arrêt de Onyx les interrompt. La notification de réponse en cours affiche la progression et maintient le tour actif.",
+    "Android allows Redde to post notifications. System and channel settings take precedence over the choices below." to "Android autorise Redde à publier des notifications. Les réglages du système et des canaux priment sur les choix ci-dessous.",
+    "Android is blocking Redde notifications. Open its settings, allow notifications, then return here to enable background alerts." to "Android bloque les notifications de Redde. Ouvrez ses réglages, autorisez les notifications, puis revenez ici pour activer les alertes en arrière-plan.",
+    "Background alerts tell you when an agent needs an approval while you use another app. They work while Android lets Redde run; force-stopping Redde stops them. The ongoing answer notification shows progress and keeps the current turn alive." to "Les alertes en arrière-plan vous signalent qu’un agent attend une approbation pendant que vous utilisez une autre app. Elles fonctionnent tant qu’Android laisse Redde s’exécuter ; forcer l’arrêt de Redde les interrompt. La notification de réponse en cours affiche la progression et maintient le tour actif.",
     "Privacy" to "Confidentialité",
-    "Onyx for Android, a client for your own Hermes server." to "Onyx pour Android, un client pour votre propre serveur Hermes.",
+    "Redde for Android, a client for your own Hermes server." to "Redde pour Android, un client pour votre propre serveur Hermes.",
     "Acknowledgements" to "Remerciements",
 
     // L'écran des remerciements : l'introduction, les deux groupes, puis une ligne par composant.
     // Chaque ligne dit aussi la licence et l'attribution exactes — la page ne crédite que ce que
     // l'app embarque ou ce que le poste fait tourner (aucune bibliothèque d'une autre plateforme).
-    "Onyx draws math with KaTeX and diagrams with mermaid, both embedded in the app and used offline; its terminal is written here and speaks SSH with sshj. The rest comes from Android's libraries and from the services running on your own PC." to "Onyx dessine les mathématiques avec KaTeX et les diagrammes avec Mermaid, tous deux embarqués dans l'app et utilisés hors ligne ; son terminal est écrit ici même et parle SSH avec sshj. Le reste vient des bibliothèques Android et des services qui tournent sur votre PC.",
+    "Redde draws math with KaTeX and diagrams with mermaid, both embedded in the app and used offline; its terminal is written here and speaks SSH with sshj. The rest comes from Android's libraries and from the services running on your own PC." to "Redde dessine les mathématiques avec KaTeX et les diagrammes avec Mermaid, tous deux embarqués dans l'app et utilisés hors ligne ; son terminal est écrit ici même et parle SSH avec sshj. Le reste vient des bibliothèques Android et des services qui tournent sur votre PC.",
     "On this phone" to "Sur ce téléphone",
     "On your PC" to "Sur votre PC",
     "Every screen is drawn with Compose — Apache License 2.0, © The Android Open Source Project." to "Chaque écran est dessiné avec Compose — licence Apache 2.0, © The Android Open Source Project.",
@@ -179,7 +179,7 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "FFmpeg reads and converts the audio of recordings and videos. The build installed here is GPL (built with --enable-gpl, GNU General Public License 3); a build without those parts stays LGPL." to "FFmpeg lit et convertit l'audio des enregistrements et des vidéos. La compilation installée ici est GPL (bâtie avec --enable-gpl, GNU General Public License 3) ; une compilation sans ces parties reste LGPL.",
     "cloudflared carries the tunnels that reach the voices and the computer screen when you are away from the PC — Apache License 2.0, © Cloudflare, Inc." to "cloudflared porte les tunnels qui atteignent les voix et l'écran du PC quand vous êtes loin du poste — licence Apache 2.0, © Cloudflare, Inc.",
     "What's New" to "Nouveautés",
-    "Support Onyx" to "Soutenir Onyx",
+    "Support Redde" to "Soutenir Redde",
     "Servers" to "Serveurs",
     "The server that answers. Tap a line to change its address, key and profile." to "Le serveur qui répond. Touchez une ligne pour modifier son adresse, sa clé et son profil.",
     "No server yet" to "Aucun serveur pour le moment",
@@ -212,7 +212,7 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Light and dark" to "Clair et sombre",
     "App icon" to "Icône de l’app",
     "Couldn't change the icon: %1\$s" to "Impossible de changer l’icône : %1\$s",
-    "Onyx Face" to "Visage Onyx",
+    "Redde Face" to "Visage Redde",
     "Graphite Block" to "Graphite en bloc",
     "Steel" to "Acier",
     "Mist" to "Brume",
@@ -230,7 +230,7 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Slate" to "Ardoise",
     "Amber CRT" to "Ambre CRT",
     "Hermes gold on near-black, set in Inter; the docs-site look." to "Or Hermes sur un noir profond, en Inter ; l’apparence du site de documentation.",
-    "Onyx blue on the system greys." to "Bleu Onyx sur les gris du système.",
+    "Redde blue on the system greys." to "Bleu Redde sur les gris du système.",
     "Warm paper and ink; dark ink and parchment after dark." to "Papier chaud et encre ; encre sombre et parchemin en mode sombre.",
     "Cool grey-blue with a steel accent. The office option." to "Bleu-gris froid avec un accent acier. L’option bureau.",
     "Green phosphor on the Mac terminal's grey; your messages become shell prompts." to "Phosphore vert sur le gris du terminal Mac ; vos messages deviennent des invites de shell.",
@@ -249,11 +249,11 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
 
     // Apparence : bots, texte du chat et orbe vocal (`AppearanceSettings` / `VoiceOrbSettings`).
     "Bot faces" to "Visages des bots",
-    "Off, each bot, Onyx too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way." to "Éteint, chaque bot — Onyx compris — est son initiale sur un disque de sa couleur, et le mode vocal montre l’orbe Bubble à la place d’un visage. Les bots fonctionnent pareil dans les deux cas.",
+    "Off, each bot, Redde too, is its initial on a circle of its color, and voice mode shows the Bubble orb in place of a face. The bots work the same either way." to "Éteint, chaque bot — Redde compris — est son initiale sur un disque de sa couleur, et le mode vocal montre l’orbe Bubble à la place d’un visage. Les bots fonctionnent pareil dans les deux cas.",
     "Pictures from Hermes" to "Photos depuis Hermes",
     "A bot with a picture set in Hermes Desktop shows that picture instead of its face." to "Un bot dont une photo est définie dans Hermes Desktop montre cette photo au lieu de son visage.",
     "Bot colors in their chats" to "Couleurs des bots dans leurs chats",
-    "Your bubbles and the buttons in a bot's chat take its color, and Onyx's own chats take its face's if it has one. Group chats keep the theme's." to "Vos bulles et les boutons d’un chat de bot prennent sa couleur, et les chats de Onyx prennent celle de son visage s’il en a une. Les salons gardent celle du thème.",
+    "Your bubbles and the buttons in a bot's chat take its color, and Redde's own chats take its face's if it has one. Group chats keep the theme's." to "Vos bulles et les boutons d’un chat de bot prennent sa couleur, et les chats de Redde prennent celle de son visage s’il en a une. Les salons gardent celle du thème.",
     "Chat text size" to "Taille du texte du chat",
     "Same as the phone" to "Comme le téléphone",
     "Smallest" to "Le plus petit",
@@ -262,11 +262,11 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "Largest" to "Le plus grand",
     "“Chat text size” sets the conversation larger or smaller than the rest of the phone's text. It still follows the phone's own text size from there." to "« Taille du texte du chat » règle la conversation un peu plus grand ou plus petit que le reste du texte du téléphone. Elle suit toujours la taille de texte du téléphone à partir de là.",
     "Link previews" to "Aperçus des liens",
-    "A card with the page's title and picture under a message with a link. To make it, Onyx opens the page itself, so the site sees the visit. Off, Onyx only talks to your own servers." to "Une fiche avec le titre et l’image de la page sous un message qui contient un lien. Pour la construire, Onyx ouvre la page lui-même, si bien que le site voit la visite. Éteint, Onyx ne parle qu’à vos propres serveurs.",
+    "A card with the page's title and picture under a message with a link. To make it, Redde opens the page itself, so the site sees the visit. Off, Redde only talks to your own servers." to "Une fiche avec le titre et l’image de la page sous un message qui contient un lien. Pour la construire, Redde ouvre la page lui-même, si bien que le site voit la visite. Éteint, Redde ne parle qu’à vos propres serveurs.",
     "Open" to "Ouvrir",
     "Copy Link" to "Copier le lien",
     "Voice orb" to "Orbe vocal",
-    "The bars move when you speak; the light inside follows “Orb light”. Onyx looks at you instead, and talks with the reply." to "Les barres bougent quand vous parlez ; la lumière intérieure suit « Lumière de l’orbe ». Onyx, lui, vous regarde et parle avec la réponse.",
+    "The bars move when you speak; the light inside follows “Orb light”. Redde looks at you instead, and talks with the reply." to "Les barres bougent quand vous parlez ; la lumière intérieure suit « Lumière de l’orbe ». Redde, lui, vous regarde et parle avec la réponse.",
     "Softer Glass" to "Verre doux",
     "Matte" to "Mat",
     "Flat" to "Plat",
@@ -463,14 +463,14 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
         "jeton de service dans Zero Trust et collez son identifiant et son secret. Envoyé en " +
         "CF-Access-Client-Id / -Secret à chaque requête et à chaque WebSocket.",
     "If a reverse proxy in front of your Hermes server asks for a header of its own, add it here. " +
-        "It is sent with every request to this server and kept in the Keystore. Onyx's own headers, " +
+        "It is sent with every request to this server and kept in the Keystore. Redde's own headers, " +
         "such as the API key, take precedence." to
         "Si un reverse proxy devant votre serveur Hermes réclame son propre en-tête, ajoutez-le " +
         "ici. Il est envoyé à chaque requête vers ce serveur et conservé dans le Keystore. Les " +
-        "en-têtes d’Onyx, comme la clé d’API, ont la priorité.",
+        "en-têtes de Redde, comme la clé d’API, ont la priorité.",
     "Background alerts tell you when an agent needs an approval while you use another app. They " +
-        "work while Android lets Onyx run; force-stopping Onyx stops them." to
+        "work while Android lets Redde run; force-stopping Redde stops them." to
         "Les alertes en arrière-plan vous préviennent quand un agent attend un accord pendant que " +
-        "vous utilisez une autre app. Elles fonctionnent tant qu’Android laisse Onyx tourner ; " +
-        "forcer l’arrêt d’Onyx les coupe.",
+        "vous utilisez une autre app. Elles fonctionnent tant qu’Android laisse Redde tourner ; " +
+        "forcer l’arrêt de Redde les coupe.",
 )

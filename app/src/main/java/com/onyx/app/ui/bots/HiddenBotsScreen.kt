@@ -75,7 +75,7 @@ fun HiddenBotsScreen(
             // **The wait**: the roster comes from the gateway, and a slow read left the screen
             // empty — hence mute. Grey rows, as everywhere else.
             if (state.loading && state.hidden.isEmpty()) {
-                OnyxLoadingRows(label = "Loading from Onyx…")
+                OnyxLoadingRows(label = "Loading from Redde…")
                 return@Column
             }
 

@@ -66,7 +66,7 @@ object CrashLog {
 
         val trace = StringWriter().also { buffer ->
             PrintWriter(buffer).use { writer ->
-                writer.println("Onyx — rapport de plantage")
+                writer.println("Redde — rapport de plantage")
                 writer.println("version   : ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                 writer.println("appareil  : ${Build.MANUFACTURER} ${Build.MODEL}")
                 writer.println("android   : ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")

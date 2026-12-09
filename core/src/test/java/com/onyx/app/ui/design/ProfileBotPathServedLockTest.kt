@@ -31,7 +31,7 @@ class ProfileBotPathServedLockTest {
 
     private fun serveur(profil: String = "") = ServerConfig(
         id = "default",
-        name = "Onyx",
+        name = "Redde",
         baseUrl = "http://10.0.2.2:8890",
         serveBaseUrl = "http://10.0.2.2:8890",
         hermesProfile = profil,

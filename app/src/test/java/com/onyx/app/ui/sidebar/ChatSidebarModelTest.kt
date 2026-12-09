@@ -135,14 +135,14 @@ class ChatSidebarModelTest {
     fun `les puces de projets portent le compte, et « All projects » n en porte pas`() {
         val projects = listOf(
             ServerProject(id = "__no_project__", label = "Home", path = null, isNoProject = true, sessionCount = 99, lastActive = 5_000L),
-            ServerProject(id = "p1", label = "Onyx", path = "/srv/onyx", isAuto = false, sessionCount = 4, lastActive = 9_000L),
+            ServerProject(id = "p1", label = "Redde", path = "/srv/onyx", isAuto = false, sessionCount = 4, lastActive = 9_000L),
             ServerProject(id = "p2", label = "Trouvé", path = "/srv/x", isAuto = true, sessionCount = 0, lastActive = 1L),
         )
         val chips = sidebarProjectChips(projects)
 
         assertEquals(ALL_PROJECTS_ID, chips.first().id)
         assertNull("« All projects » ne porte pas de nombre", chips.first().count)
-        assertTrue(chips.any { it.label == "Onyx" && it.count == 4 })
+        assertTrue(chips.any { it.label == "Redde" && it.count == 4 })
         assertFalse("un projet trouvé sans conversation n'est pas listé", chips.any { it.id == "p2" })
         // Le **groupe par défaut** : son nom (celui du serveur), et son compte — qui est le nombre de
         // conversations qu'il liste. Sa puce suit « All projects » et précède les projets.
@@ -168,14 +168,14 @@ class ChatSidebarModelTest {
     @Test
     fun `la seconde ligne ne dit que ce qui est su`() {
         val chat = conversation("a")
-        assertEquals("Working", sidebarSubtitle(chat, ActivityKind.WORKING, "Onyx"))
-        assertEquals("Waiting for you", sidebarSubtitle(chat, ActivityKind.NEEDS_YOU, "Onyx"))
+        assertEquals("Working", sidebarSubtitle(chat, ActivityKind.WORKING, "Redde"))
+        assertEquals("Waiting for you", sidebarSubtitle(chat, ActivityKind.NEEDS_YOU, "Redde"))
         // **Sans état d'activité, la ligne montre la dernière phrase** : c'est elle qui permet de
         // retrouver la conversation. `null` seulement quand la conversation n'a rien dedans.
-        assertEquals("Onyx", sidebarSubtitle(chat, null, "Onyx") ?: "Onyx")
+        assertEquals("Redde", sidebarSubtitle(chat, null, "Redde") ?: "Redde")
         assertNull(
             "une conversation vide n'a pas de phrase à montrer",
-            sidebarSubtitle(chat.copy(messages = emptyList()), null, "Onyx"),
+            sidebarSubtitle(chat.copy(messages = emptyList()), null, "Redde"),
         )
     }
 

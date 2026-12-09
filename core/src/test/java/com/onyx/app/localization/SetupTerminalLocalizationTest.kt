@@ -8,8 +8,8 @@ class SetupTerminalLocalizationTest {
     @Test
     fun `le scanner et la confirmation parlent francais`() {
         val cases = linkedMapOf(
-            "Point the camera at a Onyx setup code." to "Pointez la caméra vers un code de configuration Onyx.",
-            "That isn't a Onyx setup code." to "Ce n’est pas un code de configuration Onyx.",
+            "Point the camera at a Redde setup code." to "Pointez la caméra vers un code de configuration Redde.",
+            "That isn't a Redde setup code." to "Ce n’est pas un code de configuration Redde.",
             "No camera access" to "Accès à la caméra refusé",
             "Open Settings" to "Ouvrir les réglages",
             "Setup code" to "Code de configuration",
@@ -18,7 +18,7 @@ class SetupTerminalLocalizationTest {
             "Remove this server" to "Supprimer ce serveur",
             "Test again" to "Tester à nouveau",
             "Edit connection…" to "Modifier la connexion…",
-            "Onyx will use this" to "Onyx utilisera cette connexion",
+            "Redde will use this" to "Redde utilisera cette connexion",
             "password included" to "mot de passe inclus",
             "no password" to "aucun mot de passe",
             "no key" to "aucune clé",
@@ -89,8 +89,8 @@ class SetupTerminalLocalizationTest {
             "Add the server's address first." to "Saisissez d’abord l’adresse du serveur.",
             "A connection test is running — one moment." to "Un test de connexion est en cours — un instant.",
             "No server set up yet" to "Aucun serveur configuré",
-            "Onyx needs a server address before it can talk. You can add one whenever you like under Settings › Connection." to
-                "Onyx a besoin de l’adresse d’un serveur pour discuter. Vous pouvez en ajouter une quand vous voulez dans Réglages › Connexion.",
+            "Redde needs a server address before it can talk. You can add one whenever you like under Settings › Connection." to
+                "Redde a besoin de l’adresse d’un serveur pour discuter. Vous pouvez en ajouter une quand vous voulez dans Réglages › Connexion.",
         )
         cases.forEach { (english, french) ->
             assertEquals(french, OnyxLocalization.translate(english, Locale.FRANCE))

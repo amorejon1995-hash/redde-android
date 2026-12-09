@@ -250,7 +250,7 @@ internal fun BotTemplateImportSheet(
                 // The codec refusal, **its** sentence: "that isn't a link" ("ce n'est pas un lien"), "this template carries a"
                 // "key" ("ce modèle porte une clé"), "this link is damaged" ("ce lien est abîmé") — never a mute "error".
                 text = (refusal as? BotTemplateShareException)?.let { refused -> refused.reason.message(refused.detail) }
-                    ?: OnyxLocalization["That isn't a Onyx bot template link."],
+                    ?: OnyxLocalization["That isn't a Redde bot template link."],
                 style = theme.footnote.copy(color = theme.error),
                 modifier = Modifier.padding(horizontal = OnyxSpace.ScreenMargin, vertical = OnyxSpace.Half),
             )

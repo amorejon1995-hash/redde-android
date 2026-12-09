@@ -146,7 +146,7 @@ class RowWorkCostTest {
                 )
             }
         }
-        val server = ServerConfig(id = "srv", name = "Onyx", baseUrl = "http://host:8080", model = "m")
+        val server = ServerConfig(id = "srv", name = "Redde", baseUrl = "http://host:8080", model = "m")
         val state = ChatUiState(server = server, conversationId = "c1", messages = thread, isStreaming = true)
         costMicros("ChatScreenState.of (300 messages)") { ChatScreenState.of(state) }
         costMicros("ShellState.of (300 messages)") { ShellState.of(state) }

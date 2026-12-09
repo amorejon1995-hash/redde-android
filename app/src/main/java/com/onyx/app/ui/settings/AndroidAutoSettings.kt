@@ -103,7 +103,7 @@ fun AutoVoiceSettings(
             },
         )
         if (expanded) {
-            DisclosureText("What your car shows while Onyx thinks and speaks, in that order. Android Auto owns voice input and displays these pictures without animation.")
+            DisclosureText("What your car shows while Redde thinks and speaks, in that order. Android Auto owns voice input and displays these pictures without animation.")
             AutoVoiceLook.entries.forEachIndexed { index, look ->
                 if (index > 0) OnyxRowDivider()
                 OnyxRow(

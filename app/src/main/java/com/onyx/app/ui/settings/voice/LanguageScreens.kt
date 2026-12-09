@@ -156,7 +156,7 @@ fun ReplyLanguageScreen(
         ) {
             if (query.isEmpty()) {
                 OnyxFormSection(
-                    footer = "Asks the agent to answer in this language, whatever language you write or speak in. On the Hermes Dashboard it's added to each message as a note, “(Reply in …)”, which other apps show; Onyx hides it. For voice mode, pick a matching Listening language too.",
+                    footer = "Asks the agent to answer in this language, whatever language you write or speak in. On the Hermes Dashboard it's added to each message as a note, “(Reply in …)”, which other apps show; Redde hides it. For voice mode, pick a matching Listening language too.",
                 ) {
                     LanguageRow(
                         title = "Automatic",

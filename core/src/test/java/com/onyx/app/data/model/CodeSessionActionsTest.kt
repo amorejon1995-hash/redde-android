@@ -21,7 +21,7 @@ class CodeSessionActionsTest {
         status: CodeStatus = CodeStatus.READY,
     ) = CodeSession(
         id = id,
-        title = "Bonjour Onyx",
+        title = "Bonjour Redde",
         branch = "code/bonjour-onyx",
         repoPath = "/home/john/Projects/john",
         worktreePath = "/home/john/Projects/john/.worktrees/bonjour",
@@ -45,13 +45,13 @@ class CodeSessionActionsTest {
         assertEquals("20261027_abc", renamed.sessionKey)
         assertEquals("Réponds uniquement par le mot bonjour", renamed.prompt)
         assertEquals(CodeStatus.READY, renamed.status)
-        assertEquals(record(), renamed.copy(title = "Bonjour Onyx"))
+        assertEquals(record(), renamed.copy(title = "Bonjour Redde"))
     }
 
     @Test
     fun `un titre vide ou fait d espaces ne remplace rien`() {
-        assertEquals("Bonjour Onyx", record().renamed("").title)
-        assertEquals("Bonjour Onyx", record().renamed("   ").title)
+        assertEquals("Bonjour Redde", record().renamed("").title)
+        assertEquals("Bonjour Redde", record().renamed("   ").title)
         // Et le titre est nettoyé de ses espaces de bord, sans être coupé.
         assertEquals("Autre tâche", record().renamed("  Autre tâche  ").title)
     }
@@ -80,7 +80,7 @@ class CodeSessionActionsTest {
     @Test
     fun `un champ laisse vide garde sa valeur precedente`() {
         val edited = record().edited(title = "", branch = "   ")
-        assertEquals("Bonjour Onyx", edited.title)
+        assertEquals("Bonjour Redde", edited.title)
         assertEquals("code/bonjour-onyx", edited.branch)
         // La demande, elle, se laisse effacer : elle n'est alors plus gardée du tout.
         assertNull(record().edited(prompt = "").prompt)

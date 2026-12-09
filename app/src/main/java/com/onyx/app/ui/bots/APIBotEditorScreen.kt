@@ -66,7 +66,7 @@ fun APIBotEditorScreen(
                 .padding(bottom = 40.dp),
         ) {
             OnyxFormSection(
-                footer = "A bot is one of your server's profiles: the name its folder has under ~/.hermes/profiles. Onyx opens its chat, the one Hermes Desktop and the Dashboard show for it.",
+                footer = "A bot is one of your server's profiles: the name its folder has under ~/.hermes/profiles. Redde opens its chat, the one Hermes Desktop and the Dashboard show for it.",
             ) {
                 Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     OnyxTextField(

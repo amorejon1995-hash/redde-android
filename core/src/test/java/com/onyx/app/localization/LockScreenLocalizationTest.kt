@@ -18,7 +18,7 @@ class LockScreenLocalizationTest {
     @Test
     fun `l ecran de verrouillage parle francais`() {
         linkedMapOf(
-            "Onyx is locked" to "Onyx est verrouillé",
+            "Redde is locked" to "Redde est verrouillé",
             "Unlock to see your conversations" to "Déverrouillez pour voir vos conversations",
             "Unlock" to "Déverrouiller",
             "Passcode" to "Code",

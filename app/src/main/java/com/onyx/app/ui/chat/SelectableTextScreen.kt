@@ -141,7 +141,7 @@ fun SelectableTextScreen(
                     .onyxClickable(pressedScale = 0.9f) {
                         scope.launch {
                             clipboard.setClipEntry(
-                                ClipEntry(android.content.ClipData.newPlainText("Onyx", text)),
+                                ClipEntry(android.content.ClipData.newPlainText("Redde", text)),
                             )
                         }
                         copied = true

@@ -49,21 +49,25 @@ class BotFaceCoherenceTest {
         val feed = botFace("default", null)
 
         assertEquals("le même bot, le même visage", topBar, feed)
-        assertEquals("Onyx est sa bulle bleue", BotFace.main, topBar)
+        assertEquals("Redde est sa bulle bleue", BotFace.main, topBar)
         // La preuve du défaut, gardée : le libellé n'est **pas** une identité de visage — s'il
         // redevenait la clé d'une surface, la bulle bleue deviendrait un soleil ambre.
-        val byLabel = botFace("Onyx", null)
+        val byLabel = botFace("Redde", null)
         assertNotEquals("le libellé n'est pas le profil", BotFace.main, byLabel)
         // Le soleil jaune de la capture, nommé : la forme `burst` (le soleil) en teinte `Amber`.
-        assertEquals("le libellé « Onyx » donne bien un soleil", FaceShape.BURST, byLabel.shape)
-        assertEquals("et sa teinte est l'ambre (le jaune)", 1, byLabel.colour)
+        // Le visage suit le nom : depuis le renommage de l'app (2026-12-09), le libellé du
+        // principal est « Redde », dont le FNV-1a donne un œuf de teinte 6 — l'ancien libellé
+        // donnait le soleil ambre, et ce changement de visage est la conséquence assumée du
+        // nouveau nom, pas une dérive.
+        assertEquals("le libellé « Redde » donne bien un œuf", FaceShape.EGG, byLabel.shape)
+        assertEquals("et sa teinte est la 6", 6, byLabel.colour)
         assertEquals("la bulle bleue, elle, n'est pas un soleil", FaceShape.BUBBLE, BotFace.main.shape)
     }
 
     @Test
     fun `un bot du roster montre le meme visage par toutes les cles de ses surfaces`() {
         val roster = listOf(
-            BotProfile(name = "default", isDefault = true, title = "Onyx"),
+            BotProfile(name = "default", isDefault = true, title = "Redde"),
             BotProfile(name = "scout", title = "Scout"),
             BotProfile(name = "quill", title = "Quille"),
         ).withSwiftFaces()
@@ -73,7 +77,7 @@ class BotFaceCoherenceTest {
             // Ce que la barre du haut et le Flux reçoivent maintenant : `ThreadSpeaker.faceName` /
             // `.faceCode`. Ce que la liste, les cartes et les salons reçoivent :
             // `BotFaceResolver.codeOf(bot.name)`. Les deux doivent rendre le même visage.
-            val speaker = threadHeaderSpeaker(bot, assistantName = "Onyx")
+            val speaker = threadHeaderSpeaker(bot, assistantName = "Redde")
             assertEquals(
                 "la barre du haut et la liste s'accordent sur « ${bot.name} »",
                 botFace(speaker.faceName, speaker.faceCode),
@@ -189,7 +193,7 @@ class BotFaceCoherenceTest {
         // Une créature donnée par un nom est **expressive** ; le neutre ne l'est pas — deux formes
         // différentes, donc l'un ne se lit jamais comme l'autre.
         assertNotEquals("un nom ne donne pas le neutre", BotFace.forName(""), unknown)
-        assertNotEquals("le neutre n'est pas la bulle de Onyx", BotFace.main.shape, unknown.shape)
+        assertNotEquals("le neutre n'est pas la bulle de Redde", BotFace.main.shape, unknown.shape)
     }
 
     @Test

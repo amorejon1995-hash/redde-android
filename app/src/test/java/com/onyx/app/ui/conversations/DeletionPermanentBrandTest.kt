@@ -55,7 +55,7 @@ class DeletionPermanentBrandTest {
         // Le même carnet d'un lancement à l'autre : c'est ce que les préférences du téléphone font.
         val marques = InMemoryDeletedConversations()
         val repo = ConversationRepository(store, marques)
-        repo.save(conversation("api-onyx-1", "Onyx"))
+        repo.save(conversation("api-onyx-1", "Redde"))
         repo.delete("api-onyx-1")
 
         assertTrue("la suppression est marquée", "api-onyx-1" in marques.marked())
@@ -66,7 +66,7 @@ class DeletionPermanentBrandTest {
         assertNull("la marquée ne revient pas non plus par le fichier", relu.find("api-onyx-1"))
 
         // Et un `save` d'un autre chemin est refusé sans bruit.
-        relu.save(conversation("api-onyx-1", "Onyx"))
+        relu.save(conversation("api-onyx-1", "Redde"))
         assertNull("un `save` tardif ne la réécrit pas", relu.find("api-onyx-1"))
     }
 
@@ -75,7 +75,7 @@ class DeletionPermanentBrandTest {
         val store = FakeConversationStore()
         val marques = InMemoryDeletedConversations()
         val repo = ConversationRepository(store, marques)
-        val onyx = conversation("api-onyx-1", "Onyx")
+        val onyx = conversation("api-onyx-1", "Redde")
         repo.save(onyx)
         repo.delete("api-onyx-1")
         assertNull(repo.find("api-onyx-1"))
@@ -93,7 +93,7 @@ class DeletionPermanentBrandTest {
         val store = FakeConversationStore()
         val marques = InMemoryDeletedConversations()
         val repo = ConversationRepository(store, marques)
-        repo.save(conversation("a", "Onyx"))
+        repo.save(conversation("a", "Redde"))
         repo.save(conversation("b", "Autre"))
 
         repo.eraseAll()

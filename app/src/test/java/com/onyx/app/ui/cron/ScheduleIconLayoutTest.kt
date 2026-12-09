@@ -55,7 +55,7 @@ class ScheduleIconLayoutTest {
         // `ContentUnavailableView("No jobs yet", systemImage: "clock", description: …)`
         assertTrue(cron.contains("title = \"No jobs yet\""))
         assertTrue(cron.contains("symbol = Symbols.Clock,"))
-        assertTrue(cron.contains("Schedule Onyx to run a prompt every hour"))
+        assertTrue(cron.contains("Schedule Redde to run a prompt every hour"))
         assertTrue(cron.contains("OnyxEmptyState("))
         // `ContentUnavailableView("Couldn't load jobs", systemImage: "wifi.exclamationmark")` : le
         // signe de la panne vit désormais dans le **panneau commun des états**, qui remplace la

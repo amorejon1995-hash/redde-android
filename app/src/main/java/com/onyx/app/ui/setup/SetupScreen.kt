@@ -339,7 +339,7 @@ fun SetupScreen(
     ) {
         Column(modifier = Modifier.statusBarsPadding()) {
             OnyxPageHeader(
-                title = "Set up Onyx",
+                title = "Set up Redde",
                 // « Skip » est une sortie : elle ferme l'écran et entre dans l'app, immédiatement,
                 // quoi qu'il y ait dans les champs. Elle n'attend aucun test.
                 onBack = onSkip,
@@ -355,7 +355,7 @@ fun SetupScreen(
                     {
                         SetupLinkCopyButton(onClick = {
                             clipboard.nativeClipboard.setPrimaryClip(
-                                android.content.ClipData.newPlainText("Onyx setup link", setupLink),
+                                android.content.ClipData.newPlainText("Redde setup link", setupLink),
                             )
                             copiedLink = true
                         })
@@ -442,7 +442,7 @@ fun SetupScreen(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(OnyxSpace.Hair)) {
                     BasicText(
-                        text = "Welcome to Onyx",
+                        text = "Welcome to Redde",
                         style = theme.largeTitle.copy(
                             color = theme.primaryText,
                             fontWeight = FontWeight.Bold,
@@ -656,11 +656,11 @@ fun SetupScreen(
                 title = "Connect another way",
                 expanded = transportOpen,
                 onToggle = { transportOpen = !transportOpen },
-                header = "How does Onyx reach it?",
+                header = "How does Redde reach it?",
                 footer = if (advanced) {
                     "Set the transport by hand. Simple fills these in from the server."
                 } else {
-                    "Enter the server's address and its key. Onyx finds the model, the voices, the Computer bridge and the language on its own — leave anything it doesn't announce empty."
+                    "Enter the server's address and its key. Redde finds the model, the voices, the Computer bridge and the language on its own — leave anything it doesn't announce empty."
                 },
             ) {
                 // « Simple » et « Avancé » : la **même** liste à coche que le reste de l'écran,
@@ -672,7 +672,7 @@ fun SetupScreen(
                             style = theme.body.copy(color = theme.primaryText, fontWeight = FontWeight.SemiBold),
                         )
                         BasicText(
-                            text = "Address and key. Onyx finds the rest.",
+                            text = "Address and key. Redde finds the rest.",
                             style = theme.footnote.copy(color = theme.secondaryText),
                         )
                     }
@@ -718,7 +718,7 @@ fun SetupScreen(
                 when (config.transport) {
                     Transport.HERMES_SESSIONS -> OnyxFormSection(
                         header = "Hermes API server",
-                        footer = "The gateway's API server and its API_SERVER_KEY. Sessions from every platform appear in Onyx.",
+                        footer = "The gateway's API server and its API_SERVER_KEY. Sessions from every platform appear in Redde.",
                     ) {
                         OnyxFieldRow(
                             label = "API key",
@@ -853,7 +853,7 @@ fun SetupScreen(
             // **7.** Ce que l'app fait — les trois promesses de la référence, repliées elles aussi :
             // elles rassurent, elles n'ont pas à occuper le premier écran.
             SetupDisclosure(
-                title = "What does Onyx do?",
+                title = "What does Redde do?",
                 expanded = featuresOpen,
                 onToggle = { featuresOpen = !featuresOpen },
             ) {

@@ -1099,7 +1099,7 @@ fun normalizeStopPhrase(phrase: String): String {
     // caractère — ce qui n'est jamais garanti.
     val clean = phrase.lowercase().replace(Regex("[\\p{Punct}’‘´`«»]"), " ")
     val tokens = clean.split(Regex("\\s+")).filter { it.isNotEmpty() }.toMutableList()
-    val leading = setOf("okay", "ok", "hey", "onyx", "please")
+    val leading = setOf("okay", "ok", "hey", "redde", "onyx", "please")
     val trailing = listOf(listOf("thank", "you"), listOf("thanks"), listOf("please"))
 
     while (tokens.isNotEmpty() && tokens.first() in leading) tokens.removeAt(0)

@@ -25,7 +25,7 @@ object OnyxLocalization {
     /** Anglais explicite pour les termes techniques qui n'ont pas besoin de traduction française. */
     private val english = mapOf(
         "API" to "API",
-        "Onyx" to "Onyx",
+        "Redde" to "Redde",
         "Hermes" to "Hermes",
         // Le cran « Défaut » du curseur de taille de texte : la clé est le mot français, et
         // l'anglais le dit dans sa langue.
@@ -34,8 +34,8 @@ object OnyxLocalization {
 
     private val criticalFrench = linkedMapOf(
         // Écran de configuration.
-        "Set up Onyx" to "Configurer Onyx",
-        "Welcome to Onyx" to "Bienvenue dans Onyx",
+        "Set up Redde" to "Configurer Redde",
+        "Welcome to Redde" to "Bienvenue dans Redde",
         "Scan a setup code" to "Scanner un code de configuration",
         "Test connection" to "Tester la connexion",
         // Chat et conversations.
@@ -124,8 +124,8 @@ object OnyxLocalization {
         "Making the room…" to "Ouverture du salon…",
         "The bots you pick talk things over in the room. It runs on the gateway, so it keeps going with no app open, and the whole conversation is there when you come back." to
             "Les bots que vous choisissez discutent dans le salon. Il tourne sur la passerelle : il continue même application fermée, et toute la conversation est là quand vous revenez.",
-        "The bots you pick talk things over in the room. This one is kept on this phone: it is still there after a restart, but its bots only answer while Onyx is open." to
-            "Les bots que vous choisissez discutent dans le salon. Celui-ci est gardé sur ce téléphone : il reste là après une relance, mais ses bots ne répondent que pendant qu’Onyx est ouvert.",
+        "The bots you pick talk things over in the room. This one is kept on this phone: it is still there after a restart, but its bots only answer while Redde is open." to
+            "Les bots que vous choisissez discutent dans le salon. Celui-ci est gardé sur ce téléphone : il reste là après une relance, mais ses bots ne répondent que pendant que Redde est ouvert.",
         "The bots you pick talk things over in the room. The gateway isn't running rooms right now: opening one will be turned down, and nothing is kept if it is." to
             "Les bots que vous choisissez discutent dans le salon. La passerelle ne tient pas de salon pour le moment : l’ouverture sera refusée, et rien ne sera gardé si elle l’est.",
         // Voix.
@@ -144,7 +144,7 @@ object OnyxLocalization {
         "Appearance" to "Apparence",
         "Return key sends" to "La touche Retour envoie",
         "Suggest follow-up questions" to "Suggérer des questions de suivi",
-        "Loading from Onyx…" to "Chargement depuis Onyx…",
+        "Loading from Redde…" to "Chargement depuis Redde…",
         "Try Again" to "Réessayer",
         // Horaires.
         "Schedules" to "Horaires",
@@ -161,7 +161,7 @@ object OnyxLocalization {
         "Done" to "Terminé",
         // L'appel entrant (Réglages → Phone → Calls).
         "Calls" to "Appels",
-        "Onyx call" to "Appel d’Onyx",
+        "Redde call" to "Appel de Redde",
         "Needs your approval" to "A besoin de votre accord",
         "Has a question for you" to "A une question pour vous",
         "Ring for a decision" to "Sonner pour une décision",
@@ -182,9 +182,9 @@ object OnyxLocalization {
             "Quand un tour attend votre décision — un accord ou une question — le téléphone sonne " +
             "comme un appel, en plein écran par-dessus l’écran verrouillé. Éteint, vous recevez la " +
             "notification habituelle à la place.",
-        "On: answering puts Onyx on the line, listening — you say your decision out loud. Off: " +
+        "On: answering puts Redde on the line, listening — you say your decision out loud. Off: " +
             "answering opens the conversation, where the buttons wait." to
-            "Allumé : décrocher met Onyx en ligne, à l’écoute — vous dites votre décision à voix " +
+            "Allumé : décrocher met Redde en ligne, à l’écoute — vous dites votre décision à voix " +
             "haute. Éteint : décrocher ouvre la conversation, où les boutons attendent.",
         "Try it" to "Essayer",
         "Rings this phone now, exactly as a decision would. Declining leaves the usual " +
@@ -196,9 +196,9 @@ object OnyxLocalization {
         "Answer" to "Décrocher",
         // La veille d'appel (le service qui garde Onyx joignable en arrière-plan).
         "Reachable" to "Joignable",
-        "Keeps Onyx able to ring while it's in the background." to "Garde Onyx capable de sonner pendant qu'il est en arrière-plan.",
+        "Keeps Redde able to ring while it's in the background." to "Garde Redde capable de sonner pendant qu'il est en arrière-plan.",
         "Ready for a call" to "Prêt à recevoir un appel",
-        "Hermes can reach this phone while Onyx isn't open." to "Hermes peut joindre ce téléphone même quand Onyx n’est pas ouvert.",
+        "Hermes can reach this phone while Redde isn't open." to "Hermes peut joindre ce téléphone même quand Redde n’est pas ouvert.",
 
         // -------------------------------------------------------------------------------------
         // LES TÂCHES PLANIFIÉES (Réglages → Planifiés, et les horaires d'un bot).
@@ -217,13 +217,13 @@ object OnyxLocalization {
 
         // La liste : son titre de section, son état vide, son résumé.
         "Jobs" to "Tâches",
-        "Schedule Onyx to run a prompt every hour, every weekday at 9am, or once at a time you pick." to
-            "Demandez à Onyx d’exécuter une consigne toutes les heures, chaque jour de semaine à 9 h, ou une seule fois à l’heure que vous choisissez.",
+        "Schedule Redde to run a prompt every hour, every weekday at 9am, or once at a time you pick." to
+            "Demandez à Redde d’exécuter une consigne toutes les heures, chaque jour de semaine à 9 h, ou une seule fois à l’heure que vous choisissez.",
 
         // L'éditeur d'une tâche : ses cartes et leurs phrases.
         "Job" to "Tâche",
         "Prompt" to "Consigne",
-        "What should Onyx do?" to "Que doit faire Onyx ?",
+        "What should Redde do?" to "Que doit faire Redde ?",
         "Local keeps the output on the gateway; a platform sends it where the job runs." to
             "« Local » garde le résultat sur la passerelle ; une plateforme l’envoie là où la tâche s’exécute.",
         "Saving…" to "Enregistrement…",
@@ -391,8 +391,8 @@ object OnyxLocalization {
         Regex("^A secret is needed$") to { _ -> "Un secret est requis" },
         Regex("^Couldn't answer$") to { _ -> "Impossible de répondre" },
         Regex("^Answered$") to { _ -> "Réponse envoyée" },
-        Regex("^Open Onyx to answer from the conversation[.]$") to { _ ->
-            "Ouvrez Onyx pour répondre depuis la conversation."
+        Regex("^Open Redde to answer from the conversation[.]$") to { _ ->
+            "Ouvrez Redde pour répondre depuis la conversation."
         },
         Regex("^Failed · (.+)$") to { match -> "Échec · ${match.groupValues[1]}" },
         Regex("^Finished · (.+)$") to { match -> "Terminé · ${match.groupValues[1]}" },

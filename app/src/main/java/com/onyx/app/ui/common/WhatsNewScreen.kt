@@ -60,7 +60,7 @@ fun WhatsNewScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BasicText(
-                    text = "What's New in Onyx",
+                    text = "What's New in Redde",
                     style = theme.largeTitle.copy(color = theme.textColor, fontWeight = FontWeight.Bold),
                 )
                 BasicText(

@@ -114,7 +114,7 @@ fun LockScreen(
             },
         )
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(OnyxLocalization["Onyx is locked"])
+            .setTitle(OnyxLocalization["Redde is locked"])
             .setSubtitle(OnyxLocalization["Unlock to see your conversations"])
             // Les classes **fortes et faibles** : sur beaucoup d'appareils (Honor, Xiaomi), seules
             // les fortes sont proposées, et l'ancienne demande (faible seule) restait sans réponse.
@@ -164,7 +164,7 @@ fun LockScreen(
                 OnyxIcon(Symbols.LockOutline, tint = theme.secondaryText, size = 30.dp)
 
                 BasicText(
-                    text = "Onyx is locked",
+                    text = "Redde is locked",
                     style = theme.title3.copy(color = theme.textColor, fontWeight = FontWeight.SemiBold),
                 )
 

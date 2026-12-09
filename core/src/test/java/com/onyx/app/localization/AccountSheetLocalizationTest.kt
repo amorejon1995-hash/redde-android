@@ -44,8 +44,8 @@ class AccountSheetLocalizationTest {
     /** Ce que la déconnexion dit avant d'agir. */
     private val disconnect = linkedMapOf(
         "Disconnect from this gateway?" to "Se déconnecter de cette passerelle ?",
-        "Onyx goes back to its setup screen. The address and keys stay in its settings, and nothing is removed from the server." to
-            "Onyx revient à son écran de configuration. L'adresse et les clés restent dans ses réglages, et rien n'est supprimé du serveur.",
+        "Redde goes back to its setup screen. The address and keys stay in its settings, and nothing is removed from the server." to
+            "Redde revient à son écran de configuration. L'adresse et les clés restent dans ses réglages, et rien n'est supprimé du serveur.",
         "Couldn't refresh the conversations." to "Impossible d'actualiser les conversations.",
     )
 

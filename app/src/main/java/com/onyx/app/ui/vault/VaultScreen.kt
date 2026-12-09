@@ -312,13 +312,13 @@ fun VaultScreen(
 
                 // L'attente porte son propre gabarit de section : elle ne se pose pas dans une
                 // rangée de formulaire, où elle perdrait sa marge et ses barres.
-                VaultView.LOADING -> OnyxLoadingRows(label = "Loading from Onyx…")
+                VaultView.LOADING -> OnyxLoadingRows(label = "Loading from Redde…")
 
                 VaultView.EMPTY, VaultView.LIST -> {
                     val rows = secrets.orEmpty()
                     OnyxFormSection(
                         header = "Secrets",
-                        footer = "Secret names and fingerprints only. A value is never shown, here or anywhere else in Onyx.",
+                        footer = "Secret names and fingerprints only. A value is never shown, here or anywhere else in Redde.",
                     ) {
                         if (rows.isEmpty()) {
                             OnyxRow { EmptyLine("No secrets for this profile yet. Add one below.") }

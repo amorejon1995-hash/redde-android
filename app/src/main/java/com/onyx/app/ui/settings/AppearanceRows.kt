@@ -256,7 +256,7 @@ private fun VoiceOrbGrid(orb: VoiceOrbChoice, onPickOrb: (VoiceOrbChoice) -> Uni
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         BasicText(
-            text = "The bars move when you speak; the light inside follows “Orb light”. Onyx looks at you instead, and talks with the reply.",
+            text = "The bars move when you speak; the light inside follows “Orb light”. Redde looks at you instead, and talks with the reply.",
             style = theme.footnote.copy(color = theme.secondaryText),
         )
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

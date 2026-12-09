@@ -111,7 +111,7 @@ class PlateGeometryTest {
         assertEquals("le dessin a quatre repères", 4, ChatTab.drawn.size)
         assertEquals("trois pages dans le pageur", 3, chatTabCount)
         assertTrue("le repère-visage n'est pas une page", ChatTab.BOT !in ChatTab.paged)
-        assertEquals("le libellé du repère-visage", "Onyx", ChatTab.FACE_LABEL)
+        assertEquals("le libellé du repère-visage", "Redde", ChatTab.FACE_LABEL)
     }
 
     // — Les trois retouches : la pastille, la rangée du champ, le libellé —
@@ -182,11 +182,11 @@ class PlateGeometryTest {
         assertEquals("le champ", 135.43f, field, 0.05f)
         assertEquals("ce qu'il offre au libellé", 127.43f, offered, 0.05f)
         assertTrue(
-            "la place doit porter la version courte (« Écrire à Onyx », ≈ 117 dp)",
+            "la place doit porter la version courte (« Écrire à Redde », ≈ 117 dp)",
             offered >= 117f,
         )
         assertTrue(
-            "et elle ne porte pas la phrase entière (« Écrire à Onyx… », ≈ 130 dp) : " +
+            "et elle ne porte pas la phrase entière (« Écrire à Redde… », ≈ 130 dp) : " +
                 "c'est ce qui justifie la clé courte",
             offered < 130f,
         )

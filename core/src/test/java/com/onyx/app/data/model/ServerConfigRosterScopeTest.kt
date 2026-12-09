@@ -20,7 +20,7 @@ class ServerConfigRosterScopeTest {
 
     private val serveur = ServerConfig(
         id = "srv-1",
-        name = "Onyx",
+        name = "Redde",
         baseUrl = "https://exemple.test/v1",
         apiKey = "cle",
         model = "deepseek/deepseek-v4.1-flash",

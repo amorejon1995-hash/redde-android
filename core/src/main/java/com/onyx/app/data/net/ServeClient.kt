@@ -68,8 +68,12 @@ class ServeClient(
         val sameOrigin = request.url.scheme == base.scheme && request.url.host == base.host &&
             request.url.port == base.port
         if (sameOrigin && !config.hasServeCredentials) throw TransportError.SignInRequired
-        val recover = sameOrigin && !config.servesWithKey && config.hasServeCredentials &&
-            request.header("Authorization") == null
+        // En mode mot de passe, la reprise suppose une requête sans autorisation propre :
+        // c'est le login qui rouvre la session. En mode clé, elle vaut aussi pour les
+        // requêtes qui portent déjà la clé (le ticket WebSocket, par exemple) : ce qui se
+        // répare là, c'est le cookie mort, pas la clé.
+        val recover = sameOrigin && config.hasServeCredentials &&
+            (config.servesWithKey || request.header("Authorization") == null)
         if (!recover) return@withContext client.newCall(request).execute()
 
         val generation = authenticatedGeneration()
@@ -87,7 +91,20 @@ class ServeClient(
     private fun authenticatedGeneration(rejectedGeneration: Long? = null): Long {
         val base = base()
         if (!config.hasServeCredentials) throw TransportError.SignInRequired
-        if (config.servesWithKey) return 0
+        if (config.servesWithKey) {
+            // « Une clé » : l'identité est la clé, portée par chaque requête — aucun login à
+            // refaire. Ce qui peut mourir, c'est le cookie de session que le Dashboard a
+            // déposé dans le bocal : un redémarrage du serveur l'invalide, et le Dashboard
+            // refuse alors la requête en 401 « session expirée » sans que la clé y change
+            // rien. Sur un refus ([rejectedGeneration] non nul), la ré-authentification
+            // consiste donc à **jeter ce cookie mort** : la tentative suivante repart avec
+            // la clé seule et la session se rouvre d'elle-même. Sans cela, un redémarrage
+            // du Dashboard laissait l'utilisateur dehors — « Your session has expired » —
+            // jusqu'à une reconnexion manuelle dans les Réglages (panne du 2026-12-09,
+            // erreur #4 du projet Redde).
+            if (rejectedGeneration != null) ServeCookieJar.forget(base)
+            return 0
+        }
         return authState.authenticate(rejectedGeneration) {
             val body = buildJsonObject {
                 put("provider", "basic")

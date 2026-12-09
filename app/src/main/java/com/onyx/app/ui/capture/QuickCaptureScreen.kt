@@ -86,7 +86,7 @@ fun QuickCaptureScreen(
                 header = "The note",
                 footer = "It is kept the moment you take it and filed as soon as the server answers — " +
                     "your memory, a list, a reminder, the calendar, whatever fits. Nothing comes back " +
-                    "to you: Onyx files it and stays quiet.",
+                    "to you: Redde files it and stays quiet.",
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     OnyxTextField(

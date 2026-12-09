@@ -24,8 +24,8 @@ internal val onyxRecordFrench: Map<String, String> = linkedMapOf(
 
     // ---- La feuille de lancement ------------------------------------------------------------
     "Demonstration" to "Démonstration",
-    "Onyx keeps your gestures, not your screen: no image, no sound, no password." to
-        "Onyx garde vos gestes, pas votre écran : aucune image, aucun son, aucun mot de passe.",
+    "Redde keeps your gestures, not your screen: no image, no sound, no password." to
+        "Redde garde vos gestes, pas votre écran : aucune image, aucun son, aucun mot de passe.",
     "The recording stops on its own after ten minutes." to
         "L’enregistrement s’arrête tout seul au bout de dix minutes.",
     "The bridge is not configured: there is nothing to demonstrate." to

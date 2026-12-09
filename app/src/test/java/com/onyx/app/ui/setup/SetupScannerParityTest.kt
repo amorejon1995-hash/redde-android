@@ -74,7 +74,7 @@ class SetupScannerParityTest {
     @Test
     fun `la permission et les refus se disent en francais par le dictionnaire`() {
         // Les littéraux restent les clés anglaises : le dictionnaire les traduit (BasicText).
-        assertTrue(scanner.contains("\"Point the camera at a Onyx setup code.\""))
+        assertTrue(scanner.contains("\"Point the camera at a Redde setup code.\""))
         assertTrue(scanner.contains("\"No camera access\""))
         assertTrue(scanner.contains("\"Camera unavailable\""))
         assertTrue(scanner.contains("\"Open Settings\""))

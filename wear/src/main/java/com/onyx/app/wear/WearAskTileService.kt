@@ -83,7 +83,7 @@ class WearAskTileService : TileService() {
                     .setWidth(DimensionBuilders.expand())
                     .addContent(
                         LayoutElementBuilders.Text.Builder()
-                            .setText(OnyxLocalization["Ask Onyx"])
+                            .setText(OnyxLocalization["Ask Redde"])
                             .setFontStyle(
                                 LayoutElementBuilders.FontStyle.Builder()
                                     .setColor(ColorBuilders.argb(0xFFFFD700.toInt()))

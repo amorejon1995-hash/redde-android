@@ -491,7 +491,7 @@ fun ChatScreen(
         if (granted) beginDictation() else {
             dictating = false
             dictationBase = null
-            dictationProblem = "Onyx needs the microphone to listen. Allow it in Android's Settings → Apps → Onyx."
+            dictationProblem = "Redde needs the microphone to listen. Allow it in Android's Settings → Apps → Redde."
         }
     }
 

@@ -15,7 +15,7 @@ class DownloadMimeTest {
     @Test
     fun `un apk s'annonce comme un paquet android`() {
         assertEquals("application/vnd.android.package-archive", downloadMimeFor("onyx-1.0.0+1135-top5.apk"))
-        assertEquals("la casse ne compte pas", "application/vnd.android.package-archive", downloadMimeFor("Onyx.APK"))
+        assertEquals("la casse ne compte pas", "application/vnd.android.package-archive", downloadMimeFor("Redde.APK"))
     }
 
     @Test

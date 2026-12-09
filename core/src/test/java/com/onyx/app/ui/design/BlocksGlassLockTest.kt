@@ -394,12 +394,12 @@ class BlocksGlassLockTest {
             glassPlateEdgeUsed(surface),
         )
         assertEquals(
-            "l'arête peinte est celle d'OnyxEdge (le jeton de la maison)",
+            "l'arête peinte est celle de ReddeEdge (le jeton de la maison)",
             OnyxEdge.TopEdgeLightAlpha,
             glassPlateEdgeAlpha(surface, dark = false),
         )
         assertEquals(
-            "l'arête peinte est celle d'OnyxEdge (le jeton de la maison)",
+            "l'arête peinte est celle de ReddeEdge (le jeton de la maison)",
             OnyxEdge.TopEdgeDarkAlpha,
             glassPlateEdgeAlpha(surface, dark = true),
         )

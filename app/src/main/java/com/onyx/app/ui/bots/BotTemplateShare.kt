@@ -56,14 +56,14 @@ data class BotTemplateShare(
 /** Why a template link is refused — each reason has its sentence, translated by the dictionary. */
 enum class BotTemplateShareError(val key: String) {
     /** This is not an Onyx template link: another scheme, another host, or arbitrary text. */
-    NOT_A_TEMPLATE("That isn't a Onyx bot template link."),
+    NOT_A_TEMPLATE("That isn't a Redde bot template link."),
 
     /**
      * A format version this build does not know. The refusal is explicit: reading an
      * unknown format "as best we can" would let through a field we cannot interpret.
      */
     UNKNOWN_VERSION(
-        "This bot template was made by a newer version of Onyx (format %1\$s). Update the app, then try again.",
+        "This bot template was made by a newer version of Redde (format %1\$s). Update the app, then try again.",
     ),
 
     /**
@@ -71,17 +71,17 @@ enum class BotTemplateShareError(val key: String) {
      * never a silent cleanup: what is removed without saying so is what leaks without saying so.
      */
     SECRET(
-        "This bot template carries a credential or a server address (%1\$s). Onyx refuses it.",
+        "This bot template carries a credential or a server address (%1\$s). Redde refuses it.",
     ),
 
     /** Invalid Base64, unreadable JSON, malformed UTF-8: the link is damaged. */
     CORRUPT("This bot template link is damaged and can't be read."),
 
     /** A field this format does not know — including a foreign key added by hand. */
-    UNKNOWN_FIELD("This bot template carries a field Onyx doesn't know: %1\$s."),
+    UNKNOWN_FIELD("This bot template carries a field Redde doesn't know: %1\$s."),
 
     /** Beyond the size of a link Onyx emits: it is not one of its own. */
-    TOO_LONG("This bot template link is too long to be one of Onyx's."),
+    TOO_LONG("This bot template link is too long to be one of Redde's."),
 
     /** A required field is missing, or its value does not have the expected shape. */
     INVALID_FIELD("This bot template has an invalid %1\$s."),

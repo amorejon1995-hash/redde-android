@@ -379,7 +379,7 @@ class ServeGroupsRpcTest {
             params = sent
             json(
                 """{"room":{"room_id":"onyx-1","name":"Weekend hike","latest_seq":1,
-                    "members":[{"member_id":"default","profile":"default","handle":"hermes","display_name":"Onyx"},
+                    "members":[{"member_id":"default","profile":"default","handle":"hermes","display_name":"Redde"},
                                {"member_id":"scout","profile":"scout","handle":"scout","display_name":"Scout"}]}}""",
             )
         }
@@ -388,7 +388,7 @@ class ServeGroupsRpcTest {
             "onyx-1",
             "Weekend hike",
             listOf(
-                com.onyx.app.data.model.serve.GroupMember("default", "default", "hermes", "Onyx"),
+                com.onyx.app.data.model.serve.GroupMember("default", "default", "hermes", "Redde"),
                 com.onyx.app.data.model.serve.GroupMember("scout", "scout", "scout", "Scout"),
             ),
         )
@@ -400,11 +400,11 @@ class ServeGroupsRpcTest {
         val sent = params!!.array("members").mapNotNull { it.asObject() }
         assertEquals(listOf("default", "scout"), sent.map { it.str("member_id") })
         assertEquals("hermes", sent.first().str("handle"))
-        assertEquals("Onyx", sent.first().str("display_name"))
+        assertEquals("Redde", sent.first().str("display_name"))
         // La salle telle qu'Hermes l'a faite, prête pour la liste.
         assertEquals("onyx-1", made?.id)
         assertEquals("Weekend hike", made?.name)
-        assertEquals(listOf("Onyx", "Scout"), made?.members?.map { it.label })
+        assertEquals(listOf("Redde", "Scout"), made?.members?.map { it.label })
     }
 
     @Test

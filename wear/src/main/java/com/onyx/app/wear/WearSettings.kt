@@ -18,7 +18,7 @@ class WearSettings(context: Context) {
     /** The server to query, as saved (empty on first launch). */
     fun server(): ServerConfig = ServerConfig(
         id = "wear",
-        name = prefs.getString(KEY_NAME, null) ?: "Onyx",
+        name = prefs.getString(KEY_NAME, null) ?: "Redde",
         baseUrl = prefs.getString(KEY_URL, null).orEmpty(),
         apiKey = prefs.getString(KEY_KEY, null).orEmpty(),
         model = prefs.getString(KEY_MODEL, null).orEmpty(),

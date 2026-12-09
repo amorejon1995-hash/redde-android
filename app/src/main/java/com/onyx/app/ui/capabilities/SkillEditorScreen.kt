@@ -182,7 +182,7 @@ fun SkillEditorScreen(
 
             OnyxFormSection(
                 header = "SKILL.md",
-                footer = "Front matter (name, description, version, metadata) then When to Use, Procedure, Pitfalls, Verification. Onyx loads it on demand when a request matches.",
+                footer = "Front matter (name, description, version, metadata) then When to Use, Procedure, Pitfalls, Verification. Redde loads it on demand when a request matches.",
             ) {
                 if (loading) {
                     OnyxRow { BasicText("Loading skill…", style = theme.body.copy(color = theme.secondaryText)) }

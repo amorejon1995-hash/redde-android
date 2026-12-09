@@ -3,16 +3,16 @@ package com.onyx.app.localization
 /** Libellés du scanner, de la confirmation et du terminal SSH. */
 internal val onyxSetupTerminalFrench: Map<String, String> = linkedMapOf(
     // Scanner et collage.
-    "Point the camera at a Onyx setup code." to "Pointez la caméra vers un code de configuration Onyx.",
-    "That isn't a Onyx setup code." to "Ce n’est pas un code de configuration Onyx.",
+    "Point the camera at a Redde setup code." to "Pointez la caméra vers un code de configuration Redde.",
+    "That isn't a Redde setup code." to "Ce n’est pas un code de configuration Redde.",
     "No camera access" to "Accès à la caméra refusé",
-    "Allow the camera for Onyx in Settings to scan a setup code, or paste the setup link instead." to "Autorisez la caméra pour Onyx dans les réglages afin de scanner un code de configuration, ou collez plutôt le lien.",
+    "Allow the camera for Redde in Settings to scan a setup code, or paste the setup link instead." to "Autorisez la caméra pour Redde dans les réglages afin de scanner un code de configuration, ou collez plutôt le lien.",
     "Open Settings" to "Ouvrir les réglages",
     "Camera unavailable" to "Caméra indisponible",
     "This device has no camera available for scanning. Paste the setup link instead." to "Aucune caméra ne permet de scanner sur cet appareil. Collez plutôt le lien de configuration.",
-    "Onyx couldn't start the camera. Close other camera apps and try again." to "Onyx n’a pas pu démarrer la caméra. Fermez les autres apps qui l’utilisent et réessayez.",
+    "Redde couldn't start the camera. Close other camera apps and try again." to "Redde n’a pas pu démarrer la caméra. Fermez les autres apps qui l’utilisent et réessayez.",
     "Paste a setup link" to "Coller un lien de configuration",
-    "That isn't a Onyx setup link." to "Ce n’est pas un lien de configuration Onyx.",
+    "That isn't a Redde setup link." to "Ce n’est pas un lien de configuration Redde.",
     // La feuille de scan : le bouton qui colle le lien, et le retour quand rien n'est décodé.
     "Paste the link" to "Coller le lien",
     "I can't see a code yet — bring it closer, and avoid the glare." to "Je ne vois encore aucun code — approchez-le, et évitez le reflet.",
@@ -22,15 +22,15 @@ internal val onyxSetupTerminalFrench: Map<String, String> = linkedMapOf(
     // Lecture et confirmation du code.
     "Setup code" to "Code de configuration",
     "Couldn't save the setup code." to "Impossible d’enregistrer le code de configuration.",
-    "This setup code was made by a newer version of Onyx. Update the app, then try again." to "Ce code de configuration vient d’une version plus récente de Onyx. Mettez l’app à jour, puis réessayez.",
+    "This setup code was made by a newer version of Redde. Update the app, then try again." to "Ce code de configuration vient d’une version plus récente de Redde. Mettez l’app à jour, puis réessayez.",
     "This setup code has no server address in it." to "Ce code de configuration ne contient aucune adresse de serveur.",
-    "This setup code is too long to be one of Onyx's." to "Ce code est trop long pour être un code de configuration Onyx.",
+    "This setup code is too long to be one of Redde's." to "Ce code est trop long pour être un code de configuration Redde.",
     "Testing the connection…" to "Test de la connexion…",
     "Add server" to "Ajouter le serveur",
     "Set up" to "Configurer",
     "Test again" to "Tester à nouveau",
     "Remove this server" to "Supprimer ce serveur",
-    "Onyx will use this" to "Onyx utilisera cette connexion",
+    "Redde will use this" to "Redde utilisera cette connexion",
     "password included" to "mot de passe inclus",
     "no password" to "aucun mot de passe",
     "key included" to "clé incluse",
@@ -43,7 +43,7 @@ internal val onyxSetupTerminalFrench: Map<String, String> = linkedMapOf(
     "Service token included" to "jeton de service inclus",
     "Custom header" to "En-tête personnalisé",
     "Custom headers" to "En-têtes personnalisés",
-    "This is added as a new server and Onyx switches to it, which starts a new conversation. Your other servers stay as they are." to "Ce serveur sera ajouté et Onyx basculera dessus, ce qui démarrera une nouvelle conversation. Vos autres serveurs resteront inchangés.",
+    "This is added as a new server and Redde switches to it, which starts a new conversation. Your other servers stay as they are." to "Ce serveur sera ajouté et Redde basculera dessus, ce qui démarrera une nouvelle conversation. Vos autres serveurs resteront inchangés.",
     "You already have a server at this address (%1\$s). This adds another." to "Vous avez déjà un serveur à cette adresse (%1\$s). Celui-ci sera ajouté en plus.",
     "This sets up your server's connection." to "Ceci configurera la connexion de votre serveur.",
     "The endpoint replaces the one you have now (%1\$s), and that one's key is forgotten." to "Le point de terminaison remplacera l’actuel (%1\$s), dont la clé sera oubliée.",
@@ -101,8 +101,8 @@ internal val onyxSetupTerminalFrench: Map<String, String> = linkedMapOf(
 )
 
 internal val onyxSetupTerminalFrenchPatterns: List<Pair<Regex, (MatchResult) -> String>> = listOf(
-    Regex("^This setup code has an address Onyx can't use: (.+)$") to { match ->
-        "Ce code contient une adresse que Onyx ne peut pas utiliser : ${match.groupValues[1]}"
+    Regex("^This setup code has an address Redde can't use: (.+)$") to { match ->
+        "Ce code contient une adresse que Redde ne peut pas utiliser : ${match.groupValues[1]}"
     },
     Regex("^user (.+)$") to { match -> "utilisateur ${match.groupValues[1]}" },
     Regex("^Connecting to (.+)…$") to { match -> "Connexion à ${match.groupValues[1]}…" },

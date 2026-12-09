@@ -57,7 +57,7 @@ class ServerRepository(
         // the old default name, not a choice — it becomes “Onyx” on load, not only
         // when its sheet is reopened.
         val migrated = stored.first.ifEmpty { listOf(DEFAULT_SERVER) }.map { server ->
-            if (server.name.trim().equals("Onyx", ignoreCase = true)) server.copy(name = "Onyx") else server
+            if (server.name.trim().equals("Onyx", ignoreCase = true)) server.copy(name = "Redde") else server
         }
         val servers = migrated.map { withSecret(it) }
         if (migrated != stored.first) {
@@ -85,7 +85,7 @@ class ServerRepository(
         val clean = config.copy(
             // The default name changed with the rename: a server still called “Onyx”
             // is the old default name, not a choice — it displays as “Onyx” in Settings.
-            name = config.name.trim().let { if (it.equals("Onyx", ignoreCase = true)) "Onyx" else it },
+            name = config.name.trim().let { if (it.equals("Onyx", ignoreCase = true)) "Redde" else it },
             apiKey = config.apiKey.trim(),
             profileKey = config.profileKey.trim(),
             accessSecret = config.accessSecret.trim(),
@@ -194,7 +194,7 @@ class ServerRepository(
          */
         val DEFAULT_SERVER = ServerConfig(
             id = "default",
-            name = "Onyx",
+            name = "Redde",
             baseUrl = "",
             model = "",
             transport = Transport.CHAT_COMPLETIONS,

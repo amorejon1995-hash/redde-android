@@ -48,7 +48,7 @@ class ThreadSpeakerTest {
     fun `un bot lie montre son nom et son profil`() {
         val bot = BotProfile(name = "scout", title = "Scout", faceCode = "1:round:round:smile:none:0:0:0")
 
-        val speaker = threadHeaderSpeaker(bot, assistantName = "Onyx")
+        val speaker = threadHeaderSpeaker(bot, assistantName = "Redde")
 
         assertEquals("Scout", speaker.label)
         assertEquals("scout", speaker.faceName)
@@ -134,7 +134,7 @@ class ThreadSpeakerTest {
     fun `un bot sans titre retombe sur le nom de son profil`() {
         val bot = BotProfile(name = "atlas")
 
-        assertEquals("atlas", threadHeaderSpeaker(bot, assistantName = "Onyx").label)
+        assertEquals("atlas", threadHeaderSpeaker(bot, assistantName = "Redde").label)
     }
 
     @Test
@@ -231,7 +231,7 @@ class ThreadSpeakerTest {
     @Test
     fun `les cartes d'interruption nomment le bot de la conversation`() {
         val interrupt = File("src/main/java/com/onyx/app/ui/chat/components/InterruptCards.kt").readText()
-        assertTrue(interrupt.contains("speaker: String = \"Onyx\""))
+        assertTrue(interrupt.contains("speaker: String = \"Redde\""))
         assertTrue(interrupt.contains("\$speaker has a question"))
         assertTrue(interrupt.contains("\$speaker needs a secret"))
     }
@@ -251,7 +251,7 @@ class ThreadSpeakerTest {
         // Roster pas encore arrivé : la mémoire parle, et donne le bon visage et le bon profil.
         val early = botOfConversationOrRemembered(remembered, bots = emptyList())
         assertEquals("coder", early?.name)
-        val speaker = threadHeaderSpeaker(early, assistantName = "Onyx")
+        val speaker = threadHeaderSpeaker(early, assistantName = "Redde")
         assertEquals("coder", speaker.faceName)
         assertEquals("coder", speaker.botHandle)
 
@@ -267,7 +267,7 @@ class ThreadSpeakerTest {
         assertNull(botOfConversationOrRemembered(conversation("c1", "Notes"), emptyList()))
 
         // Le profil principal retenu (`""`) redonne le bot qui porte la bulle de Onyx.
-        val main = conversation("c2", "Onyx").copy(botProfile = "")
+        val main = conversation("c2", "Redde").copy(botProfile = "")
         assertTrue(botOfConversationOrRemembered(main, emptyList())?.isDefault == true)
     }
 
@@ -296,7 +296,7 @@ class ThreadSpeakerTest {
         assertEquals("coder", bot?.name)
         assertEquals("1:round:round:smile:none:6:1:2", bot?.faceCode)
         // Le profil affiché est bien celui du bot : « @coder », pas « @default ».
-        assertEquals("coder", threadHeaderSpeaker(bot, assistantName = "Onyx").botHandle)
+        assertEquals("coder", threadHeaderSpeaker(bot, assistantName = "Redde").botHandle)
     }
 
     @Test

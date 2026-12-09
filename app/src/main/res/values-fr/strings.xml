@@ -8,11 +8,11 @@
 -->
 <resources>
     <string name="shortcut_ask_short">Demander</string>
-    <string name="shortcut_ask_long">Poser une question à Onyx</string>
+    <string name="shortcut_ask_long">Poser une question à Redde</string>
     <string name="shortcut_talk_short">Parler</string>
-    <string name="shortcut_talk_long">Parler à Onyx, mains libres</string>
+    <string name="shortcut_talk_long">Parler à Redde, mains libres</string>
     <string name="shortcut_note_short">Prendre une note</string>
-    <string name="shortcut_note_long">Prendre une note qu’Onyx classera</string>
+    <string name="shortcut_note_long">Prendre une note que Redde classera</string>
     <string name="shortcut_vault_short">Coffre de secrets</string>
     <string name="shortcut_vault_long">Ouvrir le coffre de secrets</string>
 </resources>

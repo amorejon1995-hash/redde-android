@@ -40,14 +40,14 @@ object ApprovalNotifier {
                     OnyxLocalization["Approvals"],
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = OnyxLocalization["Asks when Onyx wants to run something on your machine."]
+                    description = OnyxLocalization["Asks when Redde wants to run something on your machine."]
                 },
                 NotificationChannel(
                     SILENT_CHANNEL_ID,
                     OnyxLocalization["Silent approvals"],
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = OnyxLocalization["Asks when Onyx wants to run something on your machine."]
+                    description = OnyxLocalization["Asks when Redde wants to run something on your machine."]
                     setSound(null, null)
                     enableVibration(false)
                 },
@@ -136,7 +136,7 @@ object ApprovalNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val body = OnyxLocalization["This is what an alert looks like. Onyx posts them on this phone."]
+        val body = OnyxLocalization["This is what an alert looks like. Redde posts them on this phone."]
         val builder = NotificationCompat.Builder(context, channelForSound(sound))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(OnyxLocalization["Test notification"])

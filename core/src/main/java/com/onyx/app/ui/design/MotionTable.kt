@@ -436,7 +436,7 @@ object MotionTable {
         entry(
             "Views/VoiceView:660", "TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion))", "",
             MotionStatus.ABSENT, VOICE_MOTION,
-            note = "les lumières de l'orbe Onyx sont dessinées au Canvas, pas par une horloge de vue",
+            note = "les lumières de l'orbe Redde sont dessinées au Canvas, pas par une horloge de vue",
         ),
 
         // — Le visage d'un bloc de conversation : la vie de repos d'un bot, figée sous le réglage —

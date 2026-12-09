@@ -159,7 +159,7 @@ fun ServersScreen(
     if (adding) {
         OnyxPrompt(
             title = "New server",
-            message = "Then set up how Onyx reaches it.",
+            message = "Then set up how Redde reaches it.",
             placeholder = "Name, e.g. Home or Office",
             value = nameText,
             onValueChange = { nameText = it },
@@ -168,7 +168,7 @@ fun ServersScreen(
                 adding = false
                 val id = repository.newId()
                 scope.launch {
-                    repository.upsert(ServerConfig(id = id, name = nameText.ifBlank { "Onyx" }))
+                    repository.upsert(ServerConfig(id = id, name = nameText.ifBlank { "Redde" }))
                     repository.setActive(id)
                 }
                 onEditConnection()

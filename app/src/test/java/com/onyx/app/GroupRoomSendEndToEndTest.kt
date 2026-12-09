@@ -81,7 +81,7 @@ class GroupRoomSendEndToEndTest {
         id = "onyx-1",
         name = "Weekend hike",
         members = listOf(
-            GroupMember(id = "default", profile = "default", handle = "hermes", displayName = "Onyx"),
+            GroupMember(id = "default", profile = "default", handle = "hermes", displayName = "Redde"),
             GroupMember(id = "scout", profile = "scout", handle = "scout", displayName = "Scout"),
         ),
     )
@@ -194,7 +194,7 @@ class GroupRoomSendEndToEndTest {
                     put("members", buildJsonArray {
                         add(buildJsonObject {
                             put("member_id", "m-1"); put("profile", "default")
-                            put("handle", "hermes"); put("display_name", "Onyx")
+                            put("handle", "hermes"); put("display_name", "Redde")
                         })
                         add(buildJsonObject {
                             put("member_id", "m-2"); put("profile", "scout")

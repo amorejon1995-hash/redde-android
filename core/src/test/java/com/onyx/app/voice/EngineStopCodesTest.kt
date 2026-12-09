@@ -190,7 +190,7 @@ class EngineStopCodesTest {
             assertTrue("code $code", message!!.isNotBlank())
             // …et **jamais** la promesse d'une reprise qui n'aura pas lieu, ni un code brut seul.
             assertFalse("code $code promet une reprise", message.contains("retry", ignoreCase = true))
-            assertFalse("code $code promet une tentative", message.contains("try again, Onyx"))
+            assertFalse("code $code promet une tentative", message.contains("try again, Redde"))
             assertFalse("code $code : message vide de sens", message.trim() == "code $code")
         }
         // Le refus passager au plafond perd la formulation « Onyx réessaiera » : elle serait fausse.

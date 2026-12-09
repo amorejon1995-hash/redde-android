@@ -50,15 +50,15 @@ class BotTileMenusTest {
         val bot = BotProfile(name = "kilo", title = "Kilo", chatId = "bot-chat")
         // Rien de gardé : la conversation est faite, liée à son chat serveur, et titrée de son nom
         // — celui que la conversation d'un bot porte chez référence, pas « Bot Chat ».
-        val made = botChatToOpen(bot, conversations = emptyList(), serverId = "srv", mainName = "Onyx", now = 42L)
+        val made = botChatToOpen(bot, conversations = emptyList(), serverId = "srv", mainName = "Redde", now = 42L)
         assertEquals("bot-chat", made.serverSessionId)
         assertEquals("srv", made.serverId)
         assertEquals("Kilo", made.title)
         assertTrue(made.messages.isEmpty())
         // Gardée, c'est elle qu'on rouvre — pas une deuxième.
-        assertEquals(made, botChatToOpen(bot, listOf(made), serverId = "srv", mainName = "Onyx", now = 99L))
+        assertEquals(made, botChatToOpen(bot, listOf(made), serverId = "srv", mainName = "Redde", now = 99L))
         // Un bot sans `canonical_session` ouvre une conversation neuve, sans session serveur.
-        val nameless = botChatToOpen(BotProfile(name = "api", title = "API"), emptyList(), mainName = "Onyx")
+        val nameless = botChatToOpen(BotProfile(name = "api", title = "API"), emptyList(), mainName = "Redde")
         assertNull(nameless.serverSessionId)
         assertEquals("API", nameless.title)
         assertTrue("le chemin est celui de la référence : `openBot` puis `botChat`", botChatFile.contains("fun botChatToOpen("))
@@ -148,7 +148,7 @@ class BotTileMenusTest {
         assertFalse(menu.contains(BotMenuAction.Routines))
         assertFalse(menu.contains(BotMenuAction.Duplicate))
         assertFalse(menu.contains(BotMenuAction.Delete))
-        assertEquals("Remove from Onyx", botMenuLabel(BotMenuAction.RemoveFromOnyx))
+        assertEquals("Remove from Redde", botMenuLabel(BotMenuAction.RemoveFromOnyx))
         assertTrue(
             "la ligne est destructrice",
             menus.contains("destructive = action == BotMenuAction.RemoveFromOnyx || action == BotMenuAction.Delete"),
@@ -294,7 +294,7 @@ class BotTileMenusTest {
         assertEquals("Horaires…", OnyxLocalization.translate("Schedules…", Locale.FRENCH))
         assertEquals("Modifier le bot…", OnyxLocalization.translate("Edit Bot…", Locale.FRENCH))
         assertEquals("Changer de visage…", OnyxLocalization.translate("Change Face…", Locale.FRENCH))
-        assertEquals("Retirer de Onyx", OnyxLocalization.translate("Remove from Onyx", Locale.FRENCH))
+        assertEquals("Retirer de Redde", OnyxLocalization.translate("Remove from Redde", Locale.FRENCH))
         // En anglais, les libellés restent ceux de la référence.
         assertEquals("Mark as Unread", OnyxLocalization.translate("Mark as Unread", Locale.ENGLISH))
         assertEquals("Edit Bot…", OnyxLocalization.translate("Edit Bot…", Locale.ENGLISH))

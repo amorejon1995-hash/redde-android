@@ -70,7 +70,7 @@ fun ContextScreen(
             when {
                 state.loading -> OnyxFormSection {
                     OnyxRow {
-                        BasicText("Loading from Onyx…", style = theme.body.copy(color = theme.secondaryText))
+                        BasicText("Loading from Redde…", style = theme.body.copy(color = theme.secondaryText))
                     }
                 }
 

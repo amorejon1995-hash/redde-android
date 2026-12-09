@@ -72,7 +72,7 @@ class GroupCreationFlowTest {
         serverKey = "server-a",
         name = name,
         members = members,
-        mainName = "Onyx",
+        mainName = "Redde",
         server = server,
     )
 
@@ -82,7 +82,7 @@ class GroupCreationFlowTest {
 
         assertEquals("Weekend hike", made.room.name)
         assertTrue("la salle est gardée ici", made.room.local)
-        assertEquals(listOf("Onyx", "Scout"), made.room.members.map { it.label() })
+        assertEquals(listOf("Redde", "Scout"), made.room.members.map { it.label() })
         assertEquals(listOf("default", "scout"), made.room.members.map { it.name })
 
         // Une relance : un magasin neuf sur le même disque.
@@ -94,10 +94,10 @@ class GroupCreationFlowTest {
         val previous = Locale.getDefault()
         try {
             Locale.setDefault(Locale.US)
-            assertEquals("Onyx, Scout, and Quill", groupTitle("   ", listOf(bots[0], bots[1], bots[2]), "Onyx"))
+            assertEquals("Redde, Scout, and Quill", groupTitle("   ", listOf(bots[0], bots[1], bots[2]), "Redde"))
 
             val made = create("", members = setOf("default", "scout", "quill")) as GroupCreation.Made
-            assertEquals("Onyx, Scout, and Quill", made.room.name)
+            assertEquals("Redde, Scout, and Quill", made.room.name)
         } finally {
             Locale.setDefault(previous)
         }

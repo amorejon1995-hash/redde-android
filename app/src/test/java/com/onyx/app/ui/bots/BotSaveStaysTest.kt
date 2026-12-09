@@ -81,7 +81,7 @@ class BotSaveStaysTest {
     @Test
     fun `le champ du nom part du nom que la page affiche`() {
         val profile = com.onyx.app.data.model.serve.BotProfile(name = "coder")
-        assertEquals("coder", profile.label("Onyx"))
+        assertEquals("coder", profile.label("Redde"))
         assertTrue(
             "le champ part du libellé du bot",
             editor.contains("mutableStateOf(bot?.label(mainName).orEmpty())"),

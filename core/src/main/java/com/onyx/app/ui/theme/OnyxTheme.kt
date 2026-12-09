@@ -19,7 +19,7 @@ enum class OnyxTheme(
 ) {
     // L'ordre de déclaration est celui de la liste dans les Réglages, comme sur la référence.
     GITHUB_DARK("githubDark", "Hermes", "Hermes gold on near-black, set in Inter; the docs-site look."),
-    STANDARD("standard", "Messages", "Onyx blue on the system greys."),
+    STANDARD("standard", "Messages", "Redde blue on the system greys."),
     PAPER("paper", "Paper", "Warm paper and ink; dark ink and parchment after dark."),
     SLATE("slate", "Slate", "Cool grey-blue with a steel accent. The office option."),
     TERMINAL("terminal", "Terminal", "Green phosphor on the Mac terminal's grey; your messages become shell prompts."),

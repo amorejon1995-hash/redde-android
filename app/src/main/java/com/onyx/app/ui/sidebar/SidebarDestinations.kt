@@ -80,7 +80,7 @@ object SidebarDestinations {
     const val HEAD_SETTINGS_TILE = "SETTINGS"
 
     /** L'intitulé du second groupe : l'app elle-même, sous la grille de la référence. */
-    const val ONYX_GROUP_LABEL = "Onyx"
+    const val ONYX_GROUP_LABEL = "Redde"
 
     /**
      * **Groupe 1 — les tuiles de la référence, dans son ordre** (deux par rangée). Aucune ne
@@ -143,7 +143,7 @@ object SidebarDestinations {
      */
     val absentFromReference: Map<String, String> = linkedMapOf(
         "Inbox" to
-            "Onyx n'a aucune boîte de réception inter-conversations. « Notifications » est le " +
+            "Redde n'a aucune boîte de réception inter-conversations. « Notifications » est le " +
             "réglage des notifications d'arrière-plan (un autre écran), et le rapport d'une tâche " +
             "se lit sous Planifiés → la tâche → ses exécutions. Aucune tuile : pas de coquille.",
     )

@@ -84,10 +84,10 @@ class AgentCallService : Service() {
         /** The keep-alive channel: low importance, **no sound** — a call does not ring twice. */
         const val CHANNEL_ID = "onyx.calls.reach"
         const val CHANNEL_LABEL = "Reachable"
-        const val CHANNEL_DESCRIPTION = "Keeps Onyx able to ring while it's in the background."
+        const val CHANNEL_DESCRIPTION = "Keeps Redde able to ring while it's in the background."
 
         private const val REACH_TITLE = "Ready for a call"
-        private const val REACH_TEXT = "Hermes can reach this phone while Onyx isn't open."
+        private const val REACH_TEXT = "Hermes can reach this phone while Redde isn't open."
 
         /** The keep-alive notification identifier (distinct from the calls one). */
         const val REACH_ID = 0x0C41

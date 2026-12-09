@@ -130,7 +130,7 @@ class BotTemplateUiTest {
         ).text
 
         assertEquals(link, decoded)
-        assertTrue("le code reste un des liens d'Onyx", decoded.startsWith("onyx://bot?v=1&t="))
+        assertTrue("le code reste un des liens de Redde", decoded.startsWith("onyx://bot?v=1&t="))
     }
 
     @Test
@@ -250,7 +250,7 @@ class BotTemplateUiTest {
         assertTrue(refused is BotTemplateShareException)
         assertEquals(BotTemplateShareError.NOT_A_TEMPLATE, (refused as BotTemplateShareException).reason)
         assertEquals(
-            "Ce n’est pas un lien de modèle de bot Onyx.",
+            "Ce n’est pas un lien de modèle de bot Redde.",
             OnyxLocalization.translate(refused.reason.key, Locale.FRANCE),
         )
 

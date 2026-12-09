@@ -38,6 +38,6 @@ object SetupPaste {
         SetupSuggestions.isAddress(pasted) ->
             "That's an address, not a setup link. Paste it in the Gateway address field above, or paste a full setup link (onyx://…) from a device that is already set up."
         else ->
-            "That isn't an Onyx setup link. A setup link starts with onyx:// and comes from Settings › Connection › Set up another device on a phone that is already set up."
+            "That isn't an Redde setup link. A setup link starts with onyx:// and comes from Settings › Connection › Set up another device on a phone that is already set up."
     }
 }

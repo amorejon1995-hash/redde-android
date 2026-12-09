@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import com.onyx.app.data.model.ServerConfig
-import com.onyx.app.data.model.Transport
 import com.onyx.app.data.repo.ServerRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -68,8 +67,8 @@ class PushService(
         scope.launch {
             _status.value = "Pairing…"
             try {
-                if (server.transport != Transport.HERMES_SERVE) {
-                    _status.value = "Push pairs over a Dashboard connection; this server does not use one."
+                if (!server.hasServeCredentials) {
+                    _status.value = "Push pairs over this server's Dashboard connection, which is not set up yet."
                     return@launch
                 }
                 val token = tokenProvider()
@@ -297,7 +296,7 @@ class PushService(
      */
     fun followConversation(conversationId: String) {
         val server = servers.activeServer.value
-        if (server.transport != Transport.HERMES_SERVE) return
+        if (!server.hasServeCredentials) return
         val mine = _pairings.value.filter { it.serverId == server.id }
         if (mine.isEmpty()) return
         scope.launch {
@@ -338,7 +337,7 @@ class PushService(
             val server = servers.servers.value.firstOrNull { it.id == serverId }
                 ?: servers.activeServer.value.takeIf { it.id == serverId }
                 ?: continue
-            if (server.transport != Transport.HERMES_SERVE) continue
+            if (!server.hasServeCredentials) continue
             PluginCommands(server).dispatch("here ${mine.joinToString(",") { it.id }} $until")
         }
     }

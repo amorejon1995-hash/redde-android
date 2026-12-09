@@ -281,7 +281,7 @@ class ThreadOrganisationTest {
         val app = source("com/onyx/app/ui/OnyxApp.kt")
         assertTrue(app.contains("scope.launch { chatViewModel.stopSubagent(agent.id) }"))
         assertTrue(app.contains("if (subagentDemoRun) {"))
-        assertTrue(app.contains("Stopped from Onyx before it finished."))
+        assertTrue(app.contains("Stopped from Redde before it finished."))
     }
 
     @Test

@@ -12,7 +12,7 @@ class CarSettings(context: Context) {
 
     fun server(): ServerConfig = bridge.server() ?: ServerConfig(
         id = "car",
-        name = prefs.getString(KEY_NAME, null) ?: "Onyx",
+        name = prefs.getString(KEY_NAME, null) ?: "Redde",
         baseUrl = prefs.getString(KEY_URL, null).orEmpty(),
         apiKey = prefs.getString(KEY_KEY, null).orEmpty(),
         model = prefs.getString(KEY_MODEL, null).orEmpty(),

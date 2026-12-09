@@ -24,7 +24,7 @@ import org.junit.Test
  */
 class SharedSessionFaceTest {
 
-    private val server = ServerConfig(id = "srv", name = "Onyx", baseUrl = "https://exemple.test")
+    private val server = ServerConfig(id = "srv", name = "Redde", baseUrl = "https://exemple.test")
 
     /** Les deux bots réclament la **même** session — c'est ce que `clone_from` produit. */
     private fun bots(coderFace: String, logsFace: String) = listOf(

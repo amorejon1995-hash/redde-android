@@ -127,7 +127,7 @@ class GroupRoomFeedTest {
         id = "onyx-1",
         name = "Weekend hike",
         members = listOf(
-            GroupMember(id = "default", profile = "default", handle = "hermes", displayName = "Onyx"),
+            GroupMember(id = "default", profile = "default", handle = "hermes", displayName = "Redde"),
             GroupMember(id = "scout", profile = "scout", handle = "scout", displayName = "Scout"),
         ),
     )

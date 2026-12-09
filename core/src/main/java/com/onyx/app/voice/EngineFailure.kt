@@ -215,7 +215,7 @@ internal fun engineNamedFailureMessage(error: Int): String = when (error) {
     android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ->
         "This language is not supported by the speech recogniser."
     android.speech.SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT ->
-        "Onyx cannot check speech recognition support on this device."
+        "Redde cannot check speech recognition support on this device."
     android.speech.SpeechRecognizer.ERROR_CLIENT ->
         engineFailureMessage(android.speech.SpeechRecognizer.ERROR_CLIENT)
     else -> "The recogniser stopped (code $error)."

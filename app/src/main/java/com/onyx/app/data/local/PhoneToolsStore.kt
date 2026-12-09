@@ -14,9 +14,9 @@ enum class PhoneArea(
     REMINDERS("reminders", "Reminders", "Read your reminders, add one, mark one done.", "Allow reading"),
     CONTACTS("contacts", "Contacts", "Look someone up: names, numbers, addresses. It can't change them.", "Allow reading"),
     PHOTOS("photos", "Photos", "Find photos by date, kind and what they show.", "Allow reading"),
-    FILES("files", "Files", "Read and save files in Onyx's folder in the Files app.", "Allow reading"),
+    FILES("files", "Files", "Read and save files in Redde's folder in the Files app.", "Allow reading"),
     ALARMS("alarms", "Alarms", "Set an alarm or a timer, see the ones it set, and cancel one.", "Allow reading"),
-    WIDGET("widget", "Widget", "Write a few lines on Onyx's “From Your Agent” widget.", "Allow"),
+    WIDGET("widget", "Widget", "Write a few lines on Redde's “From Your Agent” widget.", "Allow"),
     PEOPLE("people", "Calls and Messages", "Start a call, and write a message for you to send.", "On"),
     ;
 

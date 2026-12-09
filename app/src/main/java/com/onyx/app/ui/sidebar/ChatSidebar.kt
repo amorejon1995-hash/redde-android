@@ -910,7 +910,7 @@ private fun SidebarHeader(
         // Aucune teinte de thème n'entre dans ce dessin (voir `OnyxBrand`).
         OnyxBrandMark(
             size = OnyxRune.Mark,
-            description = resolveOnyxText("Onyx"),
+            description = resolveOnyxText("Redde"),
         )
         Column(
             modifier = Modifier

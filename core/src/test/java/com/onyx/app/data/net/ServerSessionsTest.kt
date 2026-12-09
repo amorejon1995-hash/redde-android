@@ -22,7 +22,7 @@ class ServerSessionsTest {
 
     private fun server(id: String = "srv-1") = ServerConfig(
         id = id,
-        name = "Onyx",
+        name = "Redde",
         baseUrl = "https://example.test",
     )
 

@@ -51,7 +51,7 @@ class PlateInkLockTest {
         "Chat (onglet)" to false,
         "Flux (onglet)" to false,
         "Fichiers (onglet)" to false,
-        "Onyx (repère-visage)" to true,
+        "Redde (repère-visage)" to true,
     )
 
     /** Le fond et l'encre de chaque repère, dans une apparence : au repos, puis chacun à tour de rôle actif. */

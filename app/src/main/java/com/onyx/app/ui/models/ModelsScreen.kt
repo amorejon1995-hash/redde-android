@@ -163,7 +163,7 @@ fun ModelsScreen(
                             text = if (isFastLane) {
                                 "Whatever the endpoint is configured to use"
                             } else {
-                                "Whatever Onyx is configured to use"
+                                "Whatever Redde is configured to use"
                             },
                             style = theme.caption.copy(color = theme.secondaryText),
                         )

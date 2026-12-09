@@ -495,7 +495,7 @@ class SidebarConversationGesturesTest {
 
     @Test
     fun `le presse-papiers est celui de l appareil`() {
-        assertTrue(host.contains("ClipEntry(ClipData.newPlainText(\"Onyx\", conversation.title))"))
+        assertTrue(host.contains("ClipEntry(ClipData.newPlainText(\"Redde\", conversation.title))"))
         assertTrue(host.contains("val clipboard = LocalClipboard.current"))
     }
 

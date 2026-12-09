@@ -36,7 +36,7 @@ object CaptureCopy {
     fun message(notes: List<CaptureNote>, whenLabel: (CaptureNote) -> String): String {
         if (notes.isEmpty()) return ""
         val several = notes.size > 1
-        val lead = "${if (several) "Notes" else "A note"} I took in passing, with Onyx's quick capture. " +
+        val lead = "${if (several) "Notes" else "A note"} I took in passing, with Redde's quick capture. " +
             "File ${if (several) "each" else "it"} where it belongs: your memory, a list, a reminder, " +
             "the calendar, whatever fits. I'm not waiting for an answer, so reply in a few words with " +
             "what you did, and don't ask me anything back."

@@ -83,8 +83,8 @@ class UpdateGate(
      */
     fun download(update: AppUpdate) {
         val request = DownloadManager.Request(Uri.parse(update.downloadUrl))
-            .setTitle("Onyx ${update.versionName}")
-            .setDescription("Onyx ${update.versionName}")
+            .setTitle("Redde ${update.versionName}")
+            .setDescription("Redde ${update.versionName}")
             .setMimeType("application/vnd.android.package-archive")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(

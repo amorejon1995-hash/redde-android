@@ -25,12 +25,12 @@ object NotificationChannels {
         Channel(
             id = ApprovalNotifier.CHANNEL_ID,
             label = "Approvals",
-            description = "Asks when Onyx wants to run something on your machine.",
+            description = "Asks when Redde wants to run something on your machine.",
         ),
         Channel(
             id = ApprovalNotifier.SILENT_CHANNEL_ID,
             label = "Silent approvals",
-            description = "Asks when Onyx wants to run something on your machine.",
+            description = "Asks when Redde wants to run something on your machine.",
         ),
         Channel(
             id = TurnService.CHANNEL_ID,

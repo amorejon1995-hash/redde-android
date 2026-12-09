@@ -140,7 +140,7 @@ fun LogsScreen(
         }
 
         when {
-            state.loading && lines.isEmpty() -> CenteredNote("Loading from Onyx…")
+            state.loading && lines.isEmpty() -> CenteredNote("Loading from Redde…")
 
             state.problem != null && lines.isEmpty() -> CenteredNote(state.problem.orEmpty(), localize = false)
 

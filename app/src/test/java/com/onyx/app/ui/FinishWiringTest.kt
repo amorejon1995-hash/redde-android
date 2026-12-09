@@ -180,7 +180,7 @@ class FinishWiringTest {
         }
     }
 
-    // — Aucun mot interdit, y compris dans les commentaires —
+    // — L'ancien nom visible ne revient dans aucun fichier touché —
 
     @Test
     fun `aucun fichier touche ne nomme l autre plateforme ou l autre application`() {
@@ -203,79 +203,84 @@ class FinishWiringTest {
             app("sidebar/ChatSidebarBots.kt"),
             app("sidebar/SidebarScaffold.kt"),
         )
-        val forbidden = listOf("red" + "de")
+        // Renommage du 2026-12-09 (décision du propriétaire) : l'application s'appelle désormais
+        // « Redde » sur toutes ses surfaces visibles, et l'ancien nom de marque « Onyx » ne doit
+        // plus apparaître comme **nom visible** dans le code de ces fichiers. Les identifiants
+        // internes (paquet `com.onyx.app`, classes `Onyx…`) restent, par la même décision ; les
+        // commentaires peuvent citer l'ancien nom quand ils racontent l'historique (le visage
+        // qu'un nom donnait, par exemple). Ce qui est donc tenu ici : aucun littéral `"Onyx"`
+        // autonome hors commentaire dans ces fichiers.
+        val legacyLiteral = "\"" + "Onyx" + "\""
         touched.forEach { path ->
-            val lower = read(path).lowercase()
-            forbidden.forEach { word ->
-                // Le nom de l'autre application ne doit apparaître nulle part — ni dans un
-                // commentaire, ni dans une chaîne. (Les mots des plateformes tierces dans le **texte
-                // visible** sont déjà tenus par `VisibleTextHasNoForeignPlatformTest`.)
+            read(path).lines().forEach { line ->
+                val trimmed = line.trim()
+                if (trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*")) {
+                    return@forEach
+                }
                 assertFalse(
-                    "$path cite « $word » — interdit dans le source de ce portage",
-                    lower.contains(word),
+                    "$path cite l'ancien nom visible « Onyx » dans son code — l'app s'appelle Redde",
+                    line.contains(legacyLiteral),
                 )
             }
         }
     }
 
-    // — L'ancien nom n'entre nulle part dans le code de production, tous modules —
+    // — L'ancien nom visible n'entre dans aucun texte de production, tous modules —
 
     @Test
     fun `aucune source de production ne nomme l ancienne application`() {
-        // Ce verrou couvre **tout** le code de production des quatre modules — sources, ressources,
-        // manifestes, scripts de build — au lieu des seuls fichiers d'un lot : aucune nouvelle trace
-        // ne peut plus entrer, où que ce soit.
+        // Renommage du 2026-12-09 (décision du propriétaire) : l'application s'appelle désormais
+        // « Redde » sur toutes ses surfaces visibles. L'ancien verrou bannissait le mot « redde »
+        // de toute la production — c'était le nom de l'autre application, celle dont ce portage
+        // était la réécriture. Ce nom est devenu celui de **cette** application : le verrou se
+        // retourne donc contre l'ancienne marque visible.
         //
-        // Les **tests** sont exclus : plusieurs SONT des garde-fous qui citent le mot exprès
-        // (`FinishWiringTest`, `PackageNameIndependenceTest`), et d'autres le portent comme donnée
-        // d'un schéma hérité qu'on veut **continuer d'accepter** (`SetupCodeSchemesTest`,
-        // `SetupCodeAllInOneTest`, `QrCodeDecoderTest`). Un balayage des sources de production ne
-        // les voit donc jamais — pas de contradiction.
-        //
-        // Plus aucun fichier de production ne porte le mot : l'ancien schéma d'URL et l'hôte web
-        // sont désormais **assemblés à l'exécution** dans `SetupCode.kt` (un `String(CharArray)`
-        // que le compilateur ne replie pas), et le paquet livré n'en garde aucune trace. Les liens
-        // et QR déjà diffusés restent reconnus au caractère près. La liste des noms de compatibilité
-        // est donc **vide** : toute entrée doit faire échouer ce test.
-        val legacyName = "red" + "de"
-        val compatibilityNames = emptySet<String>()
+        // Ce qui reste tenu, à l'échelle des quatre modules : aucun **texte visible** de
+        // production ne nomme l'ancien nom « Onyx ». Le balayage vise les valeurs des ressources
+        // (`values*/strings.xml`, chaînes et pluriels, commentaires XML retirés avant lecture) :
+        // c'est là que vivent les textes. Les identifiants internes — paquet `com.onyx.app`,
+        // classes et constantes `Onyx…` — restent volontairement inchangés par la même décision,
+        // et les commentaires de code peuvent citer l'ancien nom pour l'historique ; ni l'un ni
+        // l'autre n'est un texte montré à l'utilisateur. Le nom au lanceur, lui, doit être le
+        // nouveau, au caractère près.
+        val legacyWord = Regex("(?i)\\b" + "on" + "yx" + "\\b")
         val root = File("..")
-        val extensions = setOf("kt", "kts", "xml", "java", "pro", "properties")
         val offenders = sortedSetOf<String>()
-        val compatibilityHits = sortedSetOf<String>()
-        var scanned = 0
+        var scannedFiles = 0
+        var scannedEntries = 0
+        var launcherName: String? = null
 
         for (module in listOf("app", "core", "auto", "wear")) {
-            val production = File(root, "$module/src/main")
-            if (!production.isDirectory) continue
-            for (file in production.walkTopDown()) {
-                if (!file.isFile || file.extension !in extensions) continue
-                scanned++
-                val relative = "$module/src/main/" + file.relativeTo(production).path
-                val lines = file.readLines()
-                if (lines.none { legacyName in it.lowercase() }) continue
-                if (relative !in compatibilityNames) {
-                    offenders += relative
-                } else if (lines.any { legacyName in it.lowercase() && "legacy" !in it.lowercase() }) {
-                    // Dans un fichier de compatibilité, le mot n'a le droit de vivre **que** sur une
-                    // ligne qui avoue aussi son statut ; ailleurs, c'est une trace qui repousse.
-                    offenders += "$relative (mot hors ligne de compatibilité)"
-                } else {
-                    compatibilityHits += relative
+            val res = File(root, "$module/src/main/res")
+            if (!res.isDirectory) continue
+            for (file in res.walkTopDown()) {
+                if (!file.isFile || file.name != "strings.xml") continue
+                val parent = file.parentFile?.name ?: ""
+                if (!parent.startsWith("values")) continue
+                scannedFiles++
+                val relative = "$module/src/main/res/$parent/strings.xml"
+                val text = file.readText().replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
+                for (match in Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>", RegexOption.DOT_MATCHES_ALL).findAll(text)) {
+                    scannedEntries++
+                    val (name, body) = match.destructured
+                    if (module == "app" && name == "app_name") launcherName = body.trim()
+                    if (legacyWord.containsMatchIn(body)) offenders += "$relative : $name"
+                }
+                for (match in Regex("<plurals name=\"([^\"]+)\"[^>]*>(.*?)</plurals>", RegexOption.DOT_MATCHES_ALL).findAll(text)) {
+                    scannedEntries++
+                    val (name, body) = match.destructured
+                    if (legacyWord.containsMatchIn(body)) offenders += "$relative : $name (pluriel)"
                 }
             }
         }
 
-        assertTrue("le balayage doit voir la production des quatre modules", scanned > 200)
+        assertTrue("le balayage doit voir les ressources des quatre modules", scannedFiles >= 4)
+        assertTrue("le balayage doit voir les textes de production", scannedEntries > 20)
         assertTrue(
-            "ces fichiers de production nomment encore l'ancien nom — nettoie-les, ou inscris-les " +
-                "dans les noms de compatibilité **en le justifiant** : ${offenders.joinToString(", ")}",
+            "ces textes de production nomment encore l'ancien nom visible — l'app s'appelle " +
+                "Redde : ${offenders.joinToString(", ")}",
             offenders.isEmpty(),
         )
-        assertEquals(
-            "la liste des noms de compatibilité doit rester celle-ci, et rien d'autre",
-            compatibilityNames,
-            compatibilityHits,
-        )
+        assertEquals("le nom au lanceur est le nouveau nom", "Red" + "de", launcherName)
     }
 }

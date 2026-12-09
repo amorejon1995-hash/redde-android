@@ -22,13 +22,13 @@ class NotificationCopyTest {
 
     @Test
     fun `une reponse qui n'a pas pu partir garde la marche a suivre`() {
-        assertEquals("Open Onyx to answer from the conversation.", NotificationCopy.answeredText("ls", failed = true))
+        assertEquals("Open Redde to answer from the conversation.", NotificationCopy.answeredText("ls", failed = true))
         assertEquals("ls", NotificationCopy.answeredText("ls", failed = false))
     }
 
     @Test
     fun `chaque question de l'agent a son titre`() {
-        assertEquals("Onyx has a question", NotificationCopy.questionTitle(QuestionKind.CLARIFY))
+        assertEquals("Redde has a question", NotificationCopy.questionTitle(QuestionKind.CLARIFY))
         assertEquals("A password is needed", NotificationCopy.questionTitle(QuestionKind.SUDO))
         assertEquals("A secret is needed", NotificationCopy.questionTitle(QuestionKind.SECRET))
     }
@@ -38,8 +38,8 @@ class NotificationCopyTest {
         // Le fil d'un bot : la notification dit son nom, pas celui du fil par défaut.
         assertEquals("writer has a question", NotificationCopy.questionTitle(QuestionKind.CLARIFY, "writer"))
         // Un fil simple (nom d'agent vide ou « Onyx ») garde le titre de Onyx.
-        assertEquals("Onyx has a question", NotificationCopy.questionTitle(QuestionKind.CLARIFY, "Onyx"))
-        assertEquals("Onyx has a question", NotificationCopy.questionTitle(QuestionKind.CLARIFY, "  "))
+        assertEquals("Redde has a question", NotificationCopy.questionTitle(QuestionKind.CLARIFY, "Redde"))
+        assertEquals("Redde has a question", NotificationCopy.questionTitle(QuestionKind.CLARIFY, "  "))
     }
 
     @Test

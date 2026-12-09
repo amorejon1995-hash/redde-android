@@ -120,7 +120,7 @@ class SidebarDestinationsTest {
         assertEquals(ordreReference, SidebarDestinations.referenceOrder)
         assertEquals(ordreOnyx, SidebarDestinations.onyxOrder)
         assertEquals(
-            "la grille montre la référence d'abord, puis Onyx",
+            "la grille montre la référence d'abord, puis Redde",
             ordreReference + ordreOnyx,
             SidebarDestinations.tiles.map { it.id },
         )

@@ -57,7 +57,7 @@ data class Acknowledgement(
  * et le terminal. Aucune bibliothèque d'une autre plateforme n'y figure.
  */
 const val ACKNOWLEDGEMENTS_INTRO: String =
-    "Onyx draws math with KaTeX and diagrams with mermaid, both embedded in the app and used offline; its terminal is written here and speaks SSH with sshj. The rest comes from Android's libraries and from the services running on your own PC."
+    "Redde draws math with KaTeX and diagrams with mermaid, both embedded in the app and used offline; its terminal is written here and speaks SSH with sshj. The rest comes from Android's libraries and from the services running on your own PC."
 
 /**
  * Ce que l'app embarque et ce qui tourne sur le poste, chacun avec sa licence et son attribution.

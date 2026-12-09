@@ -518,7 +518,7 @@ private fun GroupOpening(loading: Boolean, bots: List<BotProfile>) {
             Spacer(Modifier.height(16.dp))
         }
         BasicText(
-            text = if (loading) "Loading from Onyx…" else "Ask them together.",
+            text = if (loading) "Loading from Redde…" else "Ask them together.",
             style = theme.title3.copy(color = theme.textColor, textAlign = TextAlign.Center),
         )
         if (!loading) {

@@ -61,7 +61,7 @@ class SetupPasteTest {
         val problem = SetupPaste.problemFor("bonjour", false)
 
         assertNotNull(problem)
-        assertTrue("il nomme le cas", problem!!.startsWith("That isn't an Onyx setup link."))
+        assertTrue("il nomme le cas", problem!!.startsWith("That isn't an Redde setup link."))
         assertTrue("il dit d'où vient un lien", problem.contains("Settings › Connection › Set up another device"))
     }
 

@@ -46,7 +46,7 @@ class SetupBackendParityTest {
         assertFalse(source.contains("OnyxSegmented("))
         assertTrue(source.contains("BackendTransports.forEachIndexed"))
         assertTrue(source.contains("OnyxIcon(Symbols.Checkmark, tint = theme.accent, size = 15.dp)"))
-        assertTrue(source.contains("header = \"How does Onyx reach it?\""))
+        assertTrue(source.contains("header = \"How does Redde reach it?\""))
     }
 
     @Test
@@ -110,7 +110,7 @@ class SetupBackendParityTest {
         // Le titre n'est plus le verbe à l'infinitif « Connect ».
         assertFalse(source.contains("header = \"Connect\""))
         // C'est la question de la référence ; sa traduction est « Comment Onyx s'y connecte-t-il ? ».
-        assertTrue(source.contains("header = \"How does Onyx reach it?\""))
+        assertTrue(source.contains("header = \"How does Redde reach it?\""))
         // Le paragraphe neuf du lot « tout en un » reste la clé anglaise : c'est le dictionnaire
         // qui le rend en français (aucune chaîne traduite en dur).
         assertTrue(

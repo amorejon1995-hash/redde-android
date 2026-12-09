@@ -113,15 +113,15 @@ class PresenceUniqueTest {
             widget.contains("text = snapshot.speaker,"),
         )
         assertFalse(
-            "et plus « Onyx » en dur dans l'en-tête",
-            widget.contains("text = \"Onyx\","),
+            "et plus « Redde » en dur dans l'en-tête",
+            widget.contains("text = \"Redde\","),
         )
         assertTrue(
             "le locuteur vient de la table publiée par le roster",
             widget.contains("BotPresenceIndex.labelOf(conversation, BotPresenceIndex(context).entries())"),
         )
         assertTrue(
-            "« Onyx » reste le repli",
+            "« Redde » reste le repli",
             widget.contains("?: NotificationCopy.ONYX"),
         )
     }

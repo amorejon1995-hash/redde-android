@@ -182,7 +182,7 @@ fun FilesScreen(
 
             when {
                 state.loading -> item(key = "loading") {
-                    OnyxLoadingRows(label = "Loading from Onyx…")
+                    OnyxLoadingRows(label = "Loading from Redde…")
                 }
 
                 state.atRoot -> item(key = "places") {
@@ -209,7 +209,7 @@ fun FilesScreen(
                                 // que le dossier est, et pourquoi il peut paraître vide alors qu'il
                                 // ne l'est pas au sens du système de fichiers.
                                 BasicText(
-                                    text = "This folder has nothing Onyx can show. Files whose names start with a dot stay hidden unless you ask for them.",
+                                    text = "This folder has nothing Redde can show. Files whose names start with a dot stay hidden unless you ask for them.",
                                     style = theme.body.copy(color = theme.secondaryText),
                                 )
                             }

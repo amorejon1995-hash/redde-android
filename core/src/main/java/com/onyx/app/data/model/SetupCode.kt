@@ -145,7 +145,7 @@ data class SetupCode(
         val transport = requestedTransport
         return ServerConfig(
             id = id,
-            name = name.ifEmpty { "Onyx" },
+            name = name.ifEmpty { "Redde" },
             baseUrl = when (transport) {
                 Transport.CHAT_COMPLETIONS -> modelURL
                 else -> apiURL
@@ -399,11 +399,11 @@ data class SetupCodeOffer(
         get() = when (error) {
             SetupCodeParseError.NONE -> ""
             SetupCodeParseError.NEWER_VERSION ->
-                "This setup code was made by a newer version of Onyx. Update the app, then try again."
+                "This setup code was made by a newer version of Redde. Update the app, then try again."
             SetupCodeParseError.NO_ADDRESS -> "This setup code has no server address in it."
             SetupCodeParseError.BAD_ADDRESS ->
-                "This setup code has an address Onyx can't use: ${badAddress.take(80)}"
-            SetupCodeParseError.TOO_LONG -> "This setup code is too long to be one of Onyx's."
+                "This setup code has an address Redde can't use: ${badAddress.take(80)}"
+            SetupCodeParseError.TOO_LONG -> "This setup code is too long to be one of Redde's."
         }
 
     companion object {

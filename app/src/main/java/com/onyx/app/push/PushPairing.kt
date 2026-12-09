@@ -81,16 +81,16 @@ data class PairingLink(val publicKeyB64u: String, val relay: String) {
     }
 }
 
-/** The plugin's answer to an `offer`: its public key, the rendezvous slot and its relay. */
+/** The plugin's answer to an `offer`: its public key and its relay (the slot derives from the key). */
 data class PluginOffer(val publicKeyB64u: String, val rendezvous: String, val relay: String) {
     companion object {
-        /** Parses `redde-push offer <pub> <rendezvous> <relay>`; null on any other shape. */
+        /** Parses `redde-push offer <pub> <relay>`; null on any other shape. */
         fun parse(output: String): PluginOffer? {
             val parts = output.trim().split(Regex("\\s+"))
-            if (parts.size != 5 || parts[0] != "redde-push" || parts[1] != "offer") return null
+            if (parts.size != 4 || parts[0] != "redde-push" || parts[1] != "offer") return null
             val pub = PushCrypto.b64uDecode(parts[2]) ?: return null
             if (pub.size != 32) return null
-            return PluginOffer(parts[2], parts[3], parts[4].trimEnd('/'))
+            return PluginOffer(parts[2], PushCrypto.rendezvousId(pub), parts[3].trimEnd('/'))
         }
     }
 }

@@ -179,7 +179,7 @@ enum class ChatTab(
         val paged: List<ChatTab> get() = entries.filter { it != BOT }
 
         /** Le **visage** est-il porté par ce repère ? Voir [ChatTabBar.faceIndex]. */
-        const val FACE_LABEL: String = "Onyx"
+        const val FACE_LABEL: String = "Redde"
     }
 }
 

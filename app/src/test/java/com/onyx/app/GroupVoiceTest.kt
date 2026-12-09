@@ -32,7 +32,7 @@ class GroupVoiceTest {
         id = "room-1",
         name = "Weekend hike",
         members = listOf(
-            GroupMember(id = "default", profile = "default", handle = "hermes", displayName = "Onyx"),
+            GroupMember(id = "default", profile = "default", handle = "hermes", displayName = "Redde"),
             GroupMember(id = "scout", profile = "scout", handle = "scout", displayName = "Scout"),
             GroupMember(id = "sage", profile = "sage", handle = "sage", displayName = "Sage"),
         ),
@@ -280,7 +280,7 @@ class GroupVoiceTest {
         assertTrue(mine.isMine)
         assertEquals("Bonjour à tous", mine.text)
         val onyx = lines[1]
-        assertEquals("Onyx", onyx.name)
+        assertEquals("Redde", onyx.name)
         assertEquals("default", onyx.profile)
         assertEquals(2, onyx.seq ?: -1)
         val scout = lines[2]

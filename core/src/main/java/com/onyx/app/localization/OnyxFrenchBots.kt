@@ -10,18 +10,18 @@ package com.onyx.app.localization
  */
 internal val onyxBotsFrench: Map<String, String> = linkedMapOf(
     // ————— Les refus du codec —————
-    "That isn't a Onyx bot template link."
-        to "Ce n’est pas un lien de modèle de bot Onyx.",
-    "This bot template was made by a newer version of Onyx (format %1\$s). Update the app, then try again."
-        to "Ce modèle de bot a été créé par une version plus récente d’Onyx (format %1\$s). Mettez l’app à jour, puis réessayez.",
-    "This bot template carries a credential or a server address (%1\$s). Onyx refuses it."
-        to "Ce modèle de bot porte un identifiant secret ou une adresse de serveur (%1\$s). Onyx le refuse.",
+    "That isn't a Redde bot template link."
+        to "Ce n’est pas un lien de modèle de bot Redde.",
+    "This bot template was made by a newer version of Redde (format %1\$s). Update the app, then try again."
+        to "Ce modèle de bot a été créé par une version plus récente de Redde (format %1\$s). Mettez l’app à jour, puis réessayez.",
+    "This bot template carries a credential or a server address (%1\$s). Redde refuses it."
+        to "Ce modèle de bot porte un identifiant secret ou une adresse de serveur (%1\$s). Redde le refuse.",
     "This bot template link is damaged and can't be read."
         to "Ce lien de modèle de bot est abîmé et ne peut pas être lu.",
-    "This bot template carries a field Onyx doesn't know: %1\$s."
-        to "Ce modèle de bot porte un champ qu’Onyx ne connaît pas : %1\$s.",
-    "This bot template link is too long to be one of Onyx's."
-        to "Ce lien de modèle de bot est trop long pour être un des liens d’Onyx.",
+    "This bot template carries a field Redde doesn't know: %1\$s."
+        to "Ce modèle de bot porte un champ que Redde ne connaît pas : %1\$s.",
+    "This bot template link is too long to be one of Redde's."
+        to "Ce lien de modèle de bot est trop long pour être un des liens de Redde.",
     "This bot template has an invalid %1\$s."
         to "Ce modèle de bot a un champ invalide : %1\$s.",
 

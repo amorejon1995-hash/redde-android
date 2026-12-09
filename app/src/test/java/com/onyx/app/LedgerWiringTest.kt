@@ -172,7 +172,12 @@ class LedgerWiringTest {
 
     @Test
     fun `la doublure ne cite aucune autre plateforme, et ne pose rien sans drapeau`() {
-        val forbidden = listOf("sw" + "ift", "sw" + "iftui", "i" + "os", "i" + "phone", "i" + "pad", "ap" + "ple", "x" + "code", "echo", "red" + "de")
+        // Le mot du nom de l'autre application a quitté cette liste au renommage du 2026-12-09 :
+        // « redde » est désormais le nom de **cette** app (la doublure le porte comme le serveur
+        // réel), et l'ancien nom « onyx » vit dans le paquet `com.onyx.app` de chaque fichier —
+        // il ne peut donc plus servir de mot étranger dans un balayage textuel. Restent les mots
+        // des plateformes étrangères, qui n'ont toujours rien à faire dans le relevé.
+        val forbidden = listOf("sw" + "ift", "sw" + "iftui", "i" + "os", "i" + "phone", "i" + "pad", "ap" + "ple", "x" + "code", "echo")
         listOf(screen, standIn).forEach { source ->
             forbidden.forEach { word ->
                 assertFalse(
@@ -189,7 +194,7 @@ class LedgerWiringTest {
     fun `une conversation sans le moindre message est le seul cas vraiment vide`() {
         val empty = com.onyx.app.data.model.Conversation(
             id = "conv-vide",
-            title = "Onyx",
+            title = "Redde",
             createdAt = 0L,
             updatedAt = 0L,
         )

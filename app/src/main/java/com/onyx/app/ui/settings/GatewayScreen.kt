@@ -81,7 +81,7 @@ fun GatewayScreen(
                 state.loading -> {
                     OnyxFormSection {
                         OnyxRow {
-                            BasicText("Loading from Onyx…", style = theme.body.copy(color = theme.secondaryText))
+                            BasicText("Loading from Redde…", style = theme.body.copy(color = theme.secondaryText))
                         }
                     }
                 }
@@ -340,7 +340,7 @@ private fun MaintenanceSection(
         footer = if (state.canUpdate) {
             "Hermes updates itself on its host; the gateway restarts when it is done."
         } else {
-            "This Hermes can't be updated from Onyx. Update it on the host."
+            "This Hermes can't be updated from Redde. Update it on the host."
         },
     ) {
         val working = state.working

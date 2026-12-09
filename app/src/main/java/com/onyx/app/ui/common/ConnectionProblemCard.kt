@@ -158,7 +158,7 @@ fun NoServerCard(
             style = theme.title3.copy(color = theme.textColor, fontWeight = FontWeight.Bold),
         )
         BasicText(
-            text = "Onyx needs a server address before it can talk. You can add one whenever you like under Settings › Connection.",
+            text = "Redde needs a server address before it can talk. You can add one whenever you like under Settings › Connection.",
             style = theme.subheadline.copy(color = theme.secondaryText),
         )
         BasicText(
@@ -203,10 +203,10 @@ private fun titleOf(kind: ProblemKind): String = when (kind) {
 
 private fun explanationOf(kind: ProblemKind): String = when (kind) {
     ProblemKind.LOGIN -> "Your conversations live on the desktop gateway, and it needs you to sign in before it will share them."
-    ProblemKind.KEY -> "Onyx needs the gateway's API key before it can read your conversations."
+    ProblemKind.KEY -> "Redde needs the gateway's API key before it can read your conversations."
     ProblemKind.PROFILE -> "This server has no profile by that name, or doesn't serve it over the API. Pick another under Settings → Servers."
     ProblemKind.UNREACHABLE -> "Check that the gateway is running and that this phone is on your network or tailnet."
-    ProblemKind.OTHER -> "The gateway answered, but not in a way Onyx understood."
+    ProblemKind.OTHER -> "The gateway answered, but not in a way Redde understood."
 }
 
 private fun needsSettings(kind: ProblemKind): Boolean = kind != ProblemKind.OTHER

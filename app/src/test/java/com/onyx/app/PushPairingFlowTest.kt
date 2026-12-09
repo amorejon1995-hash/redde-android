@@ -58,15 +58,15 @@ class PushPairingFlowTest {
 
     @Test
     fun `l'offre du greffon se lit, et seulement elle`() {
-        val offer = PluginOffer.parse(
-            "redde-push offer $keyB64u 45178c46725bbf53272efb845dfb22e3 $ownRelay",
-        )!!
+        // La ligne réelle du greffon 1.62.0 : quatre mots, le rendez-vous se dérive de la clé.
+        val offer = PluginOffer.parse("redde-push offer $keyB64u $ownRelay")!!
         assertEquals(keyB64u, offer.publicKeyB64u)
         assertEquals("45178c46725bbf53272efb845dfb22e3", offer.rendezvous)
         assertEquals(ownRelay, offer.relay)
         assertNull(PluginOffer.parse("redde-push offer $keyB64u"))
         assertNull(PluginOffer.parse("redde-push paired studio"))
-        assertNull(PluginOffer.parse("redde-push offer abc 45178c46725bbf53272efb845dfb22e3 $ownRelay"))
+        assertNull(PluginOffer.parse("redde-push offer abc $ownRelay"))
+        assertNull(PluginOffer.parse("redde-push offer $keyB64u 45178c46725bbf53272efb845dfb22e3 $ownRelay"))
     }
 
     @Test

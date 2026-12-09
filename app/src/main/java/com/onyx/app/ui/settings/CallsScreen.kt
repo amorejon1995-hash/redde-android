@@ -90,7 +90,7 @@ fun CallsScreen(
             if (phoneRings) {
                 OnyxFormSection(
                     header = "Answering",
-                    footer = "On: answering puts Onyx on the line, listening — you say your decision out " +
+                    footer = "On: answering puts Redde on the line, listening — you say your decision out " +
                         "loud. Off: answering opens the conversation, where the buttons wait.",
                 ) {
                     OnyxToggleRow(
@@ -134,7 +134,7 @@ fun CallsScreen(
                                     context,
                                     CallRinger.Ringing(
                                         id = "test-" + System.currentTimeMillis(),
-                                        title = "Onyx",
+                                        title = "Redde",
                                         why = "Has a question for you",
                                         talk = phoneRingsTalk,
                                     ),

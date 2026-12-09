@@ -17,8 +17,8 @@ class NotificationLocalizationTest {
         assertEquals("Refusée", OnyxLocalization.translate("Denied", fr))
         assertEquals("Impossible de répondre", OnyxLocalization.translate("Couldn't answer", fr))
         assertEquals(
-            "Ouvrez Onyx pour répondre depuis la conversation.",
-            OnyxLocalization.translate("Open Onyx to answer from the conversation.", fr),
+            "Ouvrez Redde pour répondre depuis la conversation.",
+            OnyxLocalization.translate("Open Redde to answer from the conversation.", fr),
         )
     }
 
@@ -31,7 +31,7 @@ class NotificationLocalizationTest {
 
     @Test
     fun `les titres des questions de l'agent sont traduits`() {
-        assertEquals("Onyx a une question", OnyxLocalization.translate("Onyx has a question", fr))
+        assertEquals("Redde a une question", OnyxLocalization.translate("Redde has a question", fr))
         assertEquals("Un mot de passe est requis", OnyxLocalization.translate("A password is needed", fr))
         assertEquals("Un secret est requis", OnyxLocalization.translate("A secret is needed", fr))
         // Dans le fil d'un bot, le titre nomme le bot : le motif insère son nom.

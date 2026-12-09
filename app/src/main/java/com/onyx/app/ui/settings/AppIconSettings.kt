@@ -64,7 +64,7 @@ enum class AppIconChoice(
     val aliasName: String,
     @DrawableRes val imageRes: Int,
 ) {
-    FACE_MIST("AppIconFaceMist", "Onyx Face", "ic_launcher_face_mist", ".launcher.FaceMist", R.mipmap.ic_launcher_face_mist),
+    FACE_MIST("AppIconFaceMist", "Redde Face", "ic_launcher_face_mist", ".launcher.FaceMist", R.mipmap.ic_launcher_face_mist),
     GRAPHITE("AppIcon", "Graphite", "ic_launcher_graphite", ".launcher.Graphite", R.mipmap.ic_launcher_graphite),
     GRAPHITE_BLOCK("AppIconGraphiteBlock", "Graphite Block", "ic_launcher_graphite_block", ".launcher.GraphiteBlock", R.mipmap.ic_launcher_graphite_block),
     STEEL_BLOCK("AppIconSteelBlock", "Steel", "ic_launcher_steel_block", ".launcher.SteelBlock", R.mipmap.ic_launcher_steel_block),

@@ -57,7 +57,7 @@ class HeaderNameModelLockTest {
         // Un bot titré « Rédacteur » dont le profil est `writer` : les deux diffèrent, la ligne
         // reste — c'est là qu'elle renseigne (le routage du tour porte `writer`).
         assertEquals("writer", headerProfileLabel("writer", "Rédacteur"))
-        assertEquals("coder", headerProfileLabel("coder", "Onyx"))
+        assertEquals("coder", headerProfileLabel("coder", "Redde"))
     }
 
     @Test

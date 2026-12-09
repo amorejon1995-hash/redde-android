@@ -533,7 +533,7 @@ class BotsViewModel(
         name: String,
         members: Set<String>,
         /** The name Onyx gives the main profile: a room's members inherit it. */
-        mainName: String = config.displayName.ifBlank { "Onyx" },
+        mainName: String = config.displayName.ifBlank { "Redde" },
     ): GroupCreation {
         val made = createGroupRoom(
             config = config,

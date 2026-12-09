@@ -21,7 +21,7 @@ class GroupRoomDraftTest {
 
     @Test
     fun `une salle demandee porte ses membres comme groups create les prend`() {
-        val draft = GroupRoomDraft.of(name = "Weekend hike", bots = bots, mainName = "Onyx", id = "onyx-x", now = 42L)
+        val draft = GroupRoomDraft.of(name = "Weekend hike", bots = bots, mainName = "Redde", id = "onyx-x", now = 42L)
 
         assertEquals("onyx-x", draft.id)
         assertEquals("Weekend hike", draft.name)
@@ -31,9 +31,9 @@ class GroupRoomDraftTest {
         assertEquals(setOf("member_id", "profile", "handle", "display_name"), draft.members.first().wire().keys)
         assertEquals("default", draft.members.first().wire().str("member_id"))
         assertEquals("hermes", draft.members.first().wire().str("handle"))
-        assertEquals("Onyx", draft.members.first().wire().str("display_name"))
+        assertEquals("Redde", draft.members.first().wire().str("display_name"))
         assertEquals("hermes", draft.members.first().handle)
-        assertEquals("Onyx", draft.members.first().label)
+        assertEquals("Redde", draft.members.first().label)
         assertEquals("Scout", draft.members.last().label)
     }
 

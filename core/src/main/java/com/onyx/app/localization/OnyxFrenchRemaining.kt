@@ -12,8 +12,8 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
     "Take the note" to "Prendre la note",
     "The note" to "La note",
     "The plumber comes Thursday at ten" to "Le plombier passe jeudi à dix heures",
-    "It is kept the moment you take it and filed as soon as the server answers — your memory, a list, a reminder, the calendar, whatever fits. Nothing comes back to you: Onyx files it and stays quiet." to
-        "Elle est gardée dès que vous la prenez et classée dès que le serveur répond — votre mémoire, une liste, un rappel, le calendrier, ce qui convient. Rien ne vous revient : Onyx la classe et reste muet.",
+    "It is kept the moment you take it and filed as soon as the server answers — your memory, a list, a reminder, the calendar, whatever fits. Nothing comes back to you: Redde files it and stays quiet." to
+        "Elle est gardée dès que vous la prenez et classée dès que le serveur répond — votre mémoire, une liste, un rappel, le calendrier, ce qui convient. Rien ne vous revient : Redde la classe et reste muet.",
     "Filing…" to "Classement…",
     "Filed." to "Classée.",
     "Waiting for the server. It will go on its own." to "En attente du serveur. Elle repartira toute seule.",
@@ -50,7 +50,7 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
     // Compétences et outils.
     "A skill is a SKILL.md the agent loads on demand when a request matches." to "Une compétence est un fichier SKILL.md que l’agent charge à la demande lorsqu’une requête correspond.",
     "Category (optional)" to "Catégorie (facultatif)",
-    "Front matter (name, description, version, metadata) then When to Use, Procedure, Pitfalls, Verification. Onyx loads it on demand when a request matches." to "Front matter (nom, description, version, métadonnées), puis When to Use, Procedure, Pitfalls, Verification. Onyx la charge à la demande lorsqu’une requête correspond.",
+    "Front matter (name, description, version, metadata) then When to Use, Procedure, Pitfalls, Verification. Redde loads it on demand when a request matches." to "Front matter (nom, description, version, métadonnées), puis When to Use, Procedure, Pitfalls, Verification. Redde la charge à la demande lorsqu’une requête correspond.",
     "Loading skills…" to "Chargement des compétences…",
     "Loading skill…" to "Chargement de la compétence…",
     "New skill" to "Nouvelle compétence",
@@ -61,7 +61,7 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
 
     // Kanban.
     "Add a comment" to "Ajouter un commentaire",
-    "Ask Onyx about this card" to "Demander à Onyx à propos de cette carte",
+    "Ask Redde about this card" to "Demander à Redde à propos de cette carte",
     "Ask in a new conversation" to "Demander dans une nouvelle conversation",
     "Assignee (profile)" to "Assigné (profil)",
     "It is removed from the board. This can't be undone." to "Elle est supprimée du tableau. Cette action est irréversible.",
@@ -107,7 +107,7 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
     "THINKING" to "RÉFLEXION",
     "SPEAKING" to "LECTURE",
     "PROBLEM" to "PROBLÈME",
-    "Ask Onyx" to "Demander à Onyx",
+    "Ask Redde" to "Demander à Redde",
     "Tap and talk" to "Touchez et parlez",
     "The server sent nothing back." to "Le serveur n’a rien renvoyé.",
     "Something went wrong." to "Une erreur est survenue.",
@@ -139,8 +139,8 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
         "Le tableau kanban fait partie du Dashboard Hermes. Ajoutez l’adresse et les identifiants de votre Dashboard Hermes dans Réglages.",
 
     // Visage d'un bot : où il est conservé, selon la connexion.
-    "Kept on your Hermes server, so Onyx on your other devices shows it too." to
-        "Conservé sur votre serveur Hermes, pour que Onyx l’affiche aussi sur vos autres appareils.",
+    "Kept on your Hermes server, so Redde on your other devices shows it too." to
+        "Conservé sur votre serveur Hermes, pour que Redde l’affiche aussi sur vos autres appareils.",
     "Kept on this phone; this connection has no Hermes server login." to
         "Conservé sur ce téléphone ; cette connexion n’a pas d’identifiants de serveur Hermes.",
 
@@ -162,8 +162,8 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
     "Talk to %1\$s" to "Parler à %1\$s",
     "Let bots message each other?" to "Laisser les bots discuter entre eux ?",
     "Let Them" to "Les laisser",
-    "Hermes gives each bot's chat a tool to message the other bots, so you can say “@scout, what do you think?” in one bot's chat and have it ask. Onyx turns this on the way Hermes Desktop does, by setting your main profile up as a bot on the server. Chats with your agent stay as they are." to
-        "Hermes donne au chat de chaque bot un outil pour écrire aux autres, si bien que vous pouvez dire « @scout, qu’en penses-tu ? » dans le chat d’un bot et le faire demander. Onyx l’allume comme Hermes Desktop : en installant votre profil principal comme bot sur le serveur. Vos conversations avec votre agent ne changent pas.",
+    "Hermes gives each bot's chat a tool to message the other bots, so you can say “@scout, what do you think?” in one bot's chat and have it ask. Redde turns this on the way Hermes Desktop does, by setting your main profile up as a bot on the server. Chats with your agent stay as they are." to
+        "Hermes donne au chat de chaque bot un outil pour écrire aux autres, si bien que vous pouvez dire « @scout, qu’en penses-tu ? » dans le chat d’un bot et le faire demander. Redde l’allume comme Hermes Desktop : en installant votre profil principal comme bot sur le serveur. Vos conversations avec votre agent ne changent pas.",
     // « Hidden Bots » (`HiddenBotsView`) — les libellés eux-mêmes sont dans `OnyxFrench`
     // (« Bots masqués », « Masqué »), qui dit la même chose que le reste des bots masqués.
     "No hidden bots" to "Aucun bot caché",
@@ -213,8 +213,8 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
     "Couldn't rename the project: %1\$s" to "Impossible de renommer le projet : %1\$s",
     "Couldn't remove the project: %1\$s" to "Impossible de supprimer le projet : %1\$s",
     "Couldn't move %1\$s" to "Impossible de déplacer %1\$s",
-    "They are removed from Onyx's registry for every client." to
-        "Elles sont retirées du registre d’Onyx pour tous les clients.",
+    "They are removed from Redde's registry for every client." to
+        "Elles sont retirées du registre de Redde pour tous les clients.",
 
     // Le direct du tableau kanban (`KanbanView` : l'icône de diffusion de l'en-tête).
     "Live updates on" to "Mises à jour en direct",
@@ -284,8 +284,8 @@ internal val onyxRemainingFrench: Map<String, String> = linkedMapOf(
     // phrase sans l'ellipse** : la plaque porte quatre commandes, donc le champ ne garde que
     // ~127 dp de texte à 1,3× de police, et c'est l'ellipse (13,8 dp) qui tombe — jamais une
     // commande. Le choix n'est pas écrit ici, il est **mesuré** (`PlaqueInvite.key`).
-    "Write to Onyx…" to "Écrire à Onyx…",
-    "Write to Onyx" to "Écrire à Onyx",
+    "Write to Redde…" to "Écrire à Redde…",
+    "Write to Redde" to "Écrire à Redde",
 
     // **Les trois vues d'une conversation** : points de restauration (et leurs diffs), processus en
     // arrière-plan (et leurs sorties), consommation et coût. Le vocabulaire suit la référence.

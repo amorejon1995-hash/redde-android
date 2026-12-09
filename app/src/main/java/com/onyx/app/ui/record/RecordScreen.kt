@@ -110,7 +110,7 @@ fun RecordSheet(
                 RecordController.Phase.IDLE -> {
                     OnyxFormSection(
                         header = "Demonstration",
-                        footer = "Onyx keeps your gestures, not your screen: no image, no sound, no password.",
+                        footer = "Redde keeps your gestures, not your screen: no image, no sound, no password.",
                     ) {
                         if (!bridgeReady) {
                             OnyxRow { EmptyLine("The computer screen is not open yet.") }
@@ -139,7 +139,7 @@ fun RecordSheet(
                 }
 
                 RecordController.Phase.STARTING, RecordController.Phase.STOPPING ->
-                    OnyxLoadingRows(label = "Loading from Onyx…")
+                    OnyxLoadingRows(label = "Loading from Redde…")
 
                 RecordController.Phase.RECORDING -> {
                     if (!bridgeReady) {
@@ -156,7 +156,7 @@ fun RecordSheet(
                     }
                     OnyxFormSection(
                         header = "Recording",
-                        footer = "Onyx keeps your gestures, not your screen: no image, no sound, no password.",
+                        footer = "Redde keeps your gestures, not your screen: no image, no sound, no password.",
                     ) {
                         OnyxRow {
                             BasicText(

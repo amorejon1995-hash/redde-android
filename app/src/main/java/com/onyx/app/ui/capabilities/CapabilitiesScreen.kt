@@ -544,7 +544,7 @@ private fun SkillsBody(
     // "it's coming" for a read that is already over — the screen showed both at once
     // (bench reading, closed address). The message and its "Try again" stay alone.
     val loaded = skills ?: run {
-        if (problem == null) OnyxLoadingRows(label = "Loading from Onyx…")
+        if (problem == null) OnyxLoadingRows(label = "Loading from Redde…")
         return
     }
     val groups = remember(loaded, query) { skillGroups(loaded, query) }
@@ -654,7 +654,7 @@ private fun ToolsBody(
     )
     problem?.let { FailureBanner(text = it, onRetry = onRetry) }
     val loaded = toolsets ?: run {
-        if (problem == null) OnyxLoadingRows(label = "Loading from Onyx…")
+        if (problem == null) OnyxLoadingRows(label = "Loading from Redde…")
         return
     }
     val shown = remember(loaded, query) { toolsetMatches(loaded, query) }
@@ -808,7 +808,7 @@ private fun McpBody(
     )
     problem?.let { FailureBanner(text = it, onRetry = onRetry) }
     val loaded = servers ?: run {
-        if (problem == null) OnyxLoadingRows(label = "Loading from Onyx…")
+        if (problem == null) OnyxLoadingRows(label = "Loading from Redde…")
         return
     }
     val shown = remember(loaded, query) { mcpMatches(loaded, query) }

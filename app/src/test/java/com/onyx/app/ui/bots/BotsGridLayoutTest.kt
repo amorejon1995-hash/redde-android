@@ -183,7 +183,7 @@ class BotsGridLayoutTest {
 
     @Test
     fun `la phrase de l'etat vide sans Dashboard est traduite`() {
-        val key = "Bots are your server's other profiles. On the Hermes API, add each by its name and its own API key; with the Dashboard login saved in Settings, Onyx lists them and has group chats too."
+        val key = "Bots are your server's other profiles. On the Hermes API, add each by its name and its own API key; with the Dashboard login saved in Settings, Redde lists them and has group chats too."
         val french = OnyxLocalization.translate(key, Locale.FRENCH)
         assertFalse("la phrase reste anglaise", french == key)
         assertTrue(french.contains("profils"))

@@ -75,7 +75,7 @@ class EarRoutingTest {
         router.setWanted(false)
         assertFalse("la réponse est finie : le capteur se referme", router.isWatching)
         assertEquals(1, watcher.stops)
-        assertNull("au repos, Onyx n'impose plus de sortie", router.lastApplied)
+        assertNull("au repos, Redde n'impose plus de sortie", router.lastApplied)
         assertEquals("la sortie est rendue au téléphone", 1, route.restores)
     }
 

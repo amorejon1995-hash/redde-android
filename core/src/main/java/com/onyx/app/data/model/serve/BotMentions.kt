@@ -76,7 +76,7 @@ object BotMentions {
         typed: String,
         roster: List<BotProfile>,
         speaking: String?,
-        mainName: String = "Onyx",
+        mainName: String = "Redde",
     ): List<BotProfile> {
         val wanted = typed.lowercase(Locale.ROOT)
         val to = speaking ?: "default"
@@ -113,7 +113,7 @@ object BotMentions {
         draft: String,
         roster: List<BotProfile>,
         speaking: String?,
-        mainName: String = "Onyx",
+        mainName: String = "Redde",
         dismissed: String? = null,
     ): List<BotProfile> {
         if (draft.contains("\n")) return emptyList()
@@ -127,7 +127,7 @@ object BotMentions {
      * (les profils cachés d'Hermes Desktop sont écartés), le profil principal d'abord, puis le plus
      * récemment parlé. Aucun quand le principal est seul : il n'y a personne d'autre à qui parler.
      */
-    fun rosterForMentions(bots: List<BotProfile>, mainName: String = "Onyx"): List<BotProfile> {
+    fun rosterForMentions(bots: List<BotProfile>, mainName: String = "Redde"): List<BotProfile> {
         val listed = bots.visibleBotProfiles(mainName)
         return if (listed.any { !it.isDefault }) listed else emptyList()
     }

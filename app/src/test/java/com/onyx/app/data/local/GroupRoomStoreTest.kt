@@ -35,7 +35,7 @@ class GroupRoomStoreTest {
     ) = GroupRoomDraft.of(
         name = name,
         bots = members,
-        mainName = "Onyx",
+        mainName = "Redde",
         id = id,
         now = 1_761_324_000_000L,
     )
@@ -52,7 +52,7 @@ class GroupRoomStoreTest {
         assertEquals(1_761_324_000_000L, room.updatedAtMillis)
         assertEquals(listOf("default", "scout"), room.members.map { it.profile })
         assertEquals("hermes", room.members.first().handle)
-        assertEquals(listOf("Onyx", "Scout"), room.members.map { it.label })
+        assertEquals(listOf("Redde", "Scout"), room.members.map { it.label })
     }
 
     @Test

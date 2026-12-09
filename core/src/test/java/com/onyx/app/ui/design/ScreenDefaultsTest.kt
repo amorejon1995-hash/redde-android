@@ -125,7 +125,7 @@ class ScreenDefaultsTest {
             }
         }
         assertTrue(
-            "des rayons en dur subsistent (ils doivent venir d'OnyxSpace.radii) :\n" +
+            "des rayons en dur subsistent (ils doivent venir de ReddeSpace.radii) :\n" +
                 offenders.take(20).joinToString("\n"),
             offenders.isEmpty(),
         )

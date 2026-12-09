@@ -288,7 +288,7 @@ fun GroupComposer(
         } else {
             dictating = false
             dictationBase = null
-            problem = "Onyx needs the microphone to listen. Allow it in Android's Settings → Apps → Onyx."
+            problem = "Redde needs the microphone to listen. Allow it in Android's Settings → Apps → Redde."
         }
     }
 

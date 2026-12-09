@@ -32,7 +32,7 @@ class CallsLocalizationTest {
             "instead.",
         "Ring for a decision",
         "Answering",
-        "On: answering puts Onyx on the line, listening — you say your decision out loud. Off: " +
+        "On: answering puts Redde on the line, listening — you say your decision out loud. Off: " +
             "answering opens the conversation, where the buttons wait.",
         "Answer with live voice",
         "Quiet hours",
@@ -90,7 +90,7 @@ class CallsLocalizationTest {
         // explication doit se retrouver, mot pour mot, dans la source de l'écran.
         val footers = listOf(
             "When a turn is waiting for your decision — an approval or a",
-            "On: answering puts Onyx on the line, listening — you say",
+            "On: answering puts Redde on the line, listening — you say",
             "Rings this phone now, exactly as a decision would. Declining",
         )
         footers.forEach { head ->

@@ -1413,7 +1413,7 @@ private fun ComputerNotes(
     }
     blocked?.let { command ->
         ComputerNote(
-            text = OnyxLocalization.format("Onyx refuses this command. (%1\$s)", command),
+            text = OnyxLocalization.format("Redde refuses this command. (%1\$s)", command),
             tone = bar.mutedOnSwatch,
             onDismiss = onClearBlocked,
             bar = bar,

@@ -82,10 +82,10 @@ class NameAndIconOfLauncherTest {
 
             // La valeur de repli (« values ») doit être exactement « Onyx ».
             if (dir.name == "values") {
-                assertEquals("$file : app_name", "Onyx", all["app_name"])
+                assertEquals("$file : app_name", "Redde", all["app_name"])
             } else if (all.containsKey("app_name")) {
                 // Une traduction ne renomme pas l'app : si elle définit app_name, c'est « Onyx ».
-                assertEquals("$file : app_name", "Onyx", all["app_name"])
+                assertEquals("$file : app_name", "Redde", all["app_name"])
             }
         }
     }
@@ -208,14 +208,14 @@ class NameAndIconOfLauncherTest {
     fun `la montre et la voiture lisent aussi Onyx`() {
         val wear = File("../wear/src/main/res/values")
         val wearFile = File(wear, "strings.xml").path
-        assertEquals("$wearFile : wear_app_name", "Onyx", strings(wear)["wear_app_name"])
+        assertEquals("$wearFile : wear_app_name", "Redde", strings(wear)["wear_app_name"])
         strings(wear).forEach { (name, value) ->
             assertFalse("$wearFile porte encore l'ancien libellé dans « $name »", value.contains(retiredLabel))
         }
 
         val auto = File("../auto/src/main/res/values")
         val autoFile = File(auto, "strings.xml").path
-        assertEquals("$autoFile : auto_app_name", "Onyx", strings(auto)["auto_app_name"])
+        assertEquals("$autoFile : auto_app_name", "Redde", strings(auto)["auto_app_name"])
         strings(auto).forEach { (name, value) ->
             assertFalse("$autoFile porte encore l'ancien libellé dans « $name »", value.contains(retiredLabel))
         }

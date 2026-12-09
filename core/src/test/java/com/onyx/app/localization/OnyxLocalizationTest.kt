@@ -12,7 +12,7 @@ class OnyxLocalizationTest {
     fun `un telephone francais obtient les libelles principaux en francais`() {
         assertEquals("Réglages", OnyxLocalization.translate("Settings", Locale.FRANCE))
         assertEquals("Terminé", OnyxLocalization.translate("Done", Locale.CANADA_FRENCH))
-        assertEquals("Configurer Onyx", OnyxLocalization.translate("Set up Onyx", Locale.forLanguageTag("fr-BE")))
+        assertEquals("Configurer Redde", OnyxLocalization.translate("Set up Redde", Locale.forLanguageTag("fr-BE")))
     }
 
     @Test
@@ -168,7 +168,7 @@ class OnyxLocalizationTest {
             "THINKING" to "RÉFLEXION",
             "SPEAKING" to "LECTURE",
             "PROBLEM" to "PROBLÈME",
-            "Ask Onyx" to "Demander à Onyx",
+            "Ask Redde" to "Demander à Redde",
             "Tap and talk" to "Touchez et parlez",
             "The server sent nothing back." to "Le serveur n’a rien renvoyé.",
             "Something went wrong." to "Une erreur est survenue.",
@@ -205,8 +205,8 @@ class OnyxLocalizationTest {
         /** Un échantillon transversal volontairement indépendant du dictionnaire de production. */
         val criticalFrench = linkedMapOf(
             // Setup et connexion.
-            "Set up Onyx" to "Configurer Onyx",
-            "Welcome to Onyx" to "Bienvenue dans Onyx",
+            "Set up Redde" to "Configurer Redde",
+            "Welcome to Redde" to "Bienvenue dans Redde",
             "Scan a setup code" to "Scanner un code de configuration",
             "Test connection" to "Tester la connexion",
             // Chat et actions.
@@ -238,7 +238,7 @@ class OnyxLocalizationTest {
             "Appearance" to "Apparence",
             "Return key sends" to "La touche Retour envoie",
             "Suggest follow-up questions" to "Suggérer des questions de suivi",
-            "Loading from Onyx…" to "Chargement depuis Onyx…",
+            "Loading from Redde…" to "Chargement depuis Redde…",
             "Try Again" to "Réessayer",
             // Horaires.
             "Schedules" to "Horaires",

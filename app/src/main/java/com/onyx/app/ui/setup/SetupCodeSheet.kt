@@ -474,7 +474,7 @@ private fun SetupAddressRow(
             )
             if (used) {
                 BasicText(
-                    text = "Onyx will use this",
+                    text = "Redde will use this",
                     style = theme.footnote.copy(color = theme.accent),
                     // **Une ligne, et jamais deux** : la règle du badge (mesurée) est « entier sur
                     // une ligne, sinon rejeté *entier* à la ligne suivante » par le `FlowRow` de la
@@ -537,7 +537,7 @@ private fun setupFooter(code: SetupCode, plan: SetupCodePlan): String {
     when (plan.server) {
         SetupServerAction.ADD -> {
             lines += OnyxLocalization[
-                "This is added as a new server and Onyx switches to it, which starts a new conversation. Your other servers stay as they are.",
+                "This is added as a new server and Redde switches to it, which starts a new conversation. Your other servers stay as they are.",
             ]
             plan.sameAs?.let {
                 lines += OnyxLocalization.format("You already have a server at this address (%1\$s). This adds another.", it)

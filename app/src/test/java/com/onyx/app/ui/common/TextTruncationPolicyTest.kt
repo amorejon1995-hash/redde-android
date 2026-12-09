@@ -82,7 +82,7 @@ class TextTruncationPolicyTest {
      */
     private val dataVocabulary = Regex(
         """(\.name\b|file\.|entry\.|source\.|attachment\.|\btext\b|\bline\b|\bpreview\b|\bmessage\b|""" +
-            """question|\bit\b|dayLabel|take\(|toString\(\)|Onyx will use this)""",
+            """question|\bit\b|dayLabel|take\(|toString\(\)|Redde will use this)""",
     )
 
     /**

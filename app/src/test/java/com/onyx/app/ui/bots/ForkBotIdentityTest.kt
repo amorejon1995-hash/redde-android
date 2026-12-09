@@ -62,13 +62,13 @@ class ForkBotIdentityTest {
     /** Une conversation simple **renommée** : son titre est un nom posé, distinct de la question. */
     private val renamed = Conversation(
         id = "c2b",
-        title = "Projet Onyx",
+        title = "Projet Redde",
         createdAt = 1L,
         updatedAt = 2L,
         messages = listOf(user("Où est la clé ?")),
     )
 
-    private val server = ServerConfig(id = "default", name = "Onyx", hermesProfile = "default")
+    private val server = ServerConfig(id = "default", name = "Redde", hermesProfile = "default")
 
     // ---- 1. la branche garde le bot ----------------------------------------------------------
 
@@ -88,10 +88,10 @@ class ForkBotIdentityTest {
         // repli du serveur — le visage bleu d'Onyx de la capture.
         assertEquals(
             "la branche et l'originale ont le même profil",
-            conversationProfile(chat, roster, server, "Onyx"),
-            conversationProfile(fork, roster, server, "Onyx"),
+            conversationProfile(chat, roster, server, "Redde"),
+            conversationProfile(fork, roster, server, "Redde"),
         )
-        assertEquals("coder", conversationProfile(fork, roster, server, "Onyx"))
+        assertEquals("coder", conversationProfile(fork, roster, server, "Redde"))
     }
 
     @Test
@@ -149,7 +149,7 @@ class ForkBotIdentityTest {
     fun `une conversation renommee qui ne ressemble a aucun bot ne lie personne`() {
         val branch = forkedConversation(renamed, id = "c7b", now = 9_999L)
 
-        assertEquals("le nom posé est le nom de base de la branche", "Projet Onyx", branch.botName())
+        assertEquals("le nom posé est le nom de base de la branche", "Projet Redde", branch.botName())
         assertNull(botOfConversation(branch, roster))
     }
 
@@ -174,8 +174,8 @@ class ForkBotIdentityTest {
         assertNull(simple.customName())
         assertNull(simple.botName())
         // Une conversation **renommée** a les deux.
-        assertEquals("Projet Onyx", renamed.customName())
-        assertEquals("Projet Onyx", renamed.botName())
+        assertEquals("Projet Redde", renamed.customName())
+        assertEquals("Projet Redde", renamed.botName())
         // Une conversation neuve n'a pas de nom.
         assertNull(Conversation.start(id = "c9").botName())
     }

@@ -161,7 +161,7 @@ class SettingsViewModel(
     fun addServer() {
         val fresh = ServerConfig(
             id = serversRepo.newId(),
-            name = "Onyx",
+            name = "Redde",
             baseUrl = "",
             transport = Transport.CHAT_COMPLETIONS,
         )

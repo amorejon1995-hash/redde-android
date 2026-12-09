@@ -33,7 +33,7 @@ class TurnHeldProcessTest {
     private fun planner(tracking: WorkTracking) = TurnNoticePlanner(
         tracking = { tracking },
         sound = { true },
-        titleOf = { "Onyx" },
+        titleOf = { "Redde" },
         clock = { 13_000L },
     )
 

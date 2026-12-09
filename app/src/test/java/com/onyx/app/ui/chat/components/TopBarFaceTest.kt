@@ -36,7 +36,7 @@ class TopBarFaceTest {
 
     @Test
     fun `une conversation simple porte le visage de Onyx`() {
-        val plain = threadHeaderSpeaker(bot = null, assistantName = "Onyx")
+        val plain = threadHeaderSpeaker(bot = null, assistantName = "Redde")
         assertEquals("le profil du fil simple", OnyxProfile, plain.faceName)
         assertTrue("le nom du visage n'est jamais vide", plain.faceName.isNotBlank())
     }

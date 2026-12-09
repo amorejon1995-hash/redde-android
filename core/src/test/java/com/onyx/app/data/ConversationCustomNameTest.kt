@@ -29,10 +29,10 @@ class ConversationCustomNameTest {
     @Test
     fun `un titre choisi par Renommer est le nom de l'en-tete`() {
         val conversation = Conversation(
-            id = "c", title = "Projet Onyx", createdAt = 1L, updatedAt = 2L,
+            id = "c", title = "Projet Redde", createdAt = 1L, updatedAt = 2L,
             messages = listOf(user("Bonjour"), assistant("Salut")),
         )
-        assertEquals("Projet Onyx", conversation.customName())
+        assertEquals("Projet Redde", conversation.customName())
     }
 
     @Test

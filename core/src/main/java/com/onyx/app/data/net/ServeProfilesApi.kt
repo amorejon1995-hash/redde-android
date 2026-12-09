@@ -20,7 +20,7 @@ class ServeProfilesApi(private val client: ServeClient) {
     }
 
     /** Les bots montrables : les profils cachés ne le sont pas, comme sur la référence. */
-    suspend fun visible(mainName: String = "Onyx"): List<BotProfile> = profiles().visibleBotProfiles(mainName)
+    suspend fun visible(mainName: String = "Redde"): List<BotProfile> = profiles().visibleBotProfiles(mainName)
 
     /**
      * `DELETE api/profiles/{name}` — supprime le profil, et avec lui ses chats, ses mémoires et

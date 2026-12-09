@@ -49,7 +49,7 @@ class CompactChatNavigationTest {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNode(hasSetTextAction()).assertTextContains("unsent draft")
         compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Onyx", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("Redde", useUnmergedTree = true).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, identity); assertEquals("unsent draft", state.value.input) }
         compose.onNodeWithText("default model").performClick()
         compose.runOnIdle { assertEquals(1, models) }

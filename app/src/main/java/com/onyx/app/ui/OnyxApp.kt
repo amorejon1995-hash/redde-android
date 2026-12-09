@@ -624,7 +624,7 @@ fun OnyxApp() {
         // // hidden bots set aside, none when the main one is alone.
         // hidden bots set aside, none when the main one is alone.
         val mentionRoster = remember(bots, state.server.displayName) {
-            BotMentions.rosterForMentions(bots, state.server.displayName.ifBlank { "Onyx" })
+            BotMentions.rosterForMentions(bots, state.server.displayName.ifBlank { "Redde" })
         }
         // The face of a profile, resolved **once** and read by the list as by a room: the
         // roster table (the phone's choice then `ui_meta.onyx.face`, gathered by
@@ -644,7 +644,7 @@ fun OnyxApp() {
             botOfConversation(conversation, bots, state.server.displayName)
         }
         val threadName = openConversationBot?.label(state.server.displayName)
-            ?: state.server.displayName.ifBlank { "Onyx" }
+            ?: state.server.displayName.ifBlank { "Redde" }
 
         // The loop breaker: the "restoration in progress" flag is set here, before the
         // route, tab and draft are restored, and cleared as soon as the first drawing has
@@ -1241,7 +1241,7 @@ fun OnyxApp() {
                 voice.startListening()
             } else {
                 com.onyx.app.voice.VoiceDiagnostics.note("voice: permission du micro refusée (RECORD_AUDIO)")
-                voiceProblem = "Onyx needs the microphone to listen. Allow it in Android's Settings → Apps → Onyx."
+                voiceProblem = "Redde needs the microphone to listen. Allow it in Android's Settings → Apps → Redde."
             }
         }
 
@@ -2191,7 +2191,7 @@ fun OnyxApp() {
                             if (row.id == agent.id) {
                                 row.copy(
                                     status = com.onyx.app.data.model.SubagentStatus.COMPLETED,
-                                    summary = "Stopped from Onyx before it finished.",
+                                    summary = "Stopped from Redde before it finished.",
                                 )
                             } else {
                                 row
@@ -2999,7 +2999,7 @@ fun OnyxApp() {
             val knownBots = remember(botsState.bots, botsState.hidden) {
                 (botsState.bots + botsState.hidden).distinctBy { it.name }
             }
-            val sidebarMainName = displayName.trim().ifEmpty { "Onyx" }
+            val sidebarMainName = displayName.trim().ifEmpty { "Redde" }
             val identityOf: (com.onyx.app.data.model.Conversation) -> String = remember(
                 knownBots, state.server, sidebarMainName,
             ) {
@@ -3038,7 +3038,7 @@ fun OnyxApp() {
                     state.server.canAdminister && !botsState.loading -> true
                     else -> null
                 },
-                agentName = displayName.trim().ifEmpty { "Onyx" },
+                agentName = displayName.trim().ifEmpty { "Redde" },
                 // A conversation's **mark and face** resolve on the **profile name of
                 // its bot** — the same computation as the header and the tabs (`conversationProfile`):
                 // per conversation, never per server.
@@ -3052,7 +3052,7 @@ fun OnyxApp() {
                 liveKinds = botsState.liveKinds,
                 seenMarks = unreadMarks,
                 bots = botsState.bots,
-                mainName = displayName.trim().ifEmpty { "Onyx" },
+                mainName = displayName.trim().ifEmpty { "Redde" },
                 groups = botsState.groups,
                 roomMarks = botsState.seenMarks,
                 roomKinds = botsState.roomKinds,
@@ -4466,7 +4466,7 @@ fun OnyxApp() {
                             if (it.id == agent.id) {
                                 it.copy(
                                     status = com.onyx.app.data.model.SubagentStatus.COMPLETED,
-                                    summary = "Stopped from Onyx before it finished.",
+                                    summary = "Stopped from Redde before it finished.",
                                 )
                             } else {
                                 it
@@ -4733,7 +4733,7 @@ fun OnyxApp() {
                 server = state.server,
                 conversations = history,
                 bots = bots,
-                mainName = state.server.displayName.ifBlank { "Onyx" },
+                mainName = state.server.displayName.ifBlank { "Redde" },
                 openConversation = history.firstOrNull { it.id == state.conversationId },
                 onBack = { if (!navBack()) navTo(Route.CHAT.name) },
                 standIn = ledgerStandIn,
@@ -5168,7 +5168,7 @@ fun OnyxApp() {
         if (askingLetBotsMessage) {
             OnyxAlert(
                 title = "Let bots message each other?",
-                message = "Hermes gives each bot's chat a tool to message the other bots, so you can say “@scout, what do you think?” in one bot's chat and have it ask. Onyx turns this on the way Hermes Desktop does, by setting your main profile up as a bot on the server. Chats with your agent stay as they are.",
+                message = "Hermes gives each bot's chat a tool to message the other bots, so you can say “@scout, what do you think?” in one bot's chat and have it ask. Redde turns this on the way Hermes Desktop does, by setting your main profile up as a bot on the server. Chats with your agent stay as they are.",
                 actions = listOf(
                     AlertAction("Let Them") {
                         askingLetBotsMessage = false

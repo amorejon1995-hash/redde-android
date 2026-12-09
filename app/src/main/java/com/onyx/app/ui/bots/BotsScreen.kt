@@ -100,7 +100,7 @@ fun BotsScreen(
     groups: List<GroupChat> = emptyList(),
     hasDashboard: Boolean = true,
     openedChatId: String? = null,
-    mainName: String = "Onyx",
+    mainName: String = "Redde",
     onNewBot: () -> Unit = {},
     onLetBotsMessage: () -> Unit = {},
     /** "Change Face…" of a tile's menu; without it, the entry does not appear. */
@@ -208,7 +208,7 @@ fun BotsScreen(
             }
 
             if (state.loading) {
-                OnyxLoadingRows(label = "Loading from Onyx…")
+                OnyxLoadingRows(label = "Loading from Redde…")
                 return@Column
             }
 
@@ -268,7 +268,7 @@ fun BotsScreen(
                     text = if (hasDashboard) {
                         "Bots are Hermes profiles. Add one in Hermes Desktop and it appears here."
                     } else {
-                        "Bots are your server's other profiles. On the Hermes API, add each by its name and its own API key; with the Dashboard login saved in Settings, Onyx lists them and has group chats too."
+                        "Bots are your server's other profiles. On the Hermes API, add each by its name and its own API key; with the Dashboard login saved in Settings, Redde lists them and has group chats too."
                     },
                     style = theme.footnote.copy(color = theme.secondaryText),
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),

@@ -39,9 +39,9 @@ class ScreenLabelsLocalizationTest {
     @Test
     fun `le visage d'un bot dit ou il est conserve`() {
         assertEquals(
-            "Conservé sur votre serveur Hermes, pour que Onyx l’affiche aussi sur vos autres appareils.",
+            "Conservé sur votre serveur Hermes, pour que Redde l’affiche aussi sur vos autres appareils.",
             OnyxLocalization.translate(
-                "Kept on your Hermes server, so Onyx on your other devices shows it too.",
+                "Kept on your Hermes server, so Redde on your other devices shows it too.",
                 fr,
             ),
         )
@@ -88,7 +88,7 @@ class ScreenLabelsLocalizationTest {
             "No gateway configured",
             "Cron jobs live on the Hermes gateway. Set up the Hermes Dashboard or the Hermes API in Settings.",
             "The kanban board is part of the Hermes Dashboard. Add your Hermes Dashboard address and login in Settings.",
-            "Kept on your Hermes server, so Onyx on your other devices shows it too.",
+            "Kept on your Hermes server, so Redde on your other devices shows it too.",
             "Kept on this phone; this connection has no Hermes server login.",
             "What to wear",
             "Check the weather and my calendar, and tell me what to wear",
@@ -124,7 +124,7 @@ class ScreenLabelsLocalizationTest {
                 "tâches cron",
             "The kanban board is part of the Hermes Dashboard. Add your Hermes Dashboard address and login in Settings." to
                 "l’adresse",
-            "Kept on your Hermes server, so Onyx on your other devices shows it too." to "Conservé",
+            "Kept on your Hermes server, so Redde on your other devices shows it too." to "Conservé",
             "Kept on this phone; this connection has no Hermes server login." to "téléphone",
             "Check the weather and my calendar, and tell me what to wear" to "météo",
             "the connection closed." to "fermée",
@@ -176,7 +176,7 @@ class ScreenLabelsLocalizationTest {
         val source = form.readText()
         assertTrue(source.contains("localizeDescription: Boolean = true"))
         assertTrue(source.contains("localize = localizeDescription"))
-        // La description d'un état vide est un libellé de Onyx : elle ne doit plus être figée.
+        // La description d'un état vide est un libellé de Redde : elle ne doit plus être figée.
         assertFalse(
             "la description de OnyxEmptyState est repassée en localize = false",
             source.contains("description?.let { text ->\n            BasicText(\n                text = text,\n                localize = false"),

@@ -117,9 +117,9 @@ class BotVoiceTurnTest {
 
             // Une conversation simple (aucun bot) : la voix d'Onyx — « Automatique » d'avant.
             reply.spoken.clear()
-            session.finishTurn("Bonjour, c'est Onyx.")
+            session.finishTurn("Bonjour, c'est Redde.")
             assertEquals(1, reply.spoken.size)
-            assertNull("sans bot, c'est la voix d'Onyx", reply.spoken.last().second)
+            assertNull("sans bot, c'est la voix de Redde", reply.spoken.last().second)
         } finally {
             scope.cancel()
         }

@@ -39,7 +39,7 @@ class CapabilitiesDuplicateRemovedTest {
     fun `la tuile Competences a quitte le volet, le groupe Onyx passe a quatre`() {
         assertFalse("plus aucune tuile « Compétences »", SidebarDestinations.tiles.any { it.id == "SKILLS" })
         assertEquals(
-            "le groupe « Onyx », dans son ordre, à cinq tuiles",
+            "le groupe « Redde », dans son ordre, à cinq tuiles",
             listOf("FILES", "MODELS", "KANBAN", "CODE", "VAULT"),
             SidebarDestinations.onyxOrder,
         )

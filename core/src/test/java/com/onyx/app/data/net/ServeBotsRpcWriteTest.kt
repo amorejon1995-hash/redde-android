@@ -88,7 +88,7 @@ class ServeBotsRpcWriteTest {
 
         assertTrue("un conflit est une erreur lisible, pas un silence", problem is TransportError)
         assertEquals(
-            "le message est celui de Onyx, dans la langue de l'appareil",
+            "le message est celui de Redde, dans la langue de l'appareil",
             OnyxLocalization["This bot was just changed elsewhere. Review it and choose again."],
             problem!!.message,
         )
