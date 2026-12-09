@@ -1,0 +1,408 @@
+package com.onyx.app.push
+
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import com.onyx.app.data.model.ServerConfig
+import com.onyx.app.data.model.Transport
+import com.onyx.app.data.repo.ServerRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.security.SecureRandom
+
+/**
+ * Push, whole: the pairings, the two ways of making one, the registration refresh, the
+ * "watch" and "here" commands, and the opening of arriving notes.
+ *
+ * A pairing is made once and then only maintained: the relay registration is refreshed when
+ * the phone's push token changes, and dropped when the relay has forgotten it. Notes are
+ * opened here, never in the messaging service, so every arrival takes the same path.
+ */
+class PushService(
+    private val context: Context,
+    private val servers: ServerRepository,
+    private val scope: CoroutineScope,
+    private val tokenProvider: suspend () -> String? = ::fetchFcmToken,
+    private val relay: RelayClient = RelayClient(),
+) {
+    private val vault = PushVault(context)
+
+    private val _pairings = MutableStateFlow(vault.pairings())
+    val pairings: StateFlow<List<PushPairing>> = _pairings
+
+    /** The last pairing action's outcome, in words, for the settings screen. */
+    private val _status = MutableStateFlow<String?>(null)
+    val status: StateFlow<String?> = _status
+
+    private val _onlyWhereYouAre = MutableStateFlow(vault.onlyWhereYouAre)
+    val onlyWhereYouAre: StateFlow<Boolean> = _onlyWhereYouAre
+
+    /** Sessions this process has already told a server to watch: once per launch, as the reference does. */
+    private val watched = mutableSetOf<String>()
+
+    fun setOnlyWhereYouAre(on: Boolean) {
+        vault.onlyWhereYouAre = on
+        _onlyWhereYouAre.value = on
+        if (!on) scope.launch { announceHere(until = 0) }
+    }
+
+    fun pairingFor(serverId: String): PushPairing? = _pairings.value.firstOrNull { it.serverId == serverId }
+
+    /** Whether any pairing covers this server — the reply watcher's reason to stand down. */
+    fun covers(serverId: String): Boolean = _pairings.value.any { it.serverId == serverId }
+
+    // -- Pairing --------------------------------------------------------------------
+
+    /**
+     * "Pair with your server": asks the plugin on the active Dashboard connection for an
+     * offer, registers this phone at the relay the offer names, and answers with the sealed
+     * box. A refusal undoes the registration and keeps nothing.
+     */
+    fun pairWithServer(server: ServerConfig) {
+        scope.launch {
+            _status.value = "Pairing…"
+            try {
+                if (server.transport != Transport.HERMES_SERVE) {
+                    _status.value = "Push pairs over a Dashboard connection; this server does not use one."
+                    return@launch
+                }
+                val token = tokenProvider()
+                if (token.isNullOrEmpty()) {
+                    _status.value = "No push token yet — Android has not given this phone one. Try again in a moment."
+                    return@launch
+                }
+                val commands = PluginCommands(server)
+                val offer = when (val reply = commands.dispatch("offer")) {
+                    is PluginReply.Output -> PluginOffer.parse(reply.output) ?: run {
+                        _status.value = "The plugin's offer could not be read: ${reply.output}"
+                        return@launch
+                    }
+                    PluginReply.Missing -> {
+                        _status.value = "That Hermes does not have the redde-push plugin."
+                        return@launch
+                    }
+                    is PluginReply.Failed -> {
+                        _status.value = reply.message
+                        return@launch
+                    }
+                }
+                val secret = newSecret()
+                val deviceId = relay.register(offer.relay, token, secret, context.packageName)
+                try {
+                    val mine = PushCrypto.generatePrivateKey()
+                    val myPublic = PushCrypto.publicKey(mine)
+                    val offered = PushCrypto.b64uDecode(offer.publicKeyB64u)!!
+                    val (noteKey, boxKey) = PushCrypto.deriveKeys(
+                        PushCrypto.sharedSecret(mine, offered), offered, myPublic,
+                    )
+                    val box = sealBox(boxKey, deviceId, secret)
+                    val answer = commands.dispatch(
+                        "accept ${offer.publicKeyB64u} ${PushCrypto.b64uEncode(myPublic)} ${PushCrypto.b64uEncode(box)}",
+                    )
+                    when (answer) {
+                        is PluginReply.Output -> {
+                            val host = PluginCommands.pairedHost(answer.output)
+                            val refusal = PluginCommands.refusal(answer.output)
+                            when {
+                                host != null -> {
+                                    save(
+                                        PushPairing(
+                                            id = deviceId,
+                                            send = secret,
+                                            noteKey = PushCrypto.b64Encode(noteKey),
+                                            relay = offer.relay,
+                                            host = host,
+                                            serverId = server.id,
+                                            accepted = true,
+                                            confirmed = false,
+                                            pairedAt = System.currentTimeMillis() / 1000,
+                                        ),
+                                    )
+                                    _status.value = "Paired with $host. Waiting for its first notification…"
+                                }
+                                refusal != null -> {
+                                    relay.unregister(offer.relay, deviceId, secret)
+                                    _status.value = refusal
+                                }
+                                else -> {
+                                    relay.unregister(offer.relay, deviceId, secret)
+                                    _status.value = "The plugin answered: ${answer.output}"
+                                }
+                            }
+                        }
+                        else -> {
+                            relay.unregister(offer.relay, deviceId, secret)
+                            _status.value = "The plugin did not answer the pairing."
+                        }
+                    }
+                } catch (error: Exception) {
+                    relay.unregister(offer.relay, deviceId, secret)
+                    throw error
+                }
+            } catch (error: Exception) {
+                _status.value = when (error) {
+                    is RelayException -> error.words
+                    else -> "Pairing did not go through — the server or the relay could not be reached."
+                }
+            }
+        }
+    }
+
+    /**
+     * "Pair with a code": registers at the code's relay and leaves the sealed answer in the
+     * rendezvous slot the code names. The pairing counts once its first note arrives.
+     */
+    fun pairWithCode(raw: String, activeServer: ServerConfig?) {
+        scope.launch {
+            _status.value = "Pairing…"
+            try {
+                val link = PairingLink.parse(raw)
+                if (link == null) {
+                    _status.value = "That code does not carry a pairing key."
+                    return@launch
+                }
+                val token = tokenProvider()
+                if (token.isNullOrEmpty()) {
+                    _status.value = "No push token yet — Android has not given this phone one. Try again in a moment."
+                    return@launch
+                }
+                val secret = newSecret()
+                val deviceId = relay.register(link.relay, token, secret, context.packageName)
+                try {
+                    val mine = PushCrypto.generatePrivateKey()
+                    val myPublic = PushCrypto.publicKey(mine)
+                    val offered = PushCrypto.b64uDecode(link.publicKeyB64u)!!
+                    val (noteKey, boxKey) = PushCrypto.deriveKeys(
+                        PushCrypto.sharedSecret(mine, offered), offered, myPublic,
+                    )
+                    val box = sealBox(boxKey, deviceId, secret)
+                    relay.putPairingAnswer(
+                        relay = link.relay,
+                        rendezvous = PushCrypto.rendezvousId(offered),
+                        deviceId = deviceId,
+                        secret = secret,
+                        publicKeyB64u = PushCrypto.b64uEncode(myPublic),
+                        boxB64u = PushCrypto.b64uEncode(box),
+                    )
+                    save(
+                        PushPairing(
+                            id = deviceId,
+                            send = secret,
+                            noteKey = PushCrypto.b64Encode(noteKey),
+                            relay = link.relay,
+                            host = "",
+                            serverId = activeServer?.id ?: "",
+                            accepted = false,
+                            confirmed = false,
+                            pairedAt = System.currentTimeMillis() / 1000,
+                        ),
+                    )
+                    _status.value = "Answer left for the server. Waiting for its first notification…"
+                } catch (error: Exception) {
+                    relay.unregister(link.relay, deviceId, secret)
+                    throw error
+                }
+            } catch (error: Exception) {
+                _status.value = when (error) {
+                    is RelayException -> error.words
+                    else -> "Pairing did not go through — the server or the relay could not be reached."
+                }
+            }
+        }
+    }
+
+    /** Removes a pairing on both ends: the relay forgets the device, the phone forgets the rest. */
+    fun removePairing(pairing: PushPairing) {
+        scope.launch {
+            relay.unregister(pairing.relay, pairing.id, pairing.send)
+            save(null, remove = pairing)
+            _status.value = null
+        }
+    }
+
+    private fun sealBox(boxKey: ByteArray, deviceId: String, secret: String): ByteArray {
+        val payload = buildJsonObject {
+            put("id", deviceId)
+            put("send", secret)
+            put("name", deviceName())
+            put("kind", "android")
+        }.toString()
+        return PushCrypto.seal(
+            boxKey,
+            payload.toByteArray(Charsets.UTF_8),
+            "redde-push pairing".toByteArray(Charsets.UTF_8),
+        )
+    }
+
+    private fun deviceName(): String {
+        val named = runCatching {
+            Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
+        }.getOrNull()
+        return named?.takeIf { it.isNotBlank() } ?: Build.MODEL ?: "Android phone"
+    }
+
+    private fun newSecret(): String {
+        val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        return PushCrypto.b64uEncode(bytes)
+    }
+
+    @Synchronized
+    private fun save(pairing: PushPairing?, remove: PushPairing? = null) {
+        val current = vault.pairings().toMutableList()
+        if (remove != null) current.removeAll { it.id == remove.id }
+        if (pairing != null) {
+            current.removeAll { it.id == pairing.id }
+            current += pairing
+        }
+        vault.save(current)
+        _pairings.value = current
+    }
+
+    // -- Registration upkeep -----------------------------------------------------------
+
+    /** At launch and whenever the push token changes: re-register, and drop what the relay forgot. */
+    fun refreshRegistrations() {
+        scope.launch {
+            val token = tokenProvider() ?: return@launch
+            refreshRegistrations(token)
+        }
+    }
+
+    fun onNewToken(token: String) {
+        scope.launch { refreshRegistrations(token) }
+    }
+
+    private suspend fun refreshRegistrations(token: String) {
+        for (pairing in vault.pairings()) {
+            val alive = try {
+                relay.refresh(pairing.relay, pairing.id, pairing.send, token, context.packageName)
+            } catch (error: Exception) {
+                true // A relay that cannot be reached has not forgotten anything we know of.
+            }
+            if (!alive) save(null, remove = pairing)
+        }
+    }
+
+    // -- Watch and presence ---------------------------------------------------------------
+
+    /**
+     * A Dashboard turn is live in [conversationId]: tell that server to watch its session, so
+     * its waiting moments reach this phone as notes. Once per session per launch.
+     */
+    fun followConversation(conversationId: String) {
+        val server = servers.activeServer.value
+        if (server.transport != Transport.HERMES_SERVE) return
+        val mine = _pairings.value.filter { it.serverId == server.id }
+        if (mine.isEmpty()) return
+        scope.launch {
+            val conversation = runCatching {
+                com.onyx.app.di.AppContainer.conversations.find(conversationId)
+            }.getOrNull() ?: return@launch
+            val stored = conversation.serverSessionId?.trim().orEmpty()
+            if (stored.isEmpty()) return@launch
+            val mark = "${server.id}|$stored"
+            if (!watched.add(mark)) return@launch
+            PluginCommands(server).dispatch("watch $stored ${mine.joinToString(",") { it.id }}")
+        }
+    }
+
+    /** The presence heartbeat: while the app is in front, say so about every minute. */
+    fun startHereLoop() {
+        scope.launch {
+            var announced = false
+            while (isActive) {
+                val foreground = runCatching {
+                    com.onyx.app.di.AppContainer.work.appInForeground
+                }.getOrDefault(false)
+                if (foreground && _onlyWhereYouAre.value && _pairings.value.isNotEmpty()) {
+                    announceHere(until = System.currentTimeMillis() / 1000 + 180)
+                    announced = true
+                } else if (announced) {
+                    announceHere(until = 0)
+                    announced = false
+                }
+                delay(60_000)
+            }
+        }
+    }
+
+    private suspend fun announceHere(until: Long) {
+        val byServer = _pairings.value.groupBy { it.serverId }
+        for ((serverId, mine) in byServer) {
+            val server = servers.servers.value.firstOrNull { it.id == serverId }
+                ?: servers.activeServer.value.takeIf { it.id == serverId }
+                ?: continue
+            if (server.transport != Transport.HERMES_SERVE) continue
+            PluginCommands(server).dispatch("here ${mine.joinToString(",") { it.id }} $until")
+        }
+    }
+
+    // -- Arriving pushes ---------------------------------------------------------------------
+
+    /**
+     * One FCM data message, handled whole: open the note under the pairing its key id names,
+     * confirm the pairing with it, and post (or withdraw) the notification.
+     */
+    fun handlePush(data: Map<String, String>) {
+        scope.launch {
+            when (data["kind"]) {
+                "note", "clear", "call" -> {
+                    val opened = openNote(data["e"]) ?: run {
+                        // A note that will not open still says something arrived — unless it was
+                        // a withdrawal, which names notes this phone cannot read anyway.
+                        if (data["kind"] == "note") PushNotifier.postGeneric(context)
+                        return@launch
+                    }
+                    val (pairing, note) = opened
+                    confirmWith(pairing, note)
+                    when {
+                        note.kind == "clear" -> PushNotifier.clearNotes(context, vault, note)
+                        note.kind == "call" -> PushNotifier.postCall(context, pairing, note)
+                        else -> PushNotifier.post(context, pairing, note)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Opens a sealed payload to its pairing and note; null when no pairing's key opens it. */
+    private fun openNote(payload: String?): Pair<PushPairing, PushNote>? {
+        val sealed = payload?.let { PushCrypto.b64Decode(it) } ?: return null
+        if (sealed.size <= 4) return null
+        val pairing = vault.pairingForKeyId(sealed.copyOfRange(0, 4)) ?: return null
+        val key = pairing.keyBytes() ?: return null
+        val plain = PushCrypto.open(key, sealed.copyOfRange(4, sealed.size), pairing.id.toByteArray(Charsets.UTF_8))
+            ?: return null
+        val note = PushNote.parse(String(plain, Charsets.UTF_8)) ?: return null
+        return pairing to note
+    }
+
+    /** The first opened note confirms a pairing, and names its host when it carries one. */
+    private fun confirmWith(pairing: PushPairing, note: PushNote) {
+        if (pairing.confirmed && (note.host.isEmpty() || note.host == pairing.host)) return
+        save(
+            pairing.copy(
+                accepted = true,
+                confirmed = true,
+                host = note.host.ifEmpty { pairing.host },
+            ),
+        )
+    }
+}
+
+/** The phone's current FCM token, or null when Firebase cannot give one (no Play services…). */
+suspend fun fetchFcmToken(): String? = try {
+    com.google.android.gms.tasks.Tasks.await(
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().token,
+        15,
+        java.util.concurrent.TimeUnit.SECONDS,
+    )
+} catch (error: Exception) {
+    null
+}

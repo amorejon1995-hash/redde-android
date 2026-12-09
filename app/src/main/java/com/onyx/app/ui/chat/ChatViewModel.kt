@@ -616,6 +616,9 @@ class ChatViewModel(
             // talk to the plugin (`command.dispatch` requires an open session).
             if (com.onyx.app.di.AppContainer.isInstalled) {
                 com.onyx.app.di.AppContainer.agentCalls.sessionId = live.serverSessionId
+                // Push: a Dashboard session is live — its server should watch it, so what it
+                // waits on reaches the phone as notes (once per session per launch).
+                com.onyx.app.di.AppContainer.push.followConversation(conversationId)
             }
         }
         _state.update {

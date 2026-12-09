@@ -55,3 +55,6 @@ qa/2026-10-30-actions-section/__pycache__/
 qa/2026-10-30-actions-section/mock.log
 Hermes-Onyx-*.apk
 Hermes-Onyx-*.apk.sha256
+
+# Firebase project config for this deployment (fetched per machine, not committed)
+google-services.json

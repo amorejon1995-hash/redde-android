@@ -65,6 +65,10 @@ class ReplyWatcher(
         if (!ApprovalNotifier.canNotify(context)) return
 
         val config = activeConfig() ?: return
+        // Push covers this server: its replies arrive as sealed notes, and the watcher polling
+        // the same sessions would announce each of them a second time. It stands down for the
+        // paired server only — every other server keeps the watcher as its backup.
+        if (com.onyx.app.push.PushVault.peek(context).any { it.serverId == config.id }) return
         val conversations = conversationsToWatch(config)
         if (conversations.isEmpty()) return
 

@@ -6,9 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * L'écran Notifications garde la structure de la référence : les états système, les canaux (le pendant
- * Android de la liste des appairages), les trois choix et l'action de test — sans recopier le
- * relais référence, qui n'a pas d'équivalent ici.
+ * L'écran Notifications garde la structure de la référence : les états système, les canaux, les
+ * trois choix et l'action de test — et, depuis l'appairage réel (redde-push), la section des
+ * alertes app fermée avec ses deux gestes d'appairage, pendant de celle de la référence.
  */
 class PushSettingsParityTest {
     private val source = File("src/main/java/com/onyx/app/ui/settings/PushSettingsScreen.kt").readText()
@@ -47,8 +47,15 @@ class PushSettingsParityTest {
     }
 
     @Test
-    fun `les textes du relais référence sont adaptes, pas recopies`() {
-        assertTrue(source.contains("Nothing passes through a relay"))
+    fun `la section des alertes app fermee porte l'appairage reel`() {
+        assertTrue(source.contains("header = \"Alerts When Redde Is Closed\""))
+        assertTrue(source.contains("\"Pair with your server\""))
+        assertTrue(source.contains("\"Pair with a code\""))
+        assertTrue(source.contains("\"Only where you are\""))
+        assertTrue(source.contains("push.pairWithServer(activeServer)"))
+        assertTrue(source.contains("push.pairWithCode(text, activeServer)"))
+        // Les alertes locales restent locales : le pied des canaux distingue les deux mondes.
+        assertTrue(source.contains("Local alerts are posted on this phone"))
         assertFalse(source.contains("UIPasteboard"))
         assertFalse(source.contains("hermes plugins install"))
     }

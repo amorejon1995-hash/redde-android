@@ -1,0 +1,174 @@
+package com.onyx.app.push
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * A note: the sealed JSON a Hermes sends a paired phone through the relay (`PushNote` in the
+ * plugin's `core.py`). The field names are the wire format — single letters, kept short because
+ * a push payload is small: `k` kind, `s` session, `t` title, `b` body, `d` detail, `n` host name,
+ * `at` epoch seconds, `h` digest of the text it waits on, `c` choices, `a` seconds it waits,
+ * `m` the note's own id (how a later "clear" names it), `g` room, `w` who waits, `r` request id,
+ * `x` reference, `p` profile.
+ */
+data class PushNote(
+    val version: Int,
+    val kind: String,
+    val session: String,
+    val title: String,
+    val body: String,
+    val detail: String,
+    val host: String,
+    val at: Long,
+    val digest: String?,
+    val choices: List<String>,
+    val waitSeconds: Int?,
+    val id: String?,
+    val room: String,
+    val who: String,
+    val requestId: String,
+    val ref: String,
+    val profile: String,
+) {
+    /** What a notification shows for this note: title, optional subtitle, body. */
+    data class Filled(val title: String, val subtitle: String?, val body: String)
+
+    /**
+     * The notification's wording, kind by kind — the reference's rules, so both phones say the
+     * same thing for the same note. Null when the kind has no wording of its own: the caller
+     * then posts the generic line rather than guess.
+     */
+    fun filled(unnamedHost: String): Filled? = when (kind) {
+        "reply" -> {
+            val text = plain(body)
+            if (text.isEmpty()) null
+            else Filled(title.ifEmpty { "Redde" }, null, text)
+        }
+        "task" -> {
+            val text = plain(body)
+            if (text.isEmpty()) null
+            else Filled("A task finished", title.ifEmpty { null }, text)
+        }
+        "failed" -> {
+            val text = plain(body)
+            Filled("Redde couldn't reply", title.ifEmpty { null }, text.ifEmpty { detail })
+        }
+        "approval" -> Filled(
+            "Redde needs your approval",
+            title.ifEmpty { null },
+            listOf(detail, body).filter { it.isNotEmpty() }.joinToString("\n"),
+        )
+        "question" -> Filled(
+            "Redde has a question",
+            null,
+            listOf(body, detail).filter { it.isNotEmpty() }.joinToString("\n"),
+        )
+        "sudo" -> Filled(
+            "Redde needs a sudo password",
+            null,
+            body.ifEmpty { "Open Redde to enter it." },
+        )
+        "secret" -> Filled(
+            "Redde needs a secret",
+            null,
+            listOf(body, detail).filter { it.isNotEmpty() }.joinToString("\n"),
+        )
+        "paired" -> Filled("Paired with ${host.ifEmpty { unnamedHost }}", null, body)
+        "test" -> Filled("Redde · ${host.ifEmpty { unnamedHost }}", null, body)
+        // The kinds whose wording is the note's own title and body, carried as-is.
+        "widget", "group", "group_wait", "routine" ->
+            Filled(title.ifEmpty { "Redde" }, null, plain(body).ifEmpty { body })
+        else -> null
+    }
+
+    /** The ids a "clear" note names: the notes it withdraws, comma-separated in its body. */
+    val clearedIds: List<String>
+        get() = if (kind == "clear") body.split(",").map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        /** Parses an opened note; null when the JSON is not a note at all. */
+        fun parse(text: String): PushNote? {
+            val root = try {
+                json.parseToJsonElement(text).jsonObject
+            } catch (error: Exception) {
+                return null
+            }
+            val kind = root.str("k")
+            if (kind.isEmpty()) return null
+            return PushNote(
+                version = root.int("v") ?: 1,
+                kind = kind,
+                session = root.str("s"),
+                title = root.str("t"),
+                body = root.str("b"),
+                detail = root.str("d"),
+                host = root.str("n"),
+                at = root.long("at") ?: 0,
+                digest = root.str("h").ifEmpty { null },
+                choices = root.strList("c"),
+                waitSeconds = root.int("a"),
+                id = root.str("m").ifEmpty { null },
+                room = root.str("g"),
+                who = root.str("w"),
+                requestId = root.str("r"),
+                ref = root.str("x"),
+                profile = root.str("p"),
+            )
+        }
+
+        /**
+         * The notification's collapse identity: the same derivation the plugin stamps on the
+         * push, so a fresher note replaces the one it supersedes instead of stacking.
+         * Kinds that end a turn collapse together; an approval is told apart by the command it
+         * waits on, a room note by the room and the text, a routine by profile and title.
+         */
+        fun collapseId(noteKey: ByteArray, note: PushNote): String {
+            val kind = if (note.kind in setOf("reply", "task", "failed")) "reply" else note.kind
+            val about = when (note.kind) {
+                "approval" -> note.body
+                "group" -> "${note.room}|${note.at}|${PushCrypto.digestOf(note.body)}"
+                "group_wait" -> "${note.room}|${note.who}|${note.digest ?: note.ref}"
+                "routine" -> "${note.profile}|${note.title}|${note.at}"
+                else -> ""
+            }
+            val material = noteKey + "$kind|${note.session}|$about".toByteArray(Charsets.UTF_8)
+            return PushCrypto.sha256Hex(material).substring(0, 32)
+        }
+
+        /** The stable Int notification id a collapse identity maps to. */
+        fun notificationId(collapseId: String): Int =
+            collapseId.substring(0, 8).toLong(16).toInt()
+    }
+}
+
+/** Markdown, lightly undone — the plugin's wording rules for what a notification can show. */
+fun plain(markdown: String): String {
+    var text = markdown
+        .replace("**", "")
+        .replace("`", "")
+    text = text.lines().joinToString("\n") { line ->
+        if (line.startsWith("- ")) "• " + line.substring(2) else line
+    }
+    return text.trim().take(300)
+}
+
+private fun JsonObject.str(key: String): String =
+    (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull.orEmpty()
+
+private fun JsonObject.int(key: String): Int? =
+    (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull
+
+private fun JsonObject.long(key: String): Long? =
+    (this[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.toLongOrNull()
+
+private fun JsonObject.strList(key: String): List<String> =
+    (this[key] as? kotlinx.serialization.json.JsonArray)?.mapNotNull {
+        (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+    } ?: emptyList()

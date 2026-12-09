@@ -74,6 +74,13 @@ object AppContainer {
      * is waiting must still ring, and its outcome must be reported back to the agent.
      */
     lateinit var agentCalls: com.onyx.app.calls.AgentCallBridge
+
+    /**
+     * Push (redde-push): the pairings with Hermes servers, their relay registrations, the
+     * watch/presence commands and the opening of arriving notes. Created at install; its
+     * loops run in the process scope, like the work tracking beside it.
+     */
+    lateinit var push: com.onyx.app.push.PushService
         private set
 
     /** The group rooms kept on this phone (a "New Group Chat" without a Dashboard). */
@@ -186,6 +193,15 @@ object AppContainer {
                 }
             }
         }
+        // Push: pairings live in their vault; the presence loop and the registration refresh
+        // run from here, in the process scope.
+        push = com.onyx.app.push.PushService(
+            context = applicationContext,
+            servers = servers,
+            scope = scope,
+        )
+        push.startHereLoop()
+        push.refreshRegistrations()
         // The Computer screen: the companion bridge lives on the desktop, the app attaches to it by its address.
         computer = com.onyx.app.data.local.ComputerBridgeStore(applicationContext)
         computerSession = com.onyx.app.ui.computer.ComputerSession(computer)

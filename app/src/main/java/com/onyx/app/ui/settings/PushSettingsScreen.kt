@@ -34,10 +34,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onyx.app.di.AppContainer
 import com.onyx.app.notifications.ApprovalNotifier
 import com.onyx.app.notifications.NotificationChannels
 import com.onyx.app.notifications.TurnService
 import com.onyx.app.notifications.WorkTracking
+import com.onyx.app.push.PairingLink
+import com.onyx.app.ui.setup.CodeScanner
 import com.onyx.app.ui.design.OnyxFormSection
 import com.onyx.app.ui.design.OnyxIcon
 import com.onyx.app.ui.design.OnyxPageHeader
@@ -52,19 +55,17 @@ import com.onyx.app.ui.theme.LocalOnyxTheme
 /**
  * Réglages → Voice → Notifications.
  *
- * Adaptation Android de `PushSettingsView`. Le la référence est le relais de la référence : il appaire des
- * Hermes, chiffre les alertes entre eux et les fait livrer par un relais. Android n'a pas de
- * relais — [ApprovalNotifier] et [TurnService] publient en local, depuis la connexion de
- * Réglages — donc chaque section de la référence devient ce qui lui correspond réellement ici :
+ * Adaptation Android de `PushSettingsView`, en deux moitiés qui coexistent :
  *
- *  - la liste des appairages (état suivi, retrait par balayage) devient la liste des canaux
- *    d'Android ([NotificationChannels]), chacun avec son état système et le réglage du canal ;
- *  - l'appairage et l'installation du greffon (commande à copier, `hermes onyx-push test`)
- *    deviennent l'action d'alerte de démonstration, qui prouve la permission et crée les canaux ;
- *  - les pieds de page sur le chiffrement et le relais deviennent « rien ne part, tout est publié
- *    sur ce téléphone ».
- *
- * Aucun appairage APNs n'est présenté comme fonctionnel.
+ *  - les alertes locales — [ApprovalNotifier] et [TurnService] publient sur ce téléphone,
+ *    depuis la connexion de Réglages : la liste des appairages de la référence devient donc
+ *    la liste des canaux d'Android ([NotificationChannels]), chacun avec son état système
+ *    et le réglage du canal, et l'alerte de démonstration prouve la permission ;
+ *  - les alertes app fermée — la section « Alerts When Redde Is Closed » est l'appairage de
+ *    la référence, pour de vrai : un Hermes appairé (greffon `redde-push`) envoie ses notes
+ *    scellées à travers le relais, FCM les livre, et les approbations et questions se
+ *    répondent depuis la notification. L'appairage se fait contre le serveur actif
+ *    (« Pair with your server ») ou par un code (« Pair with a code », collé ou scanné).
  */
 @Composable
 fun PushSettingsScreen(
@@ -80,6 +81,16 @@ fun PushSettingsScreen(
     val workTracking by viewModel.workTracking.collectAsStateWithLifecycle()
     var systemEnabled by remember { mutableStateOf(context.notificationsEnabled()) }
     var channels by remember { mutableStateOf(context.onyxChannels()) }
+
+    // L'appairage push (redde-push) : les Hermes appairés, l'état du dernier geste, le choix
+    // de présence, et le serveur contre lequel « Pair with your server » se fait.
+    val push = AppContainer.push
+    val pairings by push.pairings.collectAsStateWithLifecycle()
+    val pushStatus by push.status.collectAsStateWithLifecycle()
+    val onlyWhereYouAre by push.onlyWhereYouAre.collectAsStateWithLifecycle()
+    val activeServer by AppContainer.servers.activeServer.collectAsStateWithLifecycle()
+    var pairScannerOpen by remember { mutableStateOf(false) }
+    var removeArmedFor by remember { mutableStateOf<String?>(null) }
 
     /** L'action à reprendre une fois la permission Android accordée (l'alerte de test). */
     var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -157,6 +168,29 @@ fun PushSettingsScreen(
         channels = context.onyxChannels()
     }
 
+    // « Pair with a code » : le scanner générique de la configuration, caméra ou presse-papier —
+    // il ne se ferme que sur un lien qui porte vraiment une clé d'appairage.
+    if (pairScannerOpen) {
+        CodeScanner(
+            title = "Pair with a code",
+            prompt = "Point the camera at the pairing code, or paste the pairing link.",
+            wrong = "That isn't a pairing code.",
+            denied = "Allow the camera in Settings to scan a pairing code, or paste the pairing link instead.",
+            accept = { text ->
+                if (PairingLink.parse(text) == null) {
+                    false
+                } else {
+                    push.pairWithCode(text, activeServer)
+                    true
+                }
+            },
+            onCancel = { pairScannerOpen = false },
+            pasteLabel = "Paste the link",
+            modifier = modifier,
+        )
+        return
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -202,7 +236,8 @@ fun PushSettingsScreen(
                 footer = "Android keeps one channel for each kind of alert: when a reply is ready, when the agent waits " +
                     "for you (an approval, a question, a password) and when it couldn't reply. Tap a channel to change " +
                     "its sound or turn it off in Android's settings; Onyx can't change those settings itself. " +
-                    "Nothing passes through a relay — every notification is posted on this phone, from the connection in Settings.",
+                    "Local alerts are posted on this phone, from the connection in Settings; a paired server's " +
+                    "alerts arrive sealed, through its relay — the section below.",
             ) {
                 if (channels.isEmpty()) {
                     OnyxRow {
@@ -220,6 +255,82 @@ fun PushSettingsScreen(
                             symbol = channel.symbol,
                             tint = if (channel.state == NotificationChannels.State.ON) theme.accent else theme.secondaryText,
                             onClick = { context.openChannelSettings(channel.id) },
+                        )
+                    }
+                }
+            }
+
+            // L'appairage de la référence : un Hermes joint ce téléphone même app fermée.
+            OnyxFormSection(
+                header = "Alerts When Redde Is Closed",
+                footer = "When Redde is closed, a paired Hermes can still reach this phone. Its notes travel " +
+                    "sealed — encrypted between that server and this phone — through the relay, which can see " +
+                    "that a note passed, never what it says, and Android delivers them. Approvals and questions " +
+                    "can be answered from the notification itself. A pairing counts once its first notification " +
+                    "has arrived and opened.",
+            ) {
+                pairings.forEachIndexed { index, pairing ->
+                    if (index > 0) OnyxRowDivider()
+                    OnyxValueRow(
+                        label = pairing.host.ifEmpty { "Redde" },
+                        value = if (pairing.confirmed) {
+                            pairing.relayHost
+                        } else if (System.currentTimeMillis() / 1000 - pairing.pairedAt > 40) {
+                            "Hermes may not be able to reach the relay"
+                        } else {
+                            "Waiting for its first notification"
+                        },
+                        symbol = Symbols.Bell,
+                        tint = if (pairing.confirmed) theme.accent else theme.secondaryText,
+                        onClick = { removeArmedFor = if (removeArmedFor == pairing.id) null else pairing.id },
+                    )
+                    if (removeArmedFor == pairing.id) {
+                        OnyxRowDivider()
+                        OnyxRow(
+                            onClick = {
+                                push.removePairing(pairing)
+                                removeArmedFor = null
+                            },
+                        ) {
+                            BasicText(
+                                text = "Remove this pairing",
+                                style = theme.body.copy(color = theme.accent),
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+                if (pairings.isNotEmpty()) OnyxRowDivider()
+                OnyxRow(onClick = { push.pairWithServer(activeServer) }) {
+                    OnyxIcon(Symbols.Bell, tint = theme.accent, size = 18.dp)
+                    BasicText(
+                        text = "Pair with your server",
+                        style = theme.body.copy(color = theme.accent),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                OnyxRowDivider()
+                OnyxRow(onClick = { pairScannerOpen = true }) {
+                    OnyxIcon(Symbols.Bell, tint = theme.accent, size = 18.dp)
+                    BasicText(
+                        text = "Pair with a code",
+                        style = theme.body.copy(color = theme.accent),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                OnyxRowDivider()
+                OnyxToggleRow(
+                    label = "Only where you are",
+                    checked = onlyWhereYouAre,
+                    onCheckedChange = { push.setOnlyWhereYouAre(it) },
+                )
+                val status = pushStatus
+                if (!status.isNullOrEmpty()) {
+                    OnyxRowDivider()
+                    OnyxRow {
+                        BasicText(
+                            text = status,
+                            style = theme.body.copy(color = theme.secondaryText),
                         )
                     }
                 }

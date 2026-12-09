@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    // Firebase: reads app/google-services.json (the redde-push project) and wires the
+    // messaging service's manifest entries. The file itself is not committed (see .gitignore).
+    alias(libs.plugins.google.services)
 }
 
 /**
@@ -185,6 +188,9 @@ dependencies {
     implementation(libs.sshj)
     implementation(libs.eddsa)
     implementation(libs.zxing.embedded)
+    // Push (redde-push): FCM data messages carry the sealed notes; the BOM pins the line.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.glance.appwidget)
 
     implementation(platform(libs.androidx.compose.bom))
