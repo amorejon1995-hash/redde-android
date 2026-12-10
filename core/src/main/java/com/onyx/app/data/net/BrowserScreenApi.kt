@@ -62,6 +62,15 @@ object BrowserScreenApi {
 
     fun pathFor(vararg parts: String): String = parts.joinToString("/")
 
+    /**
+     * **L'identité du relais manque** : `onyx-one` n'accepte que la clé du serveur en
+     * Bearer, dans les deux modes. Sans clé enregistrée dans l'entrée active, chaque appel
+     * au relais est refusé `401 ident=non` — et l'écran annonçait « le plugin ne répond
+     * pas », ce qui est faux : c'est la clé qui manque (Redde 1.3.107, erreur #9). L'écran
+     * s'en sert pour dire la vérité au lieu du message générique.
+     */
+    fun identityMissing(server: ServerConfig): Boolean = server.effectiveApiKey.isBlank()
+
     /** `POST onyx-browser/observe` — un ticket à usage unique, 30 s. */
     suspend fun observe(
         server: ServerConfig,

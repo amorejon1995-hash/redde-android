@@ -376,8 +376,8 @@ class ServeClient(
                 .readTimeout(90, TimeUnit.SECONDS)
                 .callTimeout(120, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
-            // Key-only companion identity remains unchanged. Password dashboards additionally
-            // need the gateway key on same-origin session routes, including before redirects.
+            // Where the server key may ride is ServeKeyInterceptor's whole job — measured
+            // against the owner's real gateway (1.3.107), not the companion model.
             builder.addInterceptor(ServeKeyInterceptor(config.effectiveApiKey, config))
             builder.addNetworkInterceptor(ServeKeyInterceptor(config.effectiveApiKey, config))
             return builder.build()
@@ -388,7 +388,27 @@ class ServeClient(
 // Marks only headers added by this policy, so explicit caller authorization stays intact.
 private object GatewaySessionBearer
 
-/** Keeps key-only Dashboard auth and mixed-mode gateway session auth origin-scoped. */
+/**
+ * Keeps the server key origin-scoped — and, since 1.3.107, scoped to the routes whose gate
+ * actually accepts it, measured on the owner's real Hermes gateway (2026-12-10):
+ *
+ *  * **One-key mode** (`servesWithKey`): the key is the only identity; it rides as Bearer on
+ *    every same-origin request that does not already carry an explicit Authorization.
+ *  * **Password mode**: the Dashboard session rides in the **cookie**, and the webapp gate
+ *    **ignores the cookie whenever a Bearer header is present** — while the install key alone
+ *    does not verify at that gate (`POST /api/auth/ws-ticket` with the key as Bearer →
+ *    `401 invalid_or_expired_session`). Putting the key on `/api/sessions*` therefore killed
+ *    the very session the cookie had just opened: every read came back `session_rejected`
+ *    in a loop (project error #5). In this mode the key rides **only** on `/onyx-browser/…`:
+ *    the onyx-one relay accepts nothing but the key as Bearer, and without it the browser
+ *    screen died with `401 ident=non` (project error #9).
+ *
+ * The pre-1.3.107 premise written here (session reads are served "behind the standalone
+ * Dashboard's own gate", where the key opens and the webapp cookie is worthless) modelled
+ * the Onyx companion, not this server: on the owner's gateway a single process mints and
+ * validates the session cookies, and a cookie freshly minted there works — the Bearer was
+ * the poison, not the cure.
+ */
 private class ServeKeyInterceptor(private val key: String, private val config: ServerConfig) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
@@ -399,21 +419,20 @@ private class ServeKeyInterceptor(private val key: String, private val config: S
             with(OnyxHttp) { builder.withoutServerHeaders(config) }
             return chain.proceed(builder.build())
         }
-        // In password mode only the gateway's root sessions route accepts the gateway key.
-        // serveBase owns Dashboard cookies; gatewayBaseUrl owns gateway credentials. They
-        // must both match here: a separate Dashboard must never receive the API server's key.
         val path = request.url.encodedPath
-        val gatewaySession = config.hasServeCredentials && key.isNotBlank() &&
-            OnyxHttp.isSameOrigin(request.url, config.gatewayBaseUrl) &&
-            (path == "/api/sessions" || path.startsWith("/api/sessions/"))
-        if (!config.servesWithKey && !gatewaySession && request.tag(GatewaySessionBearer::class.java) != null) {
+        // The one route family whose gate takes the key even in password mode: the
+        // onyx-browser relay. Everywhere else in password mode the cookie speaks alone.
+        val relayPath = path == "/onyx-browser" || path.startsWith("/onyx-browser/")
+        val attachKey = key.isNotBlank() &&
+            (config.servesWithKey || (config.hasServePassword && relayPath))
+        if (!attachKey && request.tag(GatewaySessionBearer::class.java) != null) {
             return chain.proceed(request.newBuilder().removeHeader("Authorization").build())
         }
-        if ((!config.servesWithKey && !gatewaySession) || request.header("Authorization") != null) {
+        if (!attachKey || request.header("Authorization") != null) {
             return chain.proceed(request)
         }
         val builder = request.newBuilder().header("Authorization", "Bearer $key")
-        if (gatewaySession && !config.servesWithKey) {
+        if (!config.servesWithKey) {
             builder.tag(GatewaySessionBearer::class.java, GatewaySessionBearer)
         }
         return chain.proceed(builder.build())

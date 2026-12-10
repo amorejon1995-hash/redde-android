@@ -196,6 +196,15 @@ class ChatCompletionsClient(
         if (config.transport == Transport.HERMES_SESSIONS && config.effectiveApiKey.isBlank()) {
             throw TransportError.MissingApiKey
         }
+        // **Dire la vérité quand il n'y a rien à présenter** (Redde 1.3.107, erreur #11) :
+        // une entrée Hermes (le Dashboard y est configuré) sans clé enregistrée envoyait le
+        // tour sans aucune identité, et l'écran ne montrait que le `401` générique —
+        // « vérifiez les identifiants ou la clé » — alors que les identifiants étaient bons
+        // et que c'est la clé qui manquait. Un serveur `/v1` générique sans aucun champ
+        // Dashboard (LM Studio local, sans clé par choix) n'est pas concerné.
+        if (config.effectiveApiKey.isBlank() && config.isHermesEntry) {
+            throw TransportError.MissingApiKey
+        }
 
         val messages = buildList {
             request.instructions?.trim()?.takeIf { it.isNotEmpty() }?.let {
@@ -224,7 +233,7 @@ class ChatCompletionsClient(
         val body = json.encodeToString(ChatRequestBody.serializer(), payload).toRequestBody(JSON_MEDIA_TYPE)
 
         return Request.Builder()
-            .url(config.apiBaseUrl + ENDPOINT_CHAT)
+            .url(chatCompletionsUrl(config))
             .post(body)
             .header("Content-Type", "application/json")
             .header("Accept", "text/event-stream")
@@ -737,6 +746,31 @@ class ChatCompletionsClient(
     companion object {
         const val ENDPOINT_CHAT = "/v1/chat/completions"
         const val ENDPOINT_MODELS = "/v1/models"
+
+        /**
+         * L'adresse exacte du tour, profil compris.
+         *
+         * Sur le serveur réel du propriétaire (mesuré le 2026-12-10, Redde 1.3.107), le
+         * préfixe `/p/<profil>` est **la** route qui fait servir le tour par le profil : le
+         * tunnel le route vers le serveur API et la clé du serveur y est acceptée
+         * (`POST /p/helper-a/v1/chat/completions` → `200`, réponse réelle). Sans préfixe, le
+         * tour tombe dans le profil principal — l'en-tête `X-Hermes-Profile` ne route pas
+         * (la session créée part dans `agent:main`, journal du gateway du 2026-12-10 11:31
+         * UTC). La prémisse d'avant (« le préfixe n'est pas relayé, d'où le `405` »)
+         * modélisait le compagnon Onyx, pas ce serveur.
+         *
+         * Le préfixe ne vaut que pour les transports `/v1` : le canal RPC
+         * ([Transport.HERMES_SERVE]) porte le profil dans ses paramètres, jamais ici.
+         */
+        fun chatCompletionsUrl(config: ServerConfig): String {
+            val base = config.apiBaseUrl.trimEnd('/')
+            val profile = config.effectiveProfile
+            return if (profile != null && config.transport != Transport.HERMES_SERVE) {
+                "$base/p/$profile$ENDPOINT_CHAT"
+            } else {
+                base + ENDPOINT_CHAT
+            }
+        }
 
         /**
          * L'en-tête qui dit au serveur de **finir le tour sans client**.

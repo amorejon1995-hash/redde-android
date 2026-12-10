@@ -2,30 +2,30 @@ package com.onyx.app.ui.design
 
 import com.onyx.app.data.model.ServerConfig
 import com.onyx.app.data.model.Transport
+import com.onyx.app.data.net.ChatCompletionsClient
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * **Le chemin réellement servi** par le compagnon « une clé » (127.0.0.1:8890).
+ * **Le chemin réellement servi** par le serveur du propriétaire — modèle réel, pas compagnon.
  *
- * Le compagnon ne sert que deux familles de chemins (`onyx_one.py`, `_target()`) :
+ * Avant la 1.3.107, ce verrou protégeait la prémisse du compagnon Onyx (« il ne sert que
+ * `/v1/…` et `/api/…` ; `/p/<profil>` part au tableau de bord → `405` »). Mesuré sur le
+ * serveur réel le 2026-12-10, c'est faux aux deux bouts :
  *
- *  * `/v1` et ses sous-chemins → le serveur API OpenAI de la passerelle (127.0.0.1:8642) ;
- *  * `/api` et ses sous-chemins → le tableau de bord Hermes (127.0.0.1:9119), session entretenue
- *    côté serveur.
+ *  * le tunnel du propriétaire route `/p/<profil>/v1/.*` vers le serveur API de la
+ *    passerelle, et la **clé du serveur** y est acceptée (les profils portent la même clé) :
+ *    `POST /p/helper-a/v1/chat/completions` → `200` avec réponse réelle ;
+ *  * en mode « une clé », le canal RPC du tableau de bord ne peut **pas** naître : sa porte
+ *    refuse la clé en Bearer (`POST /api/auth/ws-ticket` → `401
+ *    invalid_or_expired_session`). Forcer ce canal sans mot de passe condamnait chaque
+ *    envoi de profil à un `401` (erreur #11 du projet Redde).
  *
- * Tout le reste — dont `/p/<profil>/…` — part au **tableau de bord**, qui répond
- * `405 Method Not Allowed`. Le préfixe `/p/<profil>` n'existe que sur le serveur API de la
- * passerelle **pris directement**, et seulement avec la clé **propre au profil** ; le compagnon
- * ne le relaie pas. Un tour de bot sur profil distant ne doit donc **jamais** partir sur ce chemin.
- *
- * Ce verrou échoue si une requête portant un profil de bot part sur un chemin que le serveur ne
- * sert pas — il **nomme** alors le chemin fautif et le `405` — ou si le profil du bot n'est pas
- * porté par le canal qui le sert (le RPC du tableau de bord, `profile` sur `session.create`).
- *
- * Morsure (source d'avant) : le tour de `coder` part sur
- * `POST /p/coder/v1/chat/completions → 405 Method Not Allowed`.
+ * Le verrou, désormais : un tour de bot sur profil nommé part par le canal que le serveur
+ * réel sert **avec l'identité dont dispose l'entrée** — `/p/<profil>/v1/chat/completions`
+ * en « une clé », le RPC du tableau de bord (qui porte `profile`) en mode mot de passe —
+ * et la base partagée ne porte jamais le préfixe (les lectures de session en ont besoin nue).
  */
 class ProfileBotPathServedLockTest {
 
@@ -34,37 +34,51 @@ class ProfileBotPathServedLockTest {
         name = "Redde",
         baseUrl = "http://10.0.2.2:8890",
         serveBaseUrl = "http://10.0.2.2:8890",
+        apiKey = "cle-du-serveur",
         hermesProfile = profil,
         transport = Transport.HERMES_SESSIONS,
     )
 
-    /** Le chemin du tour, **exactement** tel qu'il part : base d'appel + endpoint du chat. */
-    private fun cheminDuTour(bot: String?): String {
-        val config = ProfileInForce.appliedTo(serveur(), bot)
-        val prefixe = config.apiBaseUrl.removePrefix("http://10.0.2.2:8890")
-        return prefixe + "/v1/chat/completions"
-    }
+    /** Le chemin du tour, **exactement** tel qu'il part : l'adresse que le client `/v1` construit. */
+    private fun cheminDuTour(bot: String?): String =
+        ChatCompletionsClient.chatCompletionsUrl(ProfileInForce.appliedTo(serveur(), bot))
+            .removePrefix("http://10.0.2.2:8890")
 
     @Test
-    fun `le tour d un bot sur profil ne part pas sur un chemin non servi`() {
+    fun `en une cle le tour d un bot part sur la route de profil que la passerelle sert`() {
         for (bot in listOf("coder", "qa-tester", "scout", "kilo")) {
             val chemin = cheminDuTour(bot)
-            assertFalse(
-                "$bot : le tour part sur `POST $chemin` — chemin NON SERVI par le compagnon " +
-                    "(il ne sert que `/v1/*` et `/api/*`) : le tableau de bord répond " +
-                    "`405 Method Not Allowed`. Le profil doit passer par le RPC `profile`.",
-                chemin.contains("/p/"),
+            assertEquals(
+                "$bot : le tour doit partir sur `POST /p/$bot/v1/chat/completions` — la route " +
+                    "que le tunnel du propriétaire sert avec la clé du serveur",
+                "/p/$bot/v1/chat/completions",
+                chemin,
             )
         }
     }
 
     @Test
-    fun `le profil du bot est porte par le canal qui le sert`() {
+    fun `en une cle le profil est porte par l adresse du tour jamais par la base`() {
         val config = ProfileInForce.appliedTo(serveur(), "coder")
-        // Le RPC du tableau de bord est le **seul** canal qui porte `profile` à travers le
-        // compagnon ; le transport `/v1` (OpenAI) n'a aucun sélecteur de profil.
+        assertEquals(Transport.CHAT_COMPLETIONS, config.transport)
+        assertEquals("coder", config.effectiveProfile)
+        assertEquals("http://10.0.2.2:8890", config.apiBaseUrl)
+        assertTrue(
+            ChatCompletionsClient.chatCompletionsUrl(config)
+                .endsWith("/p/coder/v1/chat/completions"),
+        )
+    }
+
+    @Test
+    fun `en mode mot de passe le profil est porte par le canal RPC`() {
+        val avecMotDePasse = serveur().copy(serveUsername = "alfredo", servePassword = "secret")
+        val config = ProfileInForce.appliedTo(avecMotDePasse, "coder")
+        // Le RPC du tableau de bord porte `profile` dans ses paramètres (session.create,
+        // session.resume, prompt.submit…) : c'est le canal complet quand la session peut
+        // s'ouvrir par identifiant/mot de passe.
         assertEquals(
-            "coder : le tour doit passer par le canal qui porte `profile` (RPC du tableau de bord)",
+            "coder : avec un mot de passe, le tour doit passer par le canal qui porte " +
+                "`profile` (RPC du tableau de bord)",
             Transport.HERMES_SERVE,
             config.transport,
         )
@@ -76,5 +90,9 @@ class ProfileBotPathServedLockTest {
         val config = ProfileInForce.appliedTo(serveur(), "")
         assertEquals(null, config.effectiveProfile)
         assertEquals(Transport.HERMES_SESSIONS, config.transport)
+        assertEquals(
+            "/v1/chat/completions",
+            ChatCompletionsClient.chatCompletionsUrl(config).removePrefix("http://10.0.2.2:8890"),
+        )
     }
 }

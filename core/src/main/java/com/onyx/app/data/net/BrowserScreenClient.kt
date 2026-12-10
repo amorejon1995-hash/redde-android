@@ -108,7 +108,13 @@ class BrowserScreenClient(
 ) {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    private val base: String = server.serveBaseUrl.ifBlank { server.baseUrl }
+    // **L'adresse normalisée, pas le champ brut** (Redde 1.3.107, vu au banc) : une adresse
+    // de Dashboard saisie sans schéma (`127.0.0.1:8890`) est une saisie normale — tout le
+    // reste de l'app la normalise (`serveBase`) — mais ce client lisait le champ tel quel,
+    // et `webSocketUrl` rendait `null` : l'écran mourait sur « The browser stopped:
+    // address » alors que le relais répondait. `serveBase` porte déjà la normalisation et
+    // le repli sur l'adresse du chat.
+    private val base: String = server.serveBase
     // La clé du profil effectif, retenue à la construction : `server` n'est pas une propriété,
     // et c'est elle que le relais attend sur la poignée de main.
     private val cle: String = server.effectiveApiKey

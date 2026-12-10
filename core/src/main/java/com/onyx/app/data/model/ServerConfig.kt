@@ -150,6 +150,18 @@ data class ServerConfig(
     val servesWithKey: Boolean
         get() = effectiveApiKey.isNotBlank() && !hasServePassword
 
+    /**
+     * `true` si l'entrée est une entrée **Hermes** : un champ du Dashboard y est configuré
+     * (adresse, identifiant, mot de passe ou clé de profil). C'est ce qui distingue le
+     * serveur du propriétaire d'un serveur `/v1` générique volontairement sans clé
+     * (LM Studio local) : sur une entrée Hermes, la route `/v1` exige la clé, et son absence
+     * doit se dire (« aucune clé enregistrée ») au lieu d'un `401` générique — erreur #11
+     * du projet Redde, 2026-12-10.
+     */
+    val isHermesEntry: Boolean
+        get() = serveBaseUrl.isNotBlank() || serveUsername.isNotBlank() ||
+            servePassword.isNotBlank() || profileKey.isNotBlank()
+
     /** Les écrans du Dashboard — fichiers, gateway, cron, kanban — ne s'ouvrent qu'avec lui. */
     val canAdminister: Boolean get() = hasServeCredentials
 

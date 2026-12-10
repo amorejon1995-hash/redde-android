@@ -364,8 +364,21 @@ class ServeRpc(
 
     /**
      * Le profil, sur les seules méthodes qui l'acceptent : les autres refusent une clé inconnue.
+     *
+     * **Depuis 1.3.107, les verbes de session d'un tour en font partie** (`prompt.submit`,
+     * `session.interrupt`, `session.info`, `approval.respond`, `clarify.respond`,
+     * `image.attach_bytes`). Le gateway tient les abonnements de session **par connexion** et
+     * route chaque appel selon `params.profile` vers la connexion sœur du profil — celle où
+     * `session.resume` (qui portait déjà le profil) a posé l'abonnement. Sans `profile`,
+     * `prompt.submit` tombait sur la connexion principale (`profile=default`), sans abonnement,
+     * et le gateway refusait : `permission_denied … detail=resume required` (journal du gateway,
+     * 2026-12-10 03:27:01 UTC ; erreur #10 du projet Redde). Le contrat du gateway
+     * (`_PROFILE_IMPLICIT`) accepte le profil sur exactement ces verbes ; les autres
+     * (`session.steer`, `session.usage`, `session.active_list`, `session.undo`,
+     * `session.delete`, `clarify.lock`) restent hors de la liste : non impliqués dans la
+     * panne prouvée, et un `profile` non admis y vaudrait un `invalid_params`.
      */
-    private fun withProfile(method: String, params: JsonObject): JsonObject {
+    internal fun withProfile(method: String, params: JsonObject): JsonObject {
         val profile = config.effectiveProfile ?: return params
         if (method !in PROFILE_SCOPED) return params
         return buildJsonObject {
@@ -382,6 +395,11 @@ class ServeRpc(
             "chat.send", "session.create", "session.list", "session.resume",
             "complete.slash", "skills.list", "skills.read", "tools.list",
             "cron.list", "files.list", "files.read", "files.write",
+            // 1.3.107 (erreur #10) : les verbes du tour lui-même. Le gateway les route par
+            // `params.profile` vers la connexion sœur où `session.resume` a abonné la
+            // session ; sans le profil, `prompt.submit` est refusé `permission_denied`.
+            "prompt.submit", "session.interrupt", "session.info",
+            "approval.respond", "clarify.respond", "image.attach_bytes",
         )
 
         /**

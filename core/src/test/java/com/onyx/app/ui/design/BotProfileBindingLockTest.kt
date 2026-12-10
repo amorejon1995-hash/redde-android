@@ -79,12 +79,22 @@ class BotProfileBindingLockTest {
     }
 
     @Test
-    fun `l adresse du tour ne porte pas de prefixe de profil non servi`() {
-        // Le profil n'est **jamais** porté par l'adresse : `/p/<profil>` partirait au tableau de
-        // bord (405). Il est porté par le canal qui le sert (RPC du tableau de bord, `profile`).
+    fun `l adresse de base ne porte pas le profil, le canal du tour oui`() {
+        // La base reste nue : le préfixe `/p/<profil>` ne vit que dans l'adresse du tour
+        // `/v1` (voir `ProfileBotPathServedLockTest`), jamais dans la base partagée que les
+        // lectures de session emploient. Ici, sans mot de passe, le canal qui sert le profil
+        // est le transport `/v1` ; avec un mot de passe, c'est le RPC du tableau de bord.
         val config = ProfileInForce.appliedTo(serveur(""), "coder")
         assertEquals("http://10.0.2.2:8890", config.gatewayBaseUrl)
         assertEquals("http://10.0.2.2:8890", config.apiBaseUrl)
+        assertEquals(Transport.CHAT_COMPLETIONS, config.transport)
+        assertEquals("coder", config.effectiveProfile)
+    }
+
+    @Test
+    fun `avec un mot de passe le profil part par le RPC du tableau de bord`() {
+        val avecMotDePasse = serveur("").copy(serveUsername = "alfredo", servePassword = "secret")
+        val config = ProfileInForce.appliedTo(avecMotDePasse, "coder")
         assertEquals(Transport.HERMES_SERVE, config.transport)
         assertEquals("coder", config.effectiveProfile)
     }

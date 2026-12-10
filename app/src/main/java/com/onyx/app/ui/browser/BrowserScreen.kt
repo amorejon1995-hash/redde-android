@@ -330,6 +330,17 @@ class BrowserScreenViewModel(
         if (_state.value.phase == Phase.CONNECTING) return
         _state.value = _state.value.copy(phase = Phase.CONNECTING, problem = null, refusal = null)
         viewModelScope.launch {
+            // **Dire la vérité quand l'identité manque** (Redde 1.3.107, erreur #9) : le
+            // relais n'accepte que la clé du serveur ; sans clé enregistrée, annoncer
+            // « le plugin ne répond pas » envoyait chercher un plugin sain. Pas de
+            // réessai automatique : une clé absente ne revient pas toute seule.
+            if (BrowserScreenApi.identityMissing(server)) {
+                _state.value = _state.value.copy(
+                    phase = Phase.UNAVAILABLE,
+                    problem = com.onyx.app.data.net.TransportError.MissingApiKey.userMessage(),
+                )
+                return@launch
+            }
             val tickets = runCatching { BrowserScreenApi.observe(server) }.getOrNull()
             if (tickets == null) {
                 _state.value = _state.value.copy(
