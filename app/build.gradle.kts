@@ -7,8 +7,15 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     // Firebase: reads app/google-services.json (the redde-push project) and wires the
-    // messaging service's manifest entries. The file itself is not committed (see .gitignore).
-    alias(libs.plugins.google.services)
+    // messaging service's manifest entries. The file itself is not committed (see .gitignore),
+    // so the plugin is declared `apply false` here and only APPLIED below when the file is
+    // actually on disk: a clean CI checkout has no file and must still configure and run the
+    // unit tests (nothing in the code references the resources the plugin generates).
+    alias(libs.plugins.google.services) apply false
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 /**
