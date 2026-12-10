@@ -84,12 +84,23 @@ class ServeSessionMessages(
             }
             .build()
         try {
-            httpClient.newCall(request).execute().use { response ->
+            // Par la même porte que tout le Dashboard ([ServeClient.executeAuthenticated]) :
+            // sur un 401 de session, le cookie mort est jeté et l'appel est rejoué **une fois**
+            // avec l'identifiant gardé, avant de rendre la main. Cette lecture-ci était la
+            // dernière à passer en direct, sans cette reprise : à chaque expiration de session
+            // elle restait muette pour toujours — la réponse d'un tour fini pendant l'absence
+            // ne revenait jamais, et l'historique lu par ce chemin disait « session expirée »
+            // sans se réparer (erreur #5 du projet Redde, 2026-12-09). Le silence, lui, est
+            // gardé : si la reprise échoue aussi, cette lecture rend vide comme avant — c'est
+            // un rattrapage, pas un écran, elle reviendra au prochain tour.
+            ServeClient(config, httpClient).executeAuthenticated(request).use { response ->
                 if (!response.isSuccessful) return@withContext emptyList()
                 val body = response.body?.string().orEmpty()
                 parseRows(body)
             }
         } catch (error: IOException) {
+            emptyList()
+        } catch (error: TransportError) {
             emptyList()
         }
     }
