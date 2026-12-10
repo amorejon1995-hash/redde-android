@@ -38,13 +38,28 @@ import java.io.IOException
  * aux deux routes, et elle porte `tool_calls` et les lignes `tool`.
  *
  * La porte est celle de [ServeSessionMessages] : même adresse, même profil dans l'URL, même
- * clé en `Bearer`, même reprise de session ([ServeClient.executeAuthenticated]) — et le même
- * silence en cas d'échec : c'est un rattrapage de fin de tour, pas un écran ; une lecture
- * ratée rend vide et la réponse reste ce qu'elle est.
+ * reprise de session ([ServeClient.executeAuthenticated]) — et le même silence en cas
+ * d'échec : c'est un rattrapage de fin de tour, pas un écran ; une lecture ratée rend vide
+ * et la réponse reste ce qu'elle est.
+ *
+ * **La clé ne part plus à la main vers la porte du webapp (1.3.109, erreur #13).**
+ * Cette lecture posait elle-même `Authorization: Bearer <clé>` dès que l'entrée avait
+ * une clé, et partait par le client d'[OnyxHttp] — **sans bocal à cookies**. Sur le
+ * serveur réel du propriétaire, la porte du webapp tranche sur le Bearer **avant** le
+ * cookie : en mode mot de passe (clé **et** identifiants enregistrés, la forme de son
+ * téléphone), la relecture mourait en `invalid_or_expired_session` sans reprise
+ * possible — la demande portait une autorisation, donc
+ * [ServeClient.executeAuthenticated] ne réparait pas — et la carte de la tienda 66 ne
+ * s'est jamais posée. La lecture part désormais par le client partitionné de
+ * [ServeClient.clientFor] : à origine égale, l'intercepteur décide seul où la clé peut
+ * monter (en mode mot de passe, **jamais** sur `/api/…`), le cookie de session vit dans
+ * la partition de l'entrée, et la reprise rouvre la session pour de vrai. La clé posée
+ * à la main ne survit que pour une origine API **distincte** de celle du Dashboard —
+ * là, la porte est celle du serveur API et la clé y est l'identité (le modèle mixte).
  */
 class SessionTranscript(
     private val config: ServerConfig,
-    private val httpClient: OkHttpClient = OnyxHttp.clientFor(config),
+    private val httpClient: OkHttpClient = ServeClient.clientFor(config),
 ) {
 
     /**
@@ -79,8 +94,17 @@ class SessionTranscript(
             .header("Accept", "application/json")
             .header("User-Agent", OnyxHttp.USER_AGENT)
             .apply {
-                val key = config.effectiveApiKey.trim()
-                if (key.isNotEmpty()) header("Authorization", "Bearer $key")
+                // La clé à la main **uniquement** quand la route vise une origine
+                // distincte de celle du Dashboard : là, la porte est celle du serveur
+                // API, où la clé est l'identité (le modèle mixte de
+                // `MixedDashboardGatewayAuthTest`). **Même origine** : la porte est
+                // celle du webapp, qui ignore le cookie dès qu'un Bearer se présente —
+                // l'intercepteur du client partitionné décide seul (en mode mot de
+                // passe, jamais de Bearer sur `/api/…`).
+                if (!OnyxHttp.isSameOrigin(url, config.serveBase)) {
+                    val key = config.effectiveApiKey.trim()
+                    if (key.isNotEmpty()) header("Authorization", "Bearer $key")
+                }
             }
             .build()
         try {

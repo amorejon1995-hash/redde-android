@@ -29,7 +29,7 @@ import java.io.IOException
  */
 class ServeSessionMessages(
     private val config: ServerConfig,
-    private val httpClient: OkHttpClient = OnyxHttp.clientFor(config),
+    private val httpClient: OkHttpClient = ServeClient.clientFor(config),
 ) {
 
     /**
@@ -79,8 +79,18 @@ class ServeSessionMessages(
             .header("Accept", "application/json")
             .header("User-Agent", OnyxHttp.USER_AGENT)
             .apply {
-                val key = config.effectiveApiKey.trim()
-                if (key.isNotEmpty()) header("Authorization", "Bearer $key")
+                // La clé à la main **uniquement** vers une origine distincte de celle
+                // du Dashboard (la porte du serveur API, où elle est l'identité — le
+                // modèle mixte). Même origine, la porte est celle du webapp : elle
+                // ignore le cookie dès qu'un Bearer se présente, et cette lecture
+                // collait la clé dès que l'entrée en avait une — en mode mot de passe
+                // elle mourait sans reprise (1.3.109, erreur #13, comme
+                // [SessionTranscript]). Là, l'intercepteur du client partitionné
+                // décide seul où la clé peut monter.
+                if (!OnyxHttp.isSameOrigin(url, config.serveBase)) {
+                    val key = config.effectiveApiKey.trim()
+                    if (key.isNotEmpty()) header("Authorization", "Bearer $key")
+                }
             }
             .build()
         try {

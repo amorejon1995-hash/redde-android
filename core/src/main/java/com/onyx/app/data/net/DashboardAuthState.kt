@@ -9,11 +9,14 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /** Process-wide single flight. No credentials appear in map keys, diagnostics or cookies. */
-internal class DashboardAuthState private constructor() {
+internal class DashboardAuthState private constructor(
+    /** L'origine (`schéma://hôte:port`) dont cet état garde la session — jamais un secret. */
+    val originKey: String,
+) {
     val cookiePartition: String = UUID.randomUUID().toString()
     @Volatile var generation: Long = 0
         private set
-    private var valid = false
+    @Volatile private var valid = false
     private var retryAtNanos = 0L
     private var failure: Exception? = null
 
@@ -36,6 +39,20 @@ internal class DashboardAuthState private constructor() {
             if (retryAtNanos == 0L) cooldown(null)
             throw error
         }
+    }
+
+    /**
+     * La session que cet état croit vivante n'existe plus dans le bocal — quelqu'un l'a
+     * oubliée ([ServeCookieJar.forget]). L'état se déclare **invalide** et sa génération
+     * monte : la prochaine requête rouvrira la session **avant** de partir, au lieu de
+     * sortir sans cookie sur la foi d'un `valid` périmé (les refus `no_cookie` de
+     * l'erreur #13 du projet Redde, 2026-12-10 : le drapeau disait « valide » sur un
+     * bocal que le client d'une autre partition venait de vider).
+     */
+    @Synchronized
+    fun invalidate() {
+        valid = false
+        generation++
     }
 
     fun cooldown(retryAfter: String?) {
@@ -67,7 +84,27 @@ internal class DashboardAuthState private constructor() {
                 digest.update(bytes)
             }
             val key = digest.digest().joinToString("") { "%02x".format(it) }
-            return states.computeIfAbsent(key) { DashboardAuthState() }
+            val originKey = url?.let { "${it.scheme}://${it.host}:${it.port}" }.orEmpty()
+            return states.computeIfAbsent(key) { DashboardAuthState(originKey) }
+        }
+
+        /**
+         * Tous les états d'une origine perdent leur session d'un coup : c'est ce que
+         * [ServeCookieJar.forget] déclare quand il vide le bocal de cette origine, pour
+         * qu'aucun état ne continue de se croire valide sur un bocal vide.
+         */
+        fun invalidateOrigin(originKey: String) {
+            states.values.filter { it.originKey == originKey }.forEach { it.invalidate() }
+        }
+
+        /** L'état propriétaire d'une partition de cookies perd sa session (oubli ciblé). */
+        fun invalidatePartition(partitionId: String) {
+            states.values.firstOrNull { it.cookiePartition == partitionId }?.invalidate()
+        }
+
+        /** Tout le monde rouvrira sa session : le bocal entier a été vidé. */
+        fun invalidateAll() {
+            states.values.forEach { it.invalidate() }
         }
     }
 }

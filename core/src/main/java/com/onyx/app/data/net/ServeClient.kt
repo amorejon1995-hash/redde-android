@@ -102,7 +102,14 @@ class ServeClient(
             // du Dashboard laissait l'utilisateur dehors — « Your session has expired » —
             // jusqu'à une reconnexion manuelle dans les Réglages (panne du 2026-12-09,
             // erreur #4 du projet Redde).
-            if (rejectedGeneration != null) ServeCookieJar.forget(base)
+            //
+            // L'oubli est **borné à la partition de ce client** (1.3.109, erreur #13) :
+            // l'oubli par origine vidait aussi la session qu'une autre partition — celle
+            // de l'entrée en mode mot de passe — venait d'ouvrir sur le même serveur, et
+            // ses requêtes partaient ensuite sans cookie. Un client ne jette que **son**
+            // cookie mort ; l'état de la partition oubliée est invalidé du même geste,
+            // pour que son propriétaire rouvre sa session avant de repartir.
+            if (rejectedGeneration != null) ServeCookieJar.forget(base, authState.cookiePartition)
             return 0
         }
         return authState.authenticate(rejectedGeneration) {
