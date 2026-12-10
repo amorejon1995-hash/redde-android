@@ -18,6 +18,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onyx.app.di.AppContainer
+import com.onyx.app.intake.ExternalIntake
 import com.onyx.app.intake.ShareInbox
 import com.onyx.app.notifications.ApprovalNotifier
 import com.onyx.app.notifications.CallRinger
@@ -142,7 +143,7 @@ class MainActivity : FragmentActivity() {
                 } else {
                     ShareInbox.offer(text)
                 }
-                sharedStream(intent)?.let { uri ->
+                sharedStream(intent)?.takeIf(::isForeignContent)?.let { uri ->
                     ShareInbox.offerFile(uri.toString(), intent.type, sharedName(intent, uri))
                 }
             }
@@ -151,7 +152,7 @@ class MainActivity : FragmentActivity() {
             Intent.ACTION_VIEW -> intent.data?.let { uri ->
                 if (uri.scheme.equals("onyx", ignoreCase = true) && uri.host.equals("bot", ignoreCase = true)) {
                     ShareInbox.offerTemplate(uri.toString())
-                } else {
+                } else if (isForeignContent(uri)) {
                     ShareInbox.offerFile(uri.toString(), intent.type, sharedName(intent, uri))
                 }
             }
@@ -187,6 +188,9 @@ class MainActivity : FragmentActivity() {
             else -> Unit
         }
     }
+
+    private fun isForeignContent(uri: Uri): Boolean =
+        ExternalIntake.acceptsFile(uri.scheme, uri.authority, packageName)
 
     /** A text that **is** a bot template link, and nothing else around it. */
     private fun isTemplateLink(text: String): Boolean {

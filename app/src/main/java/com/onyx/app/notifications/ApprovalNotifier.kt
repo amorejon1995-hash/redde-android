@@ -100,7 +100,14 @@ object ApprovalNotifier {
             .setContentIntent(open)
 
         if (!runId.isNullOrEmpty()) {
-            builder.addAction(0, OnyxLocalization[NotificationCopy.APPROVE], approvalAction(context, id, runId, serverId, APPROVE, command, title))
+            // Android 12+ asks to unlock before approving; denying stays one tap.
+            builder.addAction(
+                NotificationCompat.Action.Builder(
+                    0,
+                    OnyxLocalization[NotificationCopy.APPROVE],
+                    approvalAction(context, id, runId, serverId, APPROVE, command, title),
+                ).setAuthenticationRequired(true).build(),
+            )
             builder.addAction(0, OnyxLocalization[NotificationCopy.DENY], approvalAction(context, id, runId, serverId, DENY, command, title))
         }
 

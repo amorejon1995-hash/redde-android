@@ -140,6 +140,7 @@ object QuestionNotifier {
         return NotificationCompat.Action.Builder(0, OnyxLocalization[NotificationCopy.REPLY], pending)
             .addRemoteInput(remoteInput)
             .setAllowGeneratedReplies(true)
+            .setAuthenticationRequired(true)
             .build()
     }
 
