@@ -357,8 +357,8 @@ internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
     "YOU'RE DRIVING" to "VOUS CONDUISEZ",
     "Tab" to "Tabulation",
     "Esc" to "Échap",
-    "Tap a field on the page, then type here: the text goes straight to its page, not into the conversation." to
-        "Touchez un champ sur la page, puis tapez ici : le texte va directement à la page, jamais dans la conversation.",
+    "Tap a field on the page and type: your keyboard writes straight into the page, not into the conversation." to
+        "Touchez un champ sur la page et tapez : votre clavier écrit directement dans la page, jamais dans la conversation.",
     "Take over first, then act on the page." to
         "Prenez d'abord la main, puis agissez sur la page.",
     "Another screen is driving this browser." to

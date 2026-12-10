@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
@@ -475,6 +477,19 @@ class BrowserScreenViewModel(
 
     fun key(name: String) = send(ScreenInput.Key(name))
 
+    /**
+     * **The mirror moved** (1.3.108, direct typing — divergence #12): every edit of the
+     * capture field is forwarded as it happens — the erasures first, then the new tail —
+     * instead of waiting in a box for a Send. The field focused on the page ends up
+     * showing what the mirror shows, one keystroke behind at most.
+     */
+    fun textEdited(old: String, new: String) {
+        if (old == new) return
+        val forward = DirectTyping.forward(old, new)
+        repeat(forward.backspaces) { key("Backspace") }
+        if (forward.text.isNotEmpty()) type(forward.text)
+    }
+
     fun stop() {
         retryJob?.cancel()
         retryJob = null
@@ -495,6 +510,13 @@ class BrowserScreenViewModel(
             return
         }
         if (input is ScreenInput.Type) typed.append(input.text.take(2000))
+        // **An erasure un-writes the record** (1.3.108): with direct typing the record is
+        // fed keystroke by keystroke, so a Backspace — from the keyboard's own delete or
+        // from the pill — takes its character back off. What remains is what the page
+        // actually received, which is all the vault offer may ever speak of.
+        if (input is ScreenInput.Key && input.key == "Backspace" && typed.isNotEmpty()) {
+            typed.deleteCharAt(typed.length - 1)
+        }
         client.send(input, current.seq, css = current.cssWidth to current.cssHeight)
     }
 
@@ -549,6 +571,7 @@ fun BrowserScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var text by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
 
     // **The screen connects when it opens.** You had to tap "Show the browser" to
     // start the stream; the screen therefore opened on a black frame and one thought it was a failure.
@@ -556,6 +579,17 @@ fun BrowserScreen(
 
     val theme = LocalOnyxTheme.current
     val driving = state.lease?.human == true || state.phase == BrowserScreenViewModel.Phase.DRIVING
+
+    // **A fresh drive starts empty, keyboard up** (1.3.108): the mirror is reset with the
+    // takeover — the model resets its own record in the same gesture — and the capture
+    // field takes the focus at once, so the tap on the page and the typing are the only
+    // two gestures left: no second tap in a box before the keys start crossing.
+    LaunchedEffect(driving) {
+        if (driving) {
+            text = ""
+            focusRequester.requestFocus()
+        }
+    }
     // **The palette tokens, not invented colors.** The screen is a viewer: it
     // takes the base's dark page and its text, like the other full-screen scenes. A color
     // hardcoded here would be painted without going through the palette — the reference lock refuses it,
@@ -764,54 +798,52 @@ fun BrowserScreen(
                 BoutonPlein(OnyxLocalization["Take over"], theme.accent) { viewModel.takeOver() }
             }
             BrowserScreenViewModel.Phase.DRIVING -> {
-                // **The reference's trio**: a hint, the field, then Tab / Esc / Hand back
-                // the control. The hint is not decorative — without it, one cannot guess
-                // that the text goes into the page and not into the conversation.
+                // **Direct typing** (1.3.108 — divergence from iOS, issue #12): the box with
+                // a Send is gone. The field below is a capture mirror — every edit crosses
+                // to the page as it is typed — and beside the driving controls there is
+                // only one minimal row of the keys a touch keyboard does not have. The hint
+                // is not decorative: without it, one cannot guess that the text goes into
+                // the page and not into the conversation.
                 Txt(
                     text = OnyxLocalization[
-                        "Tap a field on the page, then type here: the text goes straight to its page, not into the conversation."
+                        "Tap a field on the page and type: your keyboard writes straight into the page, not into the conversation."
                     ],
                     color = ink.copy(alpha = 0.45f),
                     size = 11,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(OnyxSpace.ControlCorner))
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        // **Masked field, password keyboard**: what the reference leaves in the clear.
-                        BasicTextField(
-                            value = text,
-                            onValueChange = { text = it },
-                            singleLine = true,
-                            textStyle = TextStyle(color = ink, fontSize = 15.sp),
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(
-                                autoCorrectEnabled = false,
-                                keyboardType = KeyboardType.Password,
-                                imeAction = ImeAction.Send,
-                            ),
-                            keyboardActions = KeyboardActions(onSend = {
-                                viewModel.type(text)
-                                text = ""
-                            }),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Pastille("⌫") { viewModel.key("Backspace") }
-                    Spacer(Modifier.width(6.dp))
-                    // **Send without going through the keyboard**: the button does the same gesture as the
-                    // "Send" key, useful when the keyboard is collapsed.
-                    Pastille("⏎") {
-                        viewModel.type(text)
-                        text = ""
-                    }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(OnyxSpace.ControlCorner))
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    // **Masked field, password keyboard**: what the reference leaves in the clear.
+                    // The value mirrors what the page has received since the takeover; it is
+                    // never sent anywhere as a whole — each edit goes out on its own, as it
+                    // happens (`textEdited`), and an erasure takes its key back.
+                    BasicTextField(
+                        value = text,
+                        onValueChange = { nouveau ->
+                            viewModel.textEdited(text, nouveau)
+                            text = nouveau
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(color = ink, fontSize = 15.sp),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            autoCorrectEnabled = false,
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Send,
+                        ),
+                        // **The keyboard's own key is the page's Return**: by the time it
+                        // could "send", the text is already on the page — the gesture sends
+                        // the one key it can still mean.
+                        keyboardActions = KeyboardActions(onSend = { viewModel.key("Enter") }),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    )
                 }
                 Spacer(Modifier.height(OnyxSpace.Half))
                 Row(
@@ -822,6 +854,19 @@ fun BrowserScreen(
                     // **Escape closes the site's suggestions and dialogs** — without it, a page
                     // that opens a banner cannot be unblocked from the phone.
                     Pastille(OnyxLocalization["Esc"]) { viewModel.key("Escape") }
+                    // **Return is a key, not a send** (1.3.108): the relay's key table knows
+                    // it as `Enter` — the very name the CDP event carries. The arrows are
+                    // absent on purpose: that same table does not know them, and a pill the
+                    // page refuses would be a lie on the row.
+                    Pastille("⏎") { viewModel.key("Enter") }
+                    // **The pill is the keyboard's delete, outside the field**: it deletes
+                    // on the page without an edit of the mirror, so the mirror drops the
+                    // same character here — otherwise the next edit would diff against a
+                    // letter the page no longer has and delete it twice.
+                    Pastille("⌫") {
+                        viewModel.key("Backspace")
+                        text = DirectTyping.dropLastCodePoint(text)
+                    }
                     Spacer(Modifier.weight(1f))
                     BoutonPlein(OnyxLocalization["Hand back"], theme.accent, compact = true) {
                         viewModel.handBack()

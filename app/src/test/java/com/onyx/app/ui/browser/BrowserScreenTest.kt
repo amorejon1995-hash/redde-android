@@ -224,4 +224,45 @@ class BrowserScreenTest {
             assertTrue("manque : $cle", fr.contains("\"$cle\" to"))
         }
     }
+
+    // MARK: - 5. Le tecleo directo (1.3.108, divergence #12)
+
+    @Test
+    fun `la frappe part au fil de l eau, la boite a envoyer a disparu`() {
+        val ecran = File("src/main/java/com/onyx/app/ui/browser/BrowserScreen.kt").readText()
+        // Chaque édition du miroir est répercutée à la page dès qu'elle arrive :
+        // c'est le geste qui remplace l'ancien « taper ici, puis Send ».
+        assertTrue(
+            "chaque édition est répercutée",
+            ecran.contains("viewModel.textEdited(text, nouveau)"),
+        )
+        assertFalse(
+            "le Send qui vidait la boîte d'un coup a disparu",
+            ecran.contains("viewModel.type(text)"),
+        )
+        assertTrue(
+            "le miroir repart de zéro à la prise en main, clavier levé",
+            ecran.contains("LaunchedEffect(driving)"),
+        )
+        assertTrue(
+            "le champ de capture prend le focus",
+            ecran.contains(".focusRequester(focusRequester)"),
+        )
+    }
+
+    @Test
+    fun `les noms de touches envoyes sont ceux que le relais connait`() {
+        val ecran = File("src/main/java/com/onyx/app/ui/browser/BrowserScreen.kt").readText()
+        val relais = File("../plugins/onyx-browser/cdp.py").readText()
+        // La table `_KEYS` du relais est le contrat : un nom qu'elle ignore revient
+        // en refus « action ». Le retour s'appelle `Enter` — jamais `Return`.
+        listOf("Enter", "Backspace", "Tab", "Escape").forEach { nom ->
+            assertTrue("l'écran envoie $nom", ecran.contains("key(\"$nom\")"))
+            assertTrue("le relais connaît $nom", relais.contains("\"$nom\": ("))
+        }
+        assertFalse(
+            "aucune flèche : la table du relais ne les connaît pas",
+            ecran.contains("ArrowUp") || ecran.contains("ArrowDown"),
+        )
+    }
 }
