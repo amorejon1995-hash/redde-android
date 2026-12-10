@@ -1,5 +1,6 @@
 package com.onyx.app.ui
 import com.onyx.app.data.net.humanFailure
+import com.onyx.app.intake.ExternalIntake
 import com.onyx.app.ui.design.LocalBackdrop
 import com.onyx.app.ui.design.LocalOverlayHost
 import com.onyx.app.ui.design.OverlayHost
@@ -58,6 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -236,6 +238,8 @@ import com.onyx.app.voice.VoicePhase
 import com.onyx.app.voice.VoiceSession
 import com.onyx.app.widget.OnyxWidget
 import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 
 /** The app's screens; navigation holds in a single state, like a `NavigationStack`. */
 private enum class Route {
@@ -1510,6 +1514,15 @@ fun OnyxApp() {
         ) {
             val question = pendingIntake
             val shared = pendingShare
+            // External text only ever fills the composer: the person is the one who sends it.
+            // On a cold start the last conversation is still being restored and would replace
+            // the draft, so we let that happen first.
+            suspend fun draft(text: String) {
+                withTimeoutOrNull(1_500) { conversationRepo.conversations.first { it.isNotEmpty() } }
+                yield()
+                chatViewModel.onInputChange(ExternalIntake.intoDraft(chatViewModel.state.value.input, text))
+                navTo(Route.CHAT.name)
+            }
             when {
                 // A template link: the preview, never the composer. Nothing leaves before "Add".
                 pendingTemplate != null -> {
@@ -1519,16 +1532,15 @@ fun OnyxApp() {
                     ShareInbox.consume()
                 }
 
-                // A shared file is attached to the message: the share's text, if there is one,
-                // leaves with it, as the composer's send button does.
+                // A shared file is attached to the draft, next to the share's text if there is one.
                 shared != null -> {
+                    question?.let { draft(it) }
                     chatViewModel.addAttachments(listOf(android.net.Uri.parse(shared.uri)))
-                    question?.let { chatViewModel.sendText(it, clearInput = false) }
                     ShareInbox.consume()
                 }
 
                 question != null -> {
-                    chatViewModel.sendText(question, clearInput = false)
+                    draft(question)
                     ShareInbox.consume()
                 }
 

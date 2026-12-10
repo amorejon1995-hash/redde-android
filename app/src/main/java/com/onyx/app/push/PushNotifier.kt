@@ -52,7 +52,7 @@ object PushNotifier {
         if (note.digest != null && note.session.isNotEmpty()) {
             when (note.kind) {
                 "approval" -> {
-                    builder.addAction(0, NotificationCopy.APPROVE, answerIntent(context, pairing, note, id, approve = true))
+                    builder.addAction(unlockedAction(NotificationCopy.APPROVE, answerIntent(context, pairing, note, id, approve = true)))
                     builder.addAction(0, NotificationCopy.DENY, answerIntent(context, pairing, note, id, approve = false))
                 }
                 "question" -> {
@@ -62,10 +62,11 @@ object PushNotifier {
                     builder.addAction(
                         NotificationCompat.Action.Builder(0, NotificationCopy.REPLY, replyIntent(context, pairing, note, id))
                             .addRemoteInput(reply)
+                            .setAuthenticationRequired(true)
                             .build(),
                     )
                     note.choices.take(4).forEach { choice ->
-                        builder.addAction(0, choice, choiceIntent(context, pairing, note, id, choice))
+                        builder.addAction(unlockedAction(choice, choiceIntent(context, pairing, note, id, choice)))
                     }
                 }
             }
@@ -158,6 +159,12 @@ object PushNotifier {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+
+    /** A button that answers the agent: Android 12+ asks to unlock before firing it. */
+    private fun unlockedAction(title: CharSequence, intent: PendingIntent): NotificationCompat.Action =
+        NotificationCompat.Action.Builder(0, title, intent)
+            .setAuthenticationRequired(true)
+            .build()
 
     private fun answerIntent(
         context: Context,
