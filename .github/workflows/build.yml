@@ -25,5 +25,17 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # app/google-services.json is not in git. Unit tests only need the Google Services
+      # plugin to find one, so a placeholder stands in; it cannot reach any Firebase project.
+      - name: Placeholder google-services.json
+        run: |
+          [ -f app/google-services.json ] || cat > app/google-services.json <<'JSON'
+          {"project_info":{"project_number":"000000000000","project_id":"ci-placeholder"},
+           "client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000",
+             "android_client_info":{"package_name":"com.onyx.app"}},
+             "api_key":[{"current_key":"placeholder"}]}],
+           "configuration_version":"1"}
+          JSON
+
       - name: Unit tests
         run: ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest --no-daemon --console=plain
