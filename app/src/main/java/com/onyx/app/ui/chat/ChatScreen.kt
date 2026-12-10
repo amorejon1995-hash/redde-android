@@ -293,6 +293,10 @@ fun ChatScreen(
     onClarify: (messageId: String, answers: Map<String, String>) -> Unit = { _, _ -> },
     onSudo: (messageId: String, password: String) -> Unit = { _, _ -> },
     onSecret: (messageId: String, value: String) -> Unit = { _, _ -> },
+    /** La réponse à une carte du fil (achat, maison, choix…) : le tour qu'elle envoie. */
+    onCardAnswer: com.onyx.app.ui.chat.components.CardAnswer? = null,
+    /** Un courriel tapé dans la boîte de réception : demandé à l'agent comme un message. */
+    onOpenMail: ((String) -> Unit)? = null,
     onSendQueued: (String) -> Unit = {},
     onEditQueued: (String) -> Unit = {},
     onDeleteQueued: (String) -> Unit = {},
@@ -363,6 +367,8 @@ fun ChatScreen(
     val theme = LocalOnyxTheme.current
     val context = LocalContext.current
     var showMoreMenu by remember { mutableStateOf(false) }
+    // La demande de clé dont la feuille est ouverte, quand une carte de clé a été tapée.
+    var keyAskCard by remember { mutableStateOf<com.onyx.app.data.model.ReplyCard.KeyAsk?>(null) }
     var showAddMenu by remember { mutableStateOf(false) }
     var showProjectMenu by remember { mutableStateOf(false) }
     var namingProject by remember { mutableStateOf(false) }
@@ -1250,6 +1256,10 @@ fun ChatScreen(
                             onClarify = { answers -> onClarify(message.id, answers) },
                             onSudo = { password -> onSudo(message.id, password) },
                             onSecret = { value -> onSecret(message.id, value) },
+                            onCardAnswer = onCardAnswer,
+                            onKeyAsk = { card -> keyAskCard = card },
+                            onOpenMail = onOpenMail,
+                            cardsBusy = state.isStreaming,
                             // LOT live-thread: we scroll back up to read the thread → the cards' state dots
                             // **slow down** instead of beating at full rate under the eyes.
                             //
@@ -1831,6 +1841,16 @@ fun ChatScreen(
                     },
                 ),
                 onDismiss = { showAddMenu = false },
+            )
+        }
+
+        // La feuille d'une demande de clé tapée dans une carte : elle scelle la valeur sur le
+        // téléphone et la remet au greffon, ou refuse par le même canal.
+        keyAskCard?.let { card ->
+            com.onyx.app.ui.chat.components.KeyAskSheet(
+                card = card,
+                server = state.server,
+                onDismiss = { keyAskCard = null },
             )
         }
     }

@@ -76,6 +76,14 @@ fun ReplyCardsView(
     modifier: Modifier = Modifier,
     /** La réponse arrive encore : une carte météo ou d'heure dit qu'elle est en cours de recherche. */
     pending: Boolean = false,
+    /** La réponse à une carte, quand ce fil peut en envoyer une (sinon les cartes sont inertes). */
+    onAnswer: CardAnswer? = null,
+    /** Une demande de clé tapée : sa feuille s'ouvre au-dessus du fil. */
+    onKeyAsk: (ReplyCard.KeyAsk) -> Unit = {},
+    /** Un courriel tapé dans la boîte de réception : demandé à l'agent comme un message. */
+    onOpenMail: ((String) -> Unit)? = null,
+    /** Un tour est en cours : les boutons des cartes attendent. */
+    busy: Boolean = false,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -87,6 +95,25 @@ fun ReplyCardsView(
                 is ReplyCard.Places -> PlacesCard(card)
                 is ReplyCard.Weather -> WeatherCard(card, pending = pending)
                 is ReplyCard.Clock -> TimeCard(card, pending = pending)
+                is ReplyCard.Agenda -> AgendaCardView(card)
+                is ReplyCard.Purchase -> PurchaseCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Home -> HomeCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Reminder -> ReminderCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Comparison -> CompareCardView(card)
+                is ReplyCard.Scores -> ScoreCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Recipe -> RecipeCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Delivery -> DeliveryCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Trip -> FlightCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Shows -> ShowCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Conversion -> ConversionCardView(card, whole = card)
+                is ReplyCard.Quotes -> StockCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Review -> ReviewCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Plan -> PlanCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Choice -> ChoiceCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Checklist -> ChecklistCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.Form -> FormCardView(card, whole = card, answer = onAnswer, busy = busy)
+                is ReplyCard.KeyAsk -> KeyAskCardView(card, onKeyAsk = onKeyAsk)
+                is ReplyCard.Inbox -> InboxCardView(card, onOpenMail = onOpenMail)
             }
         }
     }
@@ -102,7 +129,7 @@ fun ReplyCardsView(
  * rembourrage passe à `OnyxSpace.CardPadding`, l'écart entre ses lignes à `OnyxSpace.CardGap`.
  */
 @Composable
-private fun CardBox(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+internal fun CardBox(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -115,7 +142,7 @@ private fun CardBox(content: @Composable androidx.compose.foundation.layout.Colu
 
 /** Un filet, à la largeur de la carte. */
 @Composable
-private fun CardDivider() {
+internal fun CardDivider() {
     val theme = LocalOnyxTheme.current
     Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(theme.separator))
 }

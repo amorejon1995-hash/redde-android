@@ -3,6 +3,7 @@ package com.onyx.app.di
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.preferencesDataStore
+import com.onyx.app.data.local.CardAnswers
 import com.onyx.app.data.local.DraftStore
 import com.onyx.app.data.local.SecretStore
 import com.onyx.app.data.local.SharedPreferencesDeletedConversations
@@ -139,6 +140,7 @@ object AppContainer {
         com.onyx.app.ui.rich.WebBlockHeights.install(applicationContext)
         com.onyx.app.data.link.LinkPreviews.install(applicationContext)
         drafts = DraftStore(applicationContext)
+        CardAnswers.attach(applicationContext)
         botFaces = com.onyx.app.ui.bots.BotFaceStore(applicationContext)
         groupRooms = com.onyx.app.data.local.GroupRoomStore(applicationContext)
         // Turns run in the process scope: their reply is written to disk even

@@ -2167,6 +2167,8 @@ fun OnyxApp() {
                 onConsumeRestoreNotice = chatViewModel::consumeRestoreNotice,
                 onOpenCamera = { navTo(Route.CAMERA.name) },
                 onClarify = chatViewModel::respondClarify,
+                onCardAnswer = chatViewModel::answerCard,
+                onOpenMail = { text -> chatViewModel.sendText(text) },
                 onSudo = chatViewModel::respondSudo,
                 onSecret = chatViewModel::respondSecret,
                 onSendQueued = chatViewModel::sendQueuedNow,

@@ -17,6 +17,7 @@ import com.onyx.app.data.model.ToolActivity
 import com.onyx.app.data.model.OutboxItem
 import com.onyx.app.data.model.OutboxState
 import com.onyx.app.data.model.ReplyCards
+import com.onyx.app.data.model.key
 import com.onyx.app.data.model.ToolStatus
 import com.onyx.app.data.model.serve.BotProfile
 import com.onyx.app.data.local.DraftStore
@@ -1163,12 +1164,29 @@ class ChatViewModel(
         cardsCache[conversation.id]?.let { (cachedSource, resolved) ->
             if (cachedSource === source) return resolved
         }
-        val resolved = ReplyCards.resolve(source)
+        val resolved = scanCardNotes(ReplyCards.resolve(source))
         // No message is streaming: the resolution's list **is** the answer, without a copy.
         val clean = if (resolved.none { it.isStreaming }) resolved
         else resolved.map { message -> if (message.isStreaming) message.copy(isStreaming = false) else message }
         cardsCache[conversation.id] = source to clean
         return clean
+    }
+
+    /**
+     * Les réponses aux cartes, relues dans le fil : un message de la personne qui porte la note
+     * d'une carte (`CardNote`) réenregistre sa réponse (`CardAnswers` — la carte se montre
+     * répondue, les coches d'une liste reviennent) et reçoit la question de sa carte, montrée
+     * au-dessus de sa bulle. Sans note, la liste passe telle quelle, sans copie.
+     */
+    private fun scanCardNotes(messages: List<ChatMessage>): List<ChatMessage> {
+        if (messages.none { it.role == Role.USER && it.text.contains(com.onyx.app.data.model.CardNote.OPENING) }) return messages
+        return messages.map { message ->
+            if (message.role != Role.USER) return@map message
+            val found = com.onyx.app.data.model.CardNote.find(message.text) ?: return@map message
+            com.onyx.app.data.local.CardAnswers.recordFromHistory(found.first, found.second)
+            val question = com.onyx.app.data.local.CardAnswers.questionForKey(found.first)
+            if (question != null && message.answering != question) message.copy(answering = question) else message
+        }
     }
 
     /**
@@ -1243,13 +1261,20 @@ class ChatViewModel(
     private fun com.onyx.app.data.net.ServeSessionMessages.Row.toMessage(
         conversationCreatedAt: Long,
         index: Int,
-    ): com.onyx.app.data.model.ChatMessage = com.onyx.app.data.model.ChatMessage(
-        id = java.util.UUID.randomUUID().toString(),
-        role = if (role == "user") com.onyx.app.data.model.Role.USER
-        else com.onyx.app.data.model.Role.ASSISTANT,
-        text = text,
-        createdAt = conversationCreatedAt + index,
-    )
+    ): com.onyx.app.data.model.ChatMessage {
+        // Une réponse à une carte relue du serveur : sa note réenregistre la réponse, et la
+        // question de la carte se montre au-dessus de la bulle (`scanCardNotes`, pour le fil local).
+        val found = if (role == "user") com.onyx.app.data.model.CardNote.find(text) else null
+        if (found != null) com.onyx.app.data.local.CardAnswers.recordFromHistory(found.first, found.second)
+        return com.onyx.app.data.model.ChatMessage(
+            id = java.util.UUID.randomUUID().toString(),
+            role = if (role == "user") com.onyx.app.data.model.Role.USER
+            else com.onyx.app.data.model.Role.ASSISTANT,
+            text = text,
+            createdAt = conversationCreatedAt + index,
+            answering = found?.let { com.onyx.app.data.local.CardAnswers.questionForKey(it.first) },
+        )
+    }
 
     /**
      * **The turn the host finished without us.**
@@ -1439,6 +1464,30 @@ class ChatViewModel(
             .filter { it.error == null && it.text.isNotBlank() }
             .map { ChatTurn(role = it.role, text = it.text) }
         appendTurn(text = clean, history = history, clearInput = clearInput, modelOverride = modelOverride)
+    }
+
+    /**
+     * La réponse à une carte (miroir de `Conversation.answerCard`) : ce que la personne a tapé
+     * se dit à l'agent comme un message d'elle — [shown] est ce que le fil montre, [said] ce que
+     * le modèle lit, porté par la note de la carte (`CardNote`) pour que la carte se montre
+     * répondue quand la conversation est relue. La réponse est d'abord enregistrée
+     * (`CardAnswers`), pour que la carte se redessine aussitôt, avant même le départ du tour.
+     * Pendant qu'une réponse arrive, les boutons des cartes sont éteints : rien ne part.
+     */
+    fun answerCard(card: com.onyx.app.data.model.ReplyCard, shown: String, said: String) {
+        val current = _state.value
+        if (current.isStreaming || queued.items.isNotEmpty()) return
+        com.onyx.app.data.local.CardAnswers.record(card, said)
+        val key = card.key
+        val history = current.messages
+            .filter { it.error == null && it.text.isNotBlank() }
+            .map { ChatTurn(role = it.role, text = it.text) }
+        appendTurn(
+            text = shown + com.onyx.app.data.model.CardNote.note(key, said),
+            history = history,
+            displayText = shown,
+            answering = com.onyx.app.data.local.CardAnswers.questionOf(card),
+        )
     }
 
     /**
@@ -2001,6 +2050,8 @@ class ChatViewModel(
          * (`/resume this thread`).
          */
         displayText: String? = null,
+        /** La question d'une carte que ce message répond, montrée au-dessus de sa bulle. */
+        answering: String? = null,
     ) {
         // The state **and** the server: the model in force is read from the state — the **same** resolution
         // as the top pill, so that what is named is exactly what goes out. And the
@@ -2015,6 +2066,7 @@ class ChatViewModel(
             text = displayText ?: text,
             createdAt = now(),
             attachments = attachments.map { it.toAttachment() },
+            answering = answering,
         )
         val assistantId = UUID.randomUUID().toString()
         val assistantMessage = ChatMessage(

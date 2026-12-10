@@ -141,7 +141,7 @@ data class ToolActivity(
          * ([ReplyCards]). Miroir de `ToolActivity.args(_:_:)` (la référence, ligne 101).
          */
         fun args(name: String, value: JsonElement?): String? {
-            if (name != ReplyCards.tool || value == null || value is JsonNull) return detail(value)
+            if (!ReplyCards.carriesCards(name) || value == null || value is JsonNull) return detail(value)
             val text = value.toString()
             return if (text.length < 256_000) text else detail(value)
         }
@@ -273,6 +273,12 @@ data class ChatMessage(
      * distinction de la référence entre « pas encore cherché » et « cherché, rien à dessiner ».
      */
     val cards: List<ReplyCard>? = null,
+    /**
+     * La question d'une carte que ce message répond (« Which tea? »), lue dans sa note
+     * (`CardNote`) quand la conversation est relue : elle se montre au-dessus de la bulle,
+     * comme la référence le fait, pour que la réponse se comprenne sans la carte.
+     */
+    val answering: String? = null,
     val approvals: List<ApprovalRequest> = emptyList(),
     /** Une question de l'agent, un secret demandé, ou un mot de passe sudo en attente. */
     val clarify: ClarifyRequest? = null,

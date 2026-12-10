@@ -296,7 +296,7 @@ class TurnSession(
                     // Un appel de cartes : la réponse du plugin a la météo et l'heure remplies, et un
                     // appel qu'il a refusé ne montre plus rien.
                     update(
-                        if (tools[index].name == ReplyCards.tool) {
+                        if (ReplyCards.carriesCards(tools[index].name)) {
                             val kept = ReplyCards.cards(ofSteps = tools)
                             finished.copy(cards = kept.ifEmpty { null })
                         } else {

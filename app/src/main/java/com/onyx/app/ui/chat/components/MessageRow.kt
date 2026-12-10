@@ -155,6 +155,14 @@ fun MessageRow(
     onClarify: ((Map<String, String>) -> Unit)? = null,
     onSudo: ((String) -> Unit)? = null,
     onSecret: ((String) -> Unit)? = null,
+    /** La réponse à une carte du tour (achat, maison, choix…) ; `null` = cartes inertes. */
+    onCardAnswer: CardAnswer? = null,
+    /** Une demande de clé tapée : ouvre sa feuille au-dessus du fil. */
+    onKeyAsk: (com.onyx.app.data.model.ReplyCard.KeyAsk) -> Unit = {},
+    /** Un courriel tapé dans la boîte de réception : demandé à l'agent comme un message. */
+    onOpenMail: ((String) -> Unit)? = null,
+    /** Un tour est en cours : les boutons des cartes attendent. */
+    cardsBusy: Boolean = false,
     /**
      * LOT fil-vivant : vrai quand la personne **remonte lire** le fil (le suivi du bas est
      * détaché). Les puces d'état des cartes **ralentissent** alors — l'état ne continue pas à
@@ -314,6 +322,31 @@ fun MessageRow(
             )
         }
 
+        // La question à laquelle ce message répond, quand il répond à une carte : une ligne
+        // discrète au-dessus de la bulle, comme la référence.
+        if (message.isUser && message.answering != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                OnyxIcon(Symbols.CheckmarkCircle, tint = theme.secondaryText, size = 12.dp)
+                BasicText(
+                    text = message.answering.orEmpty(),
+                    localize = false,
+                    style = theme.caption.copy(color = theme.secondaryText),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        // Le texte montré : la note de carte qu'un message de réponse porte ne se lit jamais.
+        val shownText = if (message.isUser) {
+            com.onyx.app.data.model.CardNote.strip(message.text)
+        } else {
+            message.text
+        }
+
         when {
             // Tant que rien n'est écrit, le fil dit tout de même ce qui se passe : l'onde seule
             // laissait l'agent « travailler dans le vide » sans que rien ne le dise.
@@ -330,15 +363,27 @@ fun MessageRow(
 
             promptStyled -> PromptLine(
                 prefix = promptPrefix.orEmpty(),
-                text = message.text,
+                text = shownText,
                 color = theme.promptColor,
             )
 
             message.text.isNotEmpty() || message.attachments.isNotEmpty() -> UserBubble(
-                text = message.text,
+                text = shownText,
                 attachments = message.attachments,
                 onOpenPhotos = onOpenPhotos,
                 onOpenFile = onOpenFile,
+            )
+        }
+
+        // Les cartes que ce tour a montrées, sous son texte, comme la référence.
+        message.cards?.takeIf { it.isNotEmpty() }?.let { cards ->
+            ReplyCardsView(
+                cards = cards,
+                pending = isLive,
+                onAnswer = onCardAnswer,
+                onKeyAsk = onKeyAsk,
+                onOpenMail = onOpenMail,
+                busy = cardsBusy,
             )
         }
 

@@ -125,6 +125,9 @@ class LockBoxesSystemTest {
             "app/src/main/java/com/onyx/app/ui/chat/components/ToolCallDetail.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/chat/components/OnyxTopBar.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/chat/components/ChatActionSheet.kt" to 1,
+            // La feuille d'une demande de clé : notre panneau (scellé sur le téléphone), la
+            // fenêtre du système n'en est que le cadre, comme les autres feuilles.
+            "app/src/main/java/com/onyx/app/ui/chat/components/KeyAskSheet.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/conversations/ConversationActionSheet.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/bots/RoomCreationDialog.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/bots/BotsScreen.kt" to 1,

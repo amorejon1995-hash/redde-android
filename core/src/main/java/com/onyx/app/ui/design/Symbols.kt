@@ -235,4 +235,30 @@ object Symbols {
 
     /** `wind` : la condition « venteux ». */
     @DrawableRes val Wind = R.drawable.ic_sym_wind
+
+    // ---- Les cartes R2 (1.3.103) : glyphes Material teintés comme les autres ----
+
+    /** L'étiquette d'un prix (les suivis d'une carte d'achat). */
+    @DrawableRes val Tag = R.drawable.ic_sym_tag
+
+    /** Le sac d'une carte à revoir (`bag` de la référence). */
+    @DrawableRes val Bag = R.drawable.ic_sym_bag
+
+    /** L'avion d'une carte de vol. */
+    @DrawableRes val Airplane = R.drawable.ic_sym_airplane
+
+    /** L'écran d'une carte de films et séries, et d'un appareil média. */
+    @DrawableRes val Tv = R.drawable.ic_sym_tv
+
+    /** L'échange d'une conversion. */
+    @DrawableRes val Swap = R.drawable.ic_sym_swap
+
+    /** L'ampoule d'un appareil d'éclairage. */
+    @DrawableRes val Lightbulb = R.drawable.ic_sym_lightbulb
+
+    /** La marche/arrêt d'un appareil de la maison. */
+    @DrawableRes val Power = R.drawable.ic_sym_power
+
+    /** L'avion de papier d'un envoi (le bouton d'une carte à revoir, d'un formulaire). */
+    @DrawableRes val Paperplane = R.drawable.ic_sym_paperplane
 }
