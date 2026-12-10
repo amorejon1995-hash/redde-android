@@ -145,6 +145,23 @@ data class ToolActivity(
             val text = value.toString()
             return if (text.length < 256_000) text else detail(value)
         }
+
+        /**
+         * Le résultat d'un appel **relu dans la transcription**, tel que son étape le garde : pour
+         * la lecture ([detail]), sauf celui d'un appel de cartes — la réponse du plugin, avec les
+         * cartes remplies — gardé entier comme il est venu, pour que [ReplyCards] le lise.
+         *
+         * Miroir de `ToolActivity.output(_:_:)` de la référence, restreint au cas d'une
+         * transcription : le contenu d'une ligne `tool` y est un texte (la réponse du plugin y est
+         * son JSON, en chaîne). C'est la pièce que `settleCards` attendait : sans elle, la réponse
+         * relue était résumée en « key: value » et les cartes remplies se perdaient.
+         */
+        fun output(name: String, text: String?): String? {
+            if (!ReplyCards.carriesCards(name)) return detail(text)
+            val trimmed = text?.trim().orEmpty()
+            if (trimmed.isEmpty()) return null
+            return if (trimmed.length < 256_000) trimmed else detail(trimmed)
+        }
     }
 }
 

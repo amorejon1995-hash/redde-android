@@ -388,6 +388,12 @@ fun ChatScreen(
     // The composer height (attachments, "N messages waiting" banner, field): "Jump to
     // latest" hangs on it to stay **above** it, never on top of it.
     var composerHeightPx by remember { mutableIntStateOf(0) }
+    /**
+     * The **measured** height of the `@` mention list, while it is shown: the follow-up chips
+     * ride **above** it (the two are one bottom stack, as on the reference — the menu inside
+     * the composer's flow, the chips in the inset just above it), never on top of it.
+     */
+    var mentionMenuHeightPx by remember { mutableIntStateOf(0) }
     /** The tab bar height: "Go to the last message" sits above it. */
     var tabBarHeightPx by remember { mutableIntStateOf(0) }
     /**
@@ -1510,10 +1516,31 @@ fun ChatScreen(
                 )
             }
 
+            // **The follow-up chips live in the bottom flow, just above the field** — on the
+            // reference, in a `.safeAreaInset(edge: .bottom)` immediately above the composer
+            // (« a row of chips above the composer »), never a free overlay. This block hung
+            // from the root `Box` **without an align**: a `Box` child with no align falls to
+            // the default `TopStart`, and being composed after the top bar it also drew
+            // **over** it — the chips were born in the status-bar band, cut by the screen
+            // edge (the owner's captures of 2026-12-09, project error #7). The anchor is the
+            // thread's own reserve ([glassBottomInset], the measured stack plus the house
+            // gap): the row's bottom lands exactly where the thread's reserved band ends,
+            // and the mention list, when it is open, lifts the row by its measured height —
+            // one stack, in the reference's order: field, mention menu, chips.
             AnimatedVisibility(
                 visible = !state.isStreaming && state.followUps.isNotEmpty(),
                 enter = fadeIn(animationSpec = OnyxMotion.Sites.MessageFold),
                 exit = fadeOut(animationSpec = OnyxMotion.Sites.MessageFold),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        bottom = glassBottomInset +
+                            if (mentionSuggestions.isNotEmpty()) {
+                                with(LocalDensity.current) { mentionMenuHeightPx.toDp() }
+                            } else {
+                                0.dp
+                            },
+                    ),
             ) {
                 FollowUpChips(
                     suggestions = state.followUps,
@@ -1527,6 +1554,11 @@ fun ChatScreen(
             // The bots an `@` word in progress can name, just above the field
             // (`ComposerView.mentionMenu`): touching a row finishes the word in the draft and
             // leaves the cursor after it, ready to write the rest.
+            //
+            // **The same anchor as the chips** (error #7's second half): this block hung from
+            // the root `Box` without an align too, so the list was born at `TopStart` as
+            // well — over the header, not above the field its doc comment names. It now sits
+            // on the reserve, and its measured height is what lifts the chips above it.
             if (mentionSuggestions.isNotEmpty()) {
                 MentionSuggestions(
                     bots = mentionSuggestions,
@@ -1535,7 +1567,11 @@ fun ChatScreen(
                         onInputChange(BotMentions.complete(state.input, bot))
                         runCatching { composerFocus.requestFocus() }
                     },
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .onSizeChanged { mentionMenuHeightPx = it.height }
+                        .padding(bottom = glassBottomInset)
+                        .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                 )
             }
 

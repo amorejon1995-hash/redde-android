@@ -237,6 +237,35 @@ object ComposerStacking {
     }
 
     /**
+     * **Le haut d'un élément posé sur la réserve du bas**, en dp depuis le haut de la fenêtre :
+     * la fenêtre, moins la réserve, moins la hauteur de l'élément. Son **bas** tombe donc
+     * exactement sur le haut de la réserve — l'écart de la maison au-dessus de la pile, jamais
+     * sur la carte du compositeur, jamais dans le fil sans y être invité.
+     *
+     * C'est la place des relances (`FollowUpChips`) et de la liste des mentions : sur la
+     * référence, elles vivent **dans le flux du bas**, juste au-dessus du champ — jamais en
+     * surimpression libre. Le défaut corrigé (erreur #7 du projet Redde, 2026-12-09) : posées
+     * dans le `Box` racine **sans alignement**, elles tombaient au coin supérieur (le
+     * `contentAlignment` par défaut), sur la barre d'état, tronquées — deux capsules sombres
+     * par-dessus l'heure et les icônes du système.
+     *
+     * Pas de garde de mesure ici, et c'est délibéré : ces rangées n'existent qu'**après** un
+     * tour ou pendant une frappe — la plaque est mesurée depuis longtemps quand elles
+     * paraissent. La pastille, elle, peut paraître à la première image d'une reprise : c'est
+     * pour elle que [floatAnchorDp] refuse de dessiner.
+     */
+    fun aboveStackTopDp(windowDp: Int, reserveDp: Int, heightDp: Int): Int =
+        windowDp - reserveDp.coerceAtLeast(0) - heightDp.coerceAtLeast(0)
+
+    /**
+     * **Le verdict de la rangée posée** : touche-t-elle la pile ? Son bas doit rester **au plus**
+     * au haut de la pile (la fenêtre moins la hauteur de la pile) ; un bas plus grand est **dans**
+     * la carte du compositeur — le défaut « ça passe sous la barre » sous un autre nom.
+     */
+    fun clearsStack(topDp: Int, heightDp: Int, windowDp: Int, stackDp: Int): Boolean =
+        topDp + heightDp.coerceAtLeast(0) <= windowDp - stackDp.coerceAtLeast(0)
+
+    /**
      * La durée d'une fondue, ou un **figé** : sous « Réduire les animations », le changement est
      * instantané (aucun mouvement), comme le reste du verre de l'app.
      *

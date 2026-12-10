@@ -29,8 +29,11 @@ import com.onyx.app.data.net.HermesServeChat
 import com.onyx.app.data.net.ServeRpc
 import com.onyx.app.data.net.ServeClient
 import com.onyx.app.data.net.ServeSessionsApi
+import com.onyx.app.data.net.CardLookup
 import com.onyx.app.data.net.ServeSessionMessages
 import com.onyx.app.data.net.ServeSessionMessages.Companion.THREAD_PAGE
+import com.onyx.app.data.net.SessionTranscript
+import com.onyx.app.data.net.SettleCards
 import com.onyx.app.data.net.ServeSkillsApi
 import com.onyx.app.data.net.ServerSessions
 import com.onyx.app.data.net.TransportError
@@ -659,6 +662,7 @@ class ChatViewModel(
             persistCurrent()
             retryOutbox()
             if (settings.suggestFollowUps.value) requestFollowUps()
+            settleCards(live.assistantId)
             return
         }
 
@@ -712,6 +716,61 @@ class ChatViewModel(
             )
         }
         persistCurrent()
+    }
+
+    /**
+     * **The reply's cards, read back from the host** (the reference's `Conversation.settleCards`).
+     *
+     * Over the Hermes API a card call (`redde_show`, `onyx_show`, `request_secret`) arrives in
+     * the stream **by its name alone**: the progress frames carry neither its arguments nor the
+     * plugin's answer, so the reply settles with « Ran N tools » and nothing to draw — the
+     * store-66 reply of 2026-12-09 said « check the card I just sent you » over an empty space
+     * (project error #6). The transcript has them: once the turn has settled, and only for a
+     * reply that made such a call and has no cards yet, the session's newest messages are read
+     * back ([SessionTranscript]), mapped with their calls, resolved ([SettleCards]) and the
+     * cards are pinned to the reply. The Dashboard stream carries its calls whole, so this
+     * stays on the API transports, as on the reference. A failed read changes nothing: the
+     * reply keeps what it has, and a reopened thread resolves the same cards from its history.
+     */
+    private fun settleCards(assistantId: String) {
+        val state = _state.value
+        val reply = state.messages.firstOrNull { it.id == assistantId } ?: return
+        if (!SettleCards.needed(reply)) return
+        if (state.server.transport == Transport.HERMES_SERVE) return
+        val session = serverSessionId?.takeIf { it.isNotBlank() } ?: return
+        val server = com.onyx.app.ui.design.ProfileInForce.appliedTo(state.server, state.botProfile)
+        val profile = conversations.find(conversationId)?.botProfile
+        viewModelScope.launch {
+            val transcript = runCatching {
+                SessionTranscript(server).newestMessages(session, profile, limit = SessionTranscript.SETTLE_WINDOW)
+            }.getOrNull() ?: return@launch
+            val cards = SettleCards.cards(transcript) ?: return@launch
+            updateMessage(assistantId) { message ->
+                if (message.cards.isNullOrEmpty()) message.copy(cards = cards) else message
+            }
+            persistCurrent()
+            // Not holding up the end of the turn: the lookups take their own time.
+            fillCards(assistantId)
+        }
+    }
+
+    /**
+     * A reply's weather and time cards that the plugin's answer didn't fill in (a plugin older
+     * than 1.7.0, or its answer not read), looked up on the phone ([CardLookup]). Only a reply
+     * coming in: one read back later keeps what it was saved with. The fill only lands if the
+     * cards are still the ones it read — another call may have changed them meanwhile.
+     */
+    private fun fillCards(assistantId: String) {
+        val cards = _state.value.messages.firstOrNull { it.id == assistantId }?.cards ?: return
+        if (cards.none { CardLookup.needsLookup(it) }) return
+        viewModelScope.launch {
+            val filled = runCatching { CardLookup.shared.fill(cards) }.getOrNull() ?: return@launch
+            if (filled == cards) return@launch
+            updateMessage(assistantId) { message ->
+                if (message.cards == cards) message.copy(cards = filled) else message
+            }
+            persistCurrent()
+        }
     }
 
     fun onInputChange(value: String) {
