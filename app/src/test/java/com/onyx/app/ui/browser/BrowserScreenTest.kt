@@ -250,6 +250,43 @@ class BrowserScreenTest {
         )
     }
 
+    // MARK: - 6. Le clavier tactile (1.3.110, erreur #14)
+
+    @Test
+    fun `le focus seul ne leve pas le clavier, il est demande et range`() {
+        val ecran = File("src/main/java/com/onyx/app/ui/browser/BrowserScreen.kt").readText()
+        // **Le trou de la 1.3.108, vu au téléphone** : le champ de capture prenait le
+        // focus par code et personne ne levait le clavier — le champ de la page était
+        // focalisé, et il n'y avait rien pour taper (« Me deja pero no muestra el
+        // teclado »). Le banc de la 1.3.108 ne pouvait pas le voir : les touches de
+        // l'émulateur arrivaient par le canal matériel, sans clavier à l'écran.
+        // Le motif de la maison (la barre du terminal) demande les deux, dans l'ordre :
+        // le focus, puis `show()`.
+        assertTrue(
+            "le contrôleur du clavier est lu",
+            ecran.contains("LocalSoftwareKeyboardController.current"),
+        )
+        // Trois demandes, trois moments : la prise en main, l'atterrissage réel du
+        // focus (une demande partie avant la session d'entrée est jetée par le
+        // système), et chaque toucher sur la page pendant la conduite.
+        assertTrue(
+            "le clavier est demandé aux trois moments",
+            ecran.split("keyboardController?.show()").size - 1 >= 3,
+        )
+        assertTrue(
+            "l'atterrissage du focus redemande le clavier",
+            ecran.contains(".onFocusChanged { if (it.isFocused) keyboardController?.show() }"),
+        )
+        assertTrue(
+            "la restitution range le clavier",
+            ecran.contains("keyboardController?.hide()"),
+        )
+        assertTrue(
+            "et lâche le focus du miroir",
+            ecran.contains("focusManager.clearFocus()"),
+        )
+    }
+
     @Test
     fun `les noms de touches envoyes sont ceux que le relais connait`() {
         val ecran = File("src/main/java/com/onyx/app/ui/browser/BrowserScreen.kt").readText()

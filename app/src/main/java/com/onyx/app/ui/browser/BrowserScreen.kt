@@ -41,6 +41,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
@@ -572,6 +575,8 @@ fun BrowserScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var text by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
     // **The screen connects when it opens.** You had to tap "Show the browser" to
     // start the stream; the screen therefore opened on a black frame and one thought it was a failure.
@@ -580,14 +585,31 @@ fun BrowserScreen(
     val theme = LocalOnyxTheme.current
     val driving = state.lease?.human == true || state.phase == BrowserScreenViewModel.Phase.DRIVING
 
-    // **A fresh drive starts empty, keyboard up** (1.3.108): the mirror is reset with the
-    // takeover — the model resets its own record in the same gesture — and the capture
-    // field takes the focus at once, so the tap on the page and the typing are the only
-    // two gestures left: no second tap in a box before the keys start crossing.
+    // **A fresh drive starts empty, keyboard up** (1.3.108; the keyboard itself is
+    // 1.3.110, issue #14): the mirror is reset with the takeover — the model resets its
+    // own record in the same gesture — and the capture field takes the focus at once,
+    // so the tap on the page and the typing are the only two gestures left: no second
+    // tap in a box before the keys start crossing.
+    //
+    // **Focus is not the keyboard.** 1.3.108 requested the focus and stopped there: a
+    // focus granted by code, with no finger ever landing on the field, leaves the
+    // touch keyboard down — on the phone the page's field was focused and there was
+    // nothing to type with («Me deja pero no muestra el teclado»). The house pattern
+    // (the terminal's input bar) asks for both, in this order: focus, then `show()`.
+    // The 1.3.108 bench never saw the hole: the emulator's keys arrived by the
+    // hardware channel, with no on-screen keyboard there to raise.
+    //
+    // **Handing back puts the keyboard away** and lets the focus go with it: the
+    // mirror has nothing more to capture, and a keyboard left standing over the
+    // watched page would invite typing into a page nobody is driving.
     LaunchedEffect(driving) {
         if (driving) {
             text = ""
             focusRequester.requestFocus()
+            keyboardController?.show()
+        } else {
+            keyboardController?.hide()
+            focusManager.clearFocus()
         }
     }
     // **The palette tokens, not invented colors.** The screen is a viewer: it
@@ -707,6 +729,14 @@ fun BrowserScreen(
                                             offset.x / size.width.toFloat(),
                                             offset.y / size.height.toFloat(),
                                         )
+                                        // **The tap aims the keyboard too** (1.3.110,
+                                        // #14): the finger lands on the image, never on
+                                        // the mirror — so the tap re-asks for the focus
+                                        // and raises the keyboard again. Without it, a
+                                        // keyboard dismissed mid-drive stayed down over
+                                        // the very field it was meant to type into.
+                                        focusRequester.requestFocus()
+                                        keyboardController?.show()
                                     }
                                 }
                                 .pointerInput(Unit) {
@@ -842,7 +872,13 @@ fun BrowserScreen(
                         // could "send", the text is already on the page — the gesture sends
                         // the one key it can still mean.
                         keyboardActions = KeyboardActions(onSend = { viewModel.key("Enter") }),
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                            // **Show it when the focus actually lands** (1.3.110, #14):
+                            // a `show()` fired before the field's input session exists
+                            // is dropped by the system; the focus arriving is the
+                            // moment the session does. This is the second ask, so the
+                            // keyboard does not depend on the first one's timing.
+                            .onFocusChanged { if (it.isFocused) keyboardController?.show() },
                     )
                 }
                 Spacer(Modifier.height(OnyxSpace.Half))
