@@ -175,6 +175,7 @@ class ServeKanbanApi(private val client: ServeClient) {
             (obj.strOrNull("last_failure") != null),
         result = obj.strOrNull("result"),
         lastFailure = obj.strOrNull("last_failure_error") ?: obj.strOrNull("last_failure"),
+        tenant = obj.strOrNull("tenant"),
     )
 
     private companion object {

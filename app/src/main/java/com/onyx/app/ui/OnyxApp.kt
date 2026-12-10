@@ -107,6 +107,7 @@ import com.onyx.app.ui.bots.APIBotEditorScreen
 import com.onyx.app.ui.bots.BotEditorScreen
 import com.onyx.app.ui.bots.BotFacePickerScreen
 import com.onyx.app.ui.bots.BotActivityStore
+import com.onyx.app.ui.bots.botProfileName
 import com.onyx.app.ui.bots.BotBadges
 import com.onyx.app.ui.bots.BotFaceStore
 import com.onyx.app.ui.bots.composerBots
@@ -274,6 +275,10 @@ private enum class Route {
     // cost — for the open conversation, or for a bot in aggregate. Opened by the thread's
     // "…" menu (see the "Agent ledger" entry of the conversation menu).
     LEDGER,
+    // **R3 — Goals and lists of the plugin**: a goal's page (its plan, its trail, its
+    // check-ins) and a Today list's page (films with posters, shelf and ticket stubs,
+    // task layouts). Both are opened from the chat list's Goals section and Today row.
+    GOAL, TODAY_LIST,
 }
 
 /** The sidebar's **tiles**: the app's screens, two per row. Each label opens a
@@ -617,6 +622,42 @@ fun OnyxApp() {
             },
         )
         val botsState by botsViewModel.state.collectAsStateWithLifecycle()
+        // **Goals and lists (R3).** One cache store serves both view models (the plugin's raw
+        // answers, by server scope); the layout store keeps each list's picked layout on this
+        // phone. Both view models are keyed to the server, like the roster's.
+        val goalListCache = remember(context) {
+            com.onyx.app.data.local.GoalListCache(context.applicationContext)
+        }
+        val goalsViewModel: com.onyx.app.ui.goals.GoalsViewModel = viewModel(
+            key = "goals-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.goals.GoalsViewModel(state.server, goalListCache)
+                }
+            },
+        )
+        val listsViewModel: com.onyx.app.ui.lists.ListsViewModel = viewModel(
+            key = "lists-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.lists.ListsViewModel(
+                        state.server,
+                        goalListCache,
+                        com.onyx.app.data.local.ListLayoutStore(context.applicationContext),
+                    )
+                }
+            },
+        )
+        // **R3 — the surfaces re-read the plugin when the list appears**, the rhythm the
+        // reference keeps (its list refreshes on appear): the sidebar opening, and a page
+        // carried in it closing back to the list. A goal agreed in the chat, or a list the
+        // agent just made, is there when one comes back — not only after a restart.
+        LaunchedEffect(sidebarState.isOpen, sidebarState.destination) {
+            if (sidebarState.isOpen && sidebarState.destination == null) {
+                goalsViewModel.refresh()
+                listsViewModel.refresh()
+            }
+        }
         // QA stand-in (`am start -e onyx.demoBots true`): the emulator that captures has no
         // Dashboard, thus no roster to read, and the list of `@` mentions needs bots to
         // show itself. The reference has the same hook (`-echo.demoBots`), and the stand-in only takes the
@@ -913,6 +954,8 @@ fun OnyxApp() {
 * the sidebar (which stays open behind).
          */
         var accountSheetOpen by remember { mutableStateOf(false) }
+        // **R3**: the New Goal sheet, opened from the Goals section of the chat list.
+        var newGoalOpen by remember { mutableStateOf(false) }
 
         /** Opens a new conversation with **the same bot**: the context starts anew, and
          * the old one stays in the history, whole. An empty conversation never served is
@@ -2740,6 +2783,62 @@ fun OnyxApp() {
         }
 
         /**
+         * **A goal's page (R3).** The goal is already open in [goalsViewModel] (the Goals
+         * section of the chat list opened it); this pane only draws its screen. Its layout
+         * pick lives in the same cache the view model reads the plugin's answers from.
+         */
+        val goalPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            com.onyx.app.ui.goals.GoalScreen(
+                viewModel = goalsViewModel,
+                layoutOf = { goalId ->
+                    com.onyx.app.ui.goals.GoalLayout.fromWire(
+                        goalListCache.goalLayout(state.server.rosterScope, goalId),
+                    )
+                },
+                onLayout = { goalId, layout ->
+                    goalListCache.keepGoalLayout(state.server.rosterScope, goalId, layout.wire)
+                },
+                agentName = { goal ->
+                    com.onyx.app.ui.goals.goalAgentLabel(
+                        goal,
+                        botsState.bots,
+                        displayName.trim().ifEmpty { "Redde" },
+                    )
+                },
+                onBack = {
+                    goalsViewModel.close()
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.GOAL.name) paneBack() else inApp()
+                },
+            )
+        }
+
+        /**
+         * **A Today list's page (R3).** The list is already open in [listsViewModel] (its
+         * tile on the Today row opened it). "Ask the agent" words go to the main bot's
+         * chat, the same way a new goal's ask does.
+         */
+        val listPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            com.onyx.app.ui.lists.ListScreen(
+                viewModel = listsViewModel,
+                agentName = displayName.trim().ifEmpty { "Redde" },
+                onAskAgent = { words ->
+                    val main = botsState.bots.firstOrNull { it.isDefault } ?: botsState.bots.firstOrNull()
+                    if (main != null) {
+                        openBotChat(main)
+                        chatViewModel.setBotProfile(botProfileName(main))
+                        chatViewModel.sendText(words, clearInput = false)
+                    }
+                },
+                onBack = {
+                    listsViewModel.close()
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.TODAY_LIST.name) paneBack() else inApp()
+                },
+            )
+        }
+
+        /**
          * The sidebar's **tiles**: the app's screens, two per row. Each label opens a
          * screen that **really** exists here — the correspondence with the reference's layout
          * (Scheduled, Skills, Tools, Settings) is noted in the batch report.
@@ -2794,6 +2893,8 @@ fun OnyxApp() {
             when (id) {
                 Route.CRON.name -> cronPane(false, null)
                 Route.KANBAN.name -> kanbanPane(false, null, null)
+                Route.GOAL.name -> goalPane(false, null)
+                Route.TODAY_LIST.name -> listPane(false, null)
                 Route.CODE.name -> codePane(false, null)
 
                 Route.MODELS.name -> {
@@ -3077,6 +3178,39 @@ fun OnyxApp() {
                 // ("O"), for lack of better: an initial is not a sign.
                 tiles = shownTiles,
                 tileLibrary = tileLibrary,
+                // **R3 — the Today row of lists and the Goals section**, drawn in the
+                // sidebar's scrolling head, above the projects. Opening one pushes its
+                // page through the sidebar like a tile's screen does.
+                todayLists = {
+                    val listsState by listsViewModel.state.collectAsStateWithLifecycle()
+                    com.onyx.app.ui.lists.TodayListsRow(
+                        state = listsState,
+                        onOpen = { list ->
+                            listsViewModel.open(list)
+                            panePush(Route.TODAY_LIST.name)
+                        },
+                        onClearDone = { list -> listsViewModel.clearDone(list) },
+                        onDelete = { list -> listsViewModel.delete(list) },
+                    )
+                },
+                goalsSection = {
+                    val goalsState by goalsViewModel.state.collectAsStateWithLifecycle()
+                    com.onyx.app.ui.goals.GoalsSection(
+                        state = goalsState,
+                        agentName = { goal ->
+                            com.onyx.app.ui.goals.goalAgentLabel(
+                                goal,
+                                botsState.bots,
+                                displayName.trim().ifEmpty { "Redde" },
+                            )
+                        },
+                        onOpenGoal = { goal ->
+                            goalsViewModel.open(goal)
+                            panePush(Route.GOAL.name)
+                        },
+                        onNewGoal = { newGoalOpen = true },
+                    )
+                },
                 // killed mid-composition finds the grid it was showing, and the order.
                 // // A tile **stacks its screen in the sidebar** — it no longer closes it. That is the
                 onSetTileLayout = { ids -> scope.launch { settingsRepo.setSidebarTiles(ids) } },
@@ -4412,6 +4546,8 @@ fun OnyxApp() {
             )
 
             Route.KANBAN -> withSidebar { kanbanPane(false, null, sidebarToggleControl) }
+            Route.GOAL -> withSidebar { goalPane(false, sidebarToggleControl) }
+            Route.TODAY_LIST -> withSidebar { listPane(false, sidebarToggleControl) }
 
             Route.VOICE_SETTINGS -> VoiceSettingsScreen(
                 viewModel = settingsViewModel,
@@ -5174,6 +5310,31 @@ fun OnyxApp() {
                 // // and the addition.
                 // and the addition.
                 onChangeGateway = { navTo(Route.SERVERS.name) },
+            )
+        }
+
+        // **R3 — the New Goal sheet.** Starting a goal is an ask to the agent, in its own
+        // chat, in the words the reference composes (`GoalsAsk`): the agent proposes the
+        // plan there, and agreeing to the plan in the chat is the approval — the goal then
+        // appears in the Goals section with its steps on the Kanban.
+        if (newGoalOpen) {
+            com.onyx.app.ui.goals.NewGoalSheet(
+                bots = botsState.bots.filter { !it.isHidden },
+                onStart = { text, targetMillis, schedule, bot ->
+                    newGoalOpen = false
+                    val chosen = bot ?: botsState.bots.firstOrNull { it.isDefault }
+                        ?: botsState.bots.firstOrNull()
+                    if (chosen != null) {
+                        openBotChat(chosen)
+                        chatViewModel.setBotProfile(botProfileName(chosen))
+                        chatViewModel.sendText(
+                            com.onyx.app.data.model.GoalsAsk.build(text, targetMillis, schedule),
+                            clearInput = false,
+                        )
+                        sidebarState.close()
+                    }
+                },
+                onDismiss = { newGoalOpen = false },
             )
         }
 

@@ -202,6 +202,22 @@ object TableDesRetours {
             support = "panneau:kanbanPane",
         ),
         RetourRoute(
+            route = "GOAL",
+            ecran = "la page d'un goal (R3)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:goalPane",
+        ),
+        RetourRoute(
+            route = "TODAY_LIST",
+            ecran = "la page d'une liste (R3)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:listPane",
+        ),
+        RetourRoute(
             route = "CODE",
             ecran = "l'écran Code (sessions)",
             nature = NatureRetour.PILE,

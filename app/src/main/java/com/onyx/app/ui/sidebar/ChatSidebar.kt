@@ -303,6 +303,16 @@ internal fun ChatSidebar(
     destination: String? = null,
     /** Le contenu de [destination], fourni par l'appelant (lui seul sait construire ses écrans). */
     destinationContent: (@Composable () -> Unit)? = null,
+    /**
+     * **La rangée Today des listes** (R3) : les tuiles des listes du Hermes, au-dessus des
+     * projets, dans l'en-tête qui défile avec la liste. Absente, rien ne se dessine.
+     */
+    todayLists: (@Composable () -> Unit)? = null,
+    /**
+     * **La section Goals** (R3) : les goals du Hermes et « New Goal », sous la rangée Today.
+     * Absente, rien ne se dessine.
+     */
+    goalsSection: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val theme = LocalOnyxTheme.current
@@ -493,6 +503,15 @@ internal fun ChatSidebar(
                                         editor = tileEditor,
                                     )
                                 }
+                            }
+                            // **La rangée Today et la section Goals** (R3) : elles défilent
+                            // avec la liste, comme les tuiles et les projets — la place que
+                            // la référence leur donne en haut de sa liste de conversations.
+                            if (todayLists != null) {
+                                item(key = "today-lists") { todayLists() }
+                            }
+                            if (goalsSection != null) {
+                                item(key = "goal-section") { goalsSection() }
                             }
                             item(key = "projects") {
                                 SidebarProjects(

@@ -240,6 +240,11 @@ data class KanbanCard(
     val result: String? = null,
     val lastFailure: String? = null,
     val comments: List<KanbanComment> = emptyList(),
+    /**
+     * The board tenant the card lives under (`redde-goal-<id>` for a goal's cards): how a
+     * goal's page finds its own cards on the whole board (the reference's `GoalPlan`).
+     */
+    val tenant: String? = null,
 )
 
 data class KanbanComment(val id: String, val author: String, val body: String, val at: String? = null)

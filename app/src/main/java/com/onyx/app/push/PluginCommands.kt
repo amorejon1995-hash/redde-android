@@ -2,11 +2,19 @@ package com.onyx.app.push
 
 import com.onyx.app.data.model.ServerConfig
 import com.onyx.app.data.net.ServeRpc
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 
 /** What a `command.dispatch` to the plugin came back with. */
 sealed interface PluginReply {
@@ -59,6 +67,65 @@ class PluginCommands(private val server: ServerConfig) {
         }
     }
 
+    /**
+     * One plugin command over whichever connection this server entry offers, the reference's
+     * choice (`PushService.command(over:)`): the Dashboard's dispatch where the entry signs in
+     * to the Dashboard, the plugin's own route on the API server (`/v1/redde/command`,
+     * plugin 1.23+) where it holds only the key — with the other route as the fallback when
+     * the first cannot serve it, so a key-only entry still reaches the plugin's goals and
+     * lists, which live on neither the chat nor the Dashboard alone.
+     */
+    suspend fun dispatchAuto(arg: String, sessionId: String = ""): PluginReply {
+        val dashboardFirst = server.hasServePassword
+        val first = if (dashboardFirst) dispatch(arg, sessionId) else dispatchOverApi(arg)
+        if (first is PluginReply.Output) return first
+        val second = if (dashboardFirst) dispatchOverApi(arg) else dispatch(arg, sessionId)
+        if (second is PluginReply.Output) return second
+        // Neither served it: a plugin missing on both is missing; else the first failure speaks.
+        if (first is PluginReply.Missing && second is PluginReply.Missing) return PluginReply.Missing
+        return if (first is PluginReply.Missing) second else first
+    }
+
+    /**
+     * The plugin's route on the Hermes API server: `POST /v1/redde/command` with the main
+     * profile's key (the plugin's commands name the profile they are about). An older plugin
+     * has no such route: 404, read as [PluginReply.Missing].
+     */
+    private suspend fun dispatchOverApi(arg: String): PluginReply = withContext(Dispatchers.IO) {
+        val base = server.apiBaseUrl
+        val key = server.apiKey.ifBlank { server.effectiveApiKey }
+        if (base.isBlank() || key.isBlank()) {
+            return@withContext PluginReply.Failed("the server has no API key for the plugin's route")
+        }
+        val body = buildJsonObject { put("command", arg) }.toString()
+        val builder = Request.Builder()
+            .url("$base/v1/redde/command")
+            .post(body.toRequestBody(JSON_MEDIA))
+            .header("Authorization", "Bearer $key")
+            .header("Content-Type", "application/json")
+        for (header in server.customHeaders) {
+            if (header.isUsable) builder.header(header.name.trim(), header.value)
+        }
+        try {
+            API_CLIENT.newCall(builder.build()).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                when {
+                    response.code == 404 -> PluginReply.Missing
+                    !response.isSuccessful -> PluginReply.Failed("the server answered ${response.code}")
+                    else -> {
+                        val output = runCatching {
+                            Json.parseToJsonElement(text).let { it as? JsonObject }
+                                ?.get("output")?.jsonPrimitive?.contentOrNull
+                        }.getOrNull()
+                        if (output != null) PluginReply.Output(output) else PluginReply.Missing
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            PluginReply.Failed("the plugin's route did not answer")
+        }
+    }
+
     private fun isPluginMissing(result: JsonObject): Boolean {
         val error = result["error"] as? JsonObject ?: return false
         return error["code"]?.jsonPrimitive?.contentOrNull == "4018"
@@ -71,6 +138,15 @@ class PluginCommands(private val server: ServerConfig) {
 
     companion object {
         const val PLUGIN_NAME = "redde-push"
+
+        private val JSON_MEDIA = "application/json".toMediaType()
+
+        /** The plugin route's client: the same patience as the dispatch's thirty seconds. */
+        private val API_CLIENT: OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .build()
 
         /** The reason in a `redde-push refused: …` line, when the line is one. */
         fun refusal(output: String): String? =

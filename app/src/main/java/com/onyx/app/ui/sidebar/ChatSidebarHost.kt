@@ -151,6 +151,10 @@ internal fun ChatSidebarHost(
     destination: String? = null,
     /** Le contenu de [destination], construit par l'appelant. */
     destinationContent: (@Composable () -> Unit)? = null,
+    /** La rangée Today des listes (R3), construite par l'appelant ; voir [ChatSidebar.todayLists]. */
+    todayLists: (@Composable () -> Unit)? = null,
+    /** La section Goals (R3), construite par l'appelant ; voir [ChatSidebar.goalsSection]. */
+    goalsSection: (@Composable () -> Unit)? = null,
     /**
      * Le retour **dans le volet** : dépile un niveau. Appelé par le retour système tant que le
      * volet porte un écran ([destination]) — c'est ce qui fait qu'un retour matériel revient à la
@@ -484,6 +488,8 @@ internal fun ChatSidebarHost(
         onDismissUpdate = onDismissUpdate,
         destination = destination,
         destinationContent = destinationContent,
+        todayLists = todayLists,
+        goalsSection = goalsSection,
         modifier = modifier,
     )
     // **Le menu d'une carte de bot** : les neuf entrées de la référence dans son ordre, puis celles

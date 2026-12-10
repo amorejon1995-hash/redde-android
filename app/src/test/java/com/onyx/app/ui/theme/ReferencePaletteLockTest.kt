@@ -83,6 +83,14 @@ class ReferencePaletteLockTest {
                 "fond, comme la référence du propriétaire. Une couleur de thème ne peut pas les " +
                 "porter : un thème à accent doré n'aurait aucune zone froide. La mesure est dans " +
                 "`MatterLegibilityTest` (températures opposées, encre tenue sur le pire cas)",
+        "app/src/main/java/com/onyx/app/ui/lists/ListColors.kt" to
+            "les couleurs **propres aux listes** (R3), tenues en un seul fichier : la **teinte " +
+                "d'une liste est son identité** — choisie sur le Hermes, peinte par la référence " +
+                "avec les couleurs système, mot pour mot, pour qu'une liste soit de la même " +
+                "couleur ici que là (la famille de la palette d'identité de `BotAvatar`) — et le " +
+                "**billet** et le **bloc-notes** sont des **scènes dessinées** (papier de cinéma, " +
+                "page jaune) : leur papier et leur encre sont le dessin, pas une surface de " +
+                "l'interface. Rien hors des listes ne peint depuis ce fichier.",
         "core/src/main/java/com/onyx/app/ui/design/OnyxBrand.kt" to
             "**la marque de l'application — le logo du lanceur, à l'identique.** Ce ne sont pas " +
                 "des couleurs de thème, et c'est exactement le point : une marque est l'**identité** " +

@@ -147,6 +147,9 @@ class LockBoxesSystemTest {
          */
         val SelecteursDuSysteme: Map<String, Int> = mapOf(
             "app/src/main/java/com/onyx/app/ui/cron/BotSchedulesScreen.kt" to 3,
+            // La date d'un élément de liste (R3) : le même couple de sélecteurs du système
+            // que les horaires d'un bot — nommés ici, fichier et compte, comme eux.
+            "app/src/main/java/com/onyx/app/ui/lists/ListScreen.kt" to 2,
         )
     }
 }

@@ -251,6 +251,10 @@ class ReturnMatrixTest {
             assertTrue(
                 "Route.$route est ouverte par une entrée (navTo/navFromEmpty, ou une tuile du volet)",
                 app.contains("navTo(Route.$route.name)") || app.contains("navFromEmpty(Route.$route.name)") ||
+                    // `panePush` **est** `pushDestination` : la section Goals et la rangée
+                    // Today du volet ouvrent ainsi la page d'un goal et celle d'une liste
+                    // (R3) — la même entrée qu'une tuile, depuis une rangée du volet.
+                    app.contains("panePush(Route.$route.name)") ||
                     app.contains("navTo($route)") || app.contains("Route.$route.name else") ||
                     // Depuis ce lot, une tuile du volet **est** une entrée : elle empile son écran
                     // dans le volet (`pushDestination`), l'écran est construit par la branche

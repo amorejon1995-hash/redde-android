@@ -63,6 +63,9 @@ class OnyxEdgeLockTest {
         Regex("""PlateGeometry\.activePillLine|pillLine""") to "filet de la pastille active — blanc de la planche (.92/.24)",
         Regex("""surfaceColor|formSurfaceColor|pageColor|theme\.fill|surfaceHigh|\.surface\b|^surface$""") to "un fond de surface, pas un trait",
         Regex("""^color$|^tint$|^chosen$|^accent$""") to "échantillon de couleur / teinte choisie (Apparence), pas un encadrement",
+        Regex("""\bmark\b""") to "la teinte propre d'une liste (R3) : anneau de sélection, bouton cerclé, pastille — son accent à elle, une couleur, pas un gris d'encadrement",
+        Regex("""^ink$""") to "l'encre d'une surface pleine dessinée (la carte « Next Up », le point de la frise des listes) : le trait appartient au dessin de la surface, il n'encadre pas",
+        Regex("""Pad\.""") to "le bloc-notes dessiné des listes (R3) : une scène — papier, encre, tampon — dont les traits sont le dessin, pas des contours d'interface",
     )
 
     /** Une couleur **sombre** connue : elle doit tenir sous le jeton. */

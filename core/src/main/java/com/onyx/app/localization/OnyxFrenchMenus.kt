@@ -23,6 +23,10 @@ internal val onyxMenuSheetFrench: Map<String, String> = linkedMapOf(
     "Open diagram full screen" to "Ouvrir le diagramme en plein écran",
     // Le titre de l'alerte quand une action sur un projet n'a pas abouti.
     "Couldn't do it" to "Impossible de le faire",
+    // Les alertes de fin de vie d'un goal et d'une liste (R3) : le libellé de l'action qui
+    // détruit, dans la feuille de la liste et l'alerte du goal.
+    "Delete List" to "Supprimer la liste",
+    "End Goal" to "Terminer l'objectif",
     // La feuille qui monte du bas pour joindre quelque chose au message : son titre, et les
     // **vraies** limites d'Onyx en sous-titre (les poids sont insérés par `AttachmentLimits`).
     "Add to message" to "Ajouter au message",

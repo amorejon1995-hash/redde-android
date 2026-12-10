@@ -554,6 +554,18 @@ class OnyxBaseLockTest {
             "Journal d'agent (Ledger)" to listOf(
                 "app/src/main/java/com/onyx/app/ui/ledger/AgentLedgerScreen.kt",
             ),
+            // **Goals et listes (R3)** : les surfaces du plugin `redde-push` — la page d'un
+            // goal (son plan, son sillage, ses bilans) et celle d'une liste (films et
+            // affiches, souches de billets, dispositions de tâches), ouvertes depuis la
+            // section Goals et la rangée Today de la liste des conversations.
+            "Goals et listes (R3)" to listOf(
+                "app/src/main/java/com/onyx/app/ui/goals/GoalScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/goals/GoalViews.kt",
+                "app/src/main/java/com/onyx/app/ui/lists/ListFilm.kt",
+                "app/src/main/java/com/onyx/app/ui/lists/ListLayouts.kt",
+                "app/src/main/java/com/onyx/app/ui/lists/ListScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/lists/ListViews.kt",
+            ),
             "Kanban" to listOf(
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanSwipe.kt",
