@@ -152,6 +152,16 @@ object Symbols {
     /** `message.badge` : « Mark as Unread » du menu d'une conversation. */
     @DrawableRes val MessageBadge = R.drawable.ic_sym_message_badge
     @DrawableRes val MoonFill = R.drawable.ic_sym_moon_fill
+    /** `moon.stars` : les briefings du soir (R4). */
+    @DrawableRes val MoonStars = R.drawable.ic_sym_moon_stars
+    /** `sunrise` : le briefing du matin (R4). */
+    @DrawableRes val Sunrise = R.drawable.ic_sym_sunrise
+    /** `repeat` : une routine (R4). */
+    @DrawableRes val Repeat = R.drawable.ic_sym_repeat
+    /** `doc.text` : un briefing écrit (R4). */
+    @DrawableRes val DocText = R.drawable.ic_sym_doc_text
+    /** `slider.horizontal.3` : les réglages du jour (R4). */
+    @DrawableRes val SlidersHorizontal = R.drawable.ic_sym_sliders_horizontal
     @DrawableRes val Paintbrush = R.drawable.ic_sym_paintbrush_fill
     @DrawableRes val PaintbrushOutline = R.drawable.ic_sym_paintbrush
     @DrawableRes val Paperclip = R.drawable.ic_sym_paperclip

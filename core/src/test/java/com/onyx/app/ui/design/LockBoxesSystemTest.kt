@@ -150,6 +150,10 @@ class LockBoxesSystemTest {
             // La date d'un élément de liste (R3) : le même couple de sélecteurs du système
             // que les horaires d'un bot — nommés ici, fichier et compte, comme eux.
             "app/src/main/java/com/onyx/app/ui/lists/ListScreen.kt" to 2,
+            // L'heure d'un travail quotidien (R4, Briefings) : la page d'un Daily Job et la
+            // feuille Change Time — le même sélecteur d'heure que les horaires d'un bot.
+            "app/src/main/java/com/onyx/app/ui/briefings/YourDayScreen.kt" to 1,
+            "app/src/main/java/com/onyx/app/ui/briefings/JobSheets.kt" to 1,
         )
     }
 }

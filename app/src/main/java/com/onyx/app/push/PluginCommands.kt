@@ -156,9 +156,12 @@ class PluginCommands(private val server: ServerConfig) {
          */
         fun isRead(arg: String): Boolean {
             val words = arg.trim().split(Regex("\\s+"))
+            if (words.isEmpty()) return false
+            // `jobs` alone reads every job's choice (R4); it changes nothing.
+            if (words == listOf("jobs")) return true
             if (words.size < 2) return false
             val head = words[0] + " " + words[1]
-            return head == "goals list" || head == "lists list"
+            return head == "goals list" || head == "lists list" || head == "cleared since"
         }
 
         private val JSON_MEDIA = "application/json".toMediaType()

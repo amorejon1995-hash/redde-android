@@ -132,6 +132,11 @@ fun SettingsScreen(
      */
     onOpenVault: (() -> Unit)? = null,
     /**
+     * **Your Day** (R4) : les briefings du jour — ses jobs quotidiens, leurs heures,
+     * et la façon dont chacun atteint la personne. Sa propre page, depuis Réglages.
+     */
+    onOpenYourDay: (() -> Unit)? = null,
+    /**
      * **Le navigateur de l'agent**, en direct, avec sa prise en main.
      *
      * Sa ligne n'existe que si le plugin `onyx-browser` répond : même motif d'entrée
@@ -388,6 +393,20 @@ fun SettingsScreen(
                         value = "",
                         symbol = Symbols.Doc,
                         onClick = it,
+                    )
+                }
+            }
+
+            // **Your Day** (R4) : la page des briefings — ses jobs quotidiens et la
+            // façon dont chacun atteint la personne. Sa section à elle, avant les
+            // notifications qu'elle règle job par job.
+            onOpenYourDay?.let { openYourDay ->
+                OnyxFormSection(header = "Your Day") {
+                    OnyxValueRow(
+                        label = "Your Day",
+                        value = "",
+                        symbol = Symbols.Sunrise,
+                        onClick = openYourDay,
                     )
                 }
             }

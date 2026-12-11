@@ -91,6 +91,33 @@ class PushNoteTest {
     }
 
     @Test
+    fun `une note de briefing porte son job, sa session, son lieu et son tiroir`() {
+        // La forme que `core.routine_note` du plugin envoie pour un briefing (R4).
+        val note = PushNote.parse(
+            "{\"v\":1,\"k\":\"routine\",\"at\":1800000000,\"n\":\"dchermes\",\"p\":\"default\",\"d\":\"Sol\"," +
+                "\"t\":\"Weather before your day\",\"b\":\"Rain by noon.\",\"x\":\"brief\",\"i\":\"wx1\"," +
+                "\"j\":\"cron_wx1_20270115_080000\",\"e\":\"Orlando, FL\",\"z\":\"drawer\",\"m\":\"a1b2c3d4e5f6\"}",
+        )!!
+        assertEquals("routine", note.kind)
+        assertEquals("brief", note.ref)
+        assertEquals("wx1", note.jobId)
+        assertEquals("cron_wx1_20270115_080000", note.runSession)
+        assertEquals("Orlando, FL", note.weatherPlace)
+        assertTrue(note.drawer)
+        assertEquals("", note.goal)
+        // Un heads-up : son heure et son lieu.
+        val headsUp = PushNote.parse(
+            "{\"k\":\"routine\",\"x\":\"brief\",\"i\":\"h1\",\"t\":\"Heads-up: Dentist\",\"b\":\"Bring the card.\"," +
+                "\"u\":\"2027-01-15T13:30:00Z\",\"r\":\"Downtown Dental\"}",
+        )!!
+        assertEquals("2027-01-15T13:30:00Z", headsUp.eventStart)
+        assertEquals("Downtown Dental", headsUp.place)
+        // Le bilan d'un goal n'est pas un briefing : il porte son goal.
+        val goal = PushNote.parse("{\"k\":\"routine\",\"x\":\"brief\",\"i\":\"g1\",\"o\":\"goal-9\",\"t\":\"Goal\"}")!!
+        assertEquals("goal-9", goal.goal)
+    }
+
+    @Test
     fun `un json qui n'est pas une note ne se lit pas`() {
         assertNull(PushNote.parse("not json"))
         assertNull(PushNote.parse("{\"v\":1}"))

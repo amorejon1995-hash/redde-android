@@ -279,6 +279,11 @@ private enum class Route {
     // check-ins) and a Today list's page (films with posters, shelf and ticket stubs,
     // task layouts). Both are opened from the chat list's Goals section and Today row.
     GOAL, TODAY_LIST,
+    // **R4 — Briefings / Your Day**: every briefing kept, by its job (a pane of the
+    // chat list, opened from the deck's foot and from Your Day), and Your Day itself
+    // (a page of Settings: the daily jobs' switches, the other jobs that brief,
+    // what a briefing's tap opens).
+    BRIEFINGS, YOUR_DAY,
 }
 
 /** The sidebar's **tiles**: the app's screens, two per row. Each label opens a
@@ -648,14 +653,79 @@ fun OnyxApp() {
                 }
             },
         )
+        // **Briefings (R4).** Their store is this phone's, keyed by the server's id —
+        // the same scope the push service files a briefing under when its note lands.
+        // The view models share it: the inbox (deck, sheet, list, and the sync of
+        // choices and clears through the plugin) and Your Day's daily jobs.
+        val briefingStore = remember(context) {
+            com.onyx.app.data.local.BriefingStore(context.applicationContext)
+        }
+        val briefingsViewModel: com.onyx.app.ui.briefings.BriefingsViewModel = viewModel(
+            key = "briefings-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.briefings.BriefingsViewModel(
+                        config = state.server,
+                        store = briefingStore,
+                        scope = state.server.id,
+                        deviceIds = {
+                            com.onyx.app.push.PushVault(context.applicationContext).pairings()
+                                .filter { it.serverId == state.server.id }
+                                .map { it.id }
+                        },
+                        withdrawNotes = { ids ->
+                            com.onyx.app.push.PushNotifier.withdrawNotes(
+                                context.applicationContext,
+                                com.onyx.app.push.PushVault(context.applicationContext),
+                                ids,
+                            )
+                        },
+                    )
+                }
+            },
+        )
+        val dailyJobsViewModel: com.onyx.app.ui.briefings.DailyJobsViewModel = viewModel(
+            key = "daily-jobs-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.briefings.DailyJobsViewModel(
+                        config = state.server,
+                        store = briefingStore,
+                        scope = state.server.id,
+                    )
+                }
+            },
+        )
         // **R3 — the surfaces re-read the plugin when the list appears**, the rhythm the
         // reference keeps (its list refreshes on appear): the sidebar opening, and a page
         // carried in it closing back to the list. A goal agreed in the chat, or a list the
         // agent just made, is there when one comes back — not only after a restart.
+        // R4 keeps the same rhythm: the briefings re-read their store and say their
+        // waiting choices and clears, and the daily jobs are read again.
         LaunchedEffect(sidebarState.isOpen, sidebarState.destination) {
             if (sidebarState.isOpen && sidebarState.destination == null) {
                 goalsViewModel.refresh()
                 listsViewModel.refresh()
+                briefingsViewModel.cameForward()
+                dailyJobsViewModel.load()
+            }
+        }
+        // A briefing's notification, tapped (filed by MainActivity): its sheet opens
+        // over the chat list — or its run's chat, where the tap asked for the run and
+        // that conversation is on this phone.
+        val briefingOpenRequest by com.onyx.app.push.BriefingOpenInbox.requested.collectAsStateWithLifecycle()
+        LaunchedEffect(briefingOpenRequest) {
+            val request = briefingOpenRequest ?: return@LaunchedEffect
+            com.onyx.app.push.BriefingOpenInbox.consume()
+            val session = request.runSession
+            val conversation = session?.let { wanted ->
+                history.firstOrNull { it.serverSessionId == wanted }
+            }
+            if (conversation != null) {
+                chatViewModel.open(conversation)
+            } else {
+                briefingsViewModel.showNewest(request.briefingId)
+                sidebarState.open()
             }
         }
         // QA stand-in (`am start -e onyx.demoBots true`): the emulator that captures has no
@@ -2850,6 +2920,23 @@ fun OnyxApp() {
         }
 
         /**
+         * **Every briefing kept (R4).** Opened from the deck's foot ("All Briefings")
+         * and from Your Day's "Past Briefings"; a row opens its briefing's sheet over
+         * the pane, as over the list.
+         */
+        val briefingsPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            com.onyx.app.ui.briefings.BriefingsListScreen(
+                viewModel = briefingsViewModel,
+                briefings = briefingsViewModel.all,
+                onOpen = { briefing -> briefingsViewModel.show(briefing) },
+                onBack = if (wideDetail) null else {
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.BRIEFINGS.name) paneBack else inApp
+                },
+            )
+        }
+
+        /**
          * The sidebar's **tiles**: the app's screens, two per row. Each label opens a
          * screen that **really** exists here — the correspondence with the reference's layout
          * (Scheduled, Skills, Tools, Settings) is noted in the batch report.
@@ -2906,6 +2993,7 @@ fun OnyxApp() {
                 Route.KANBAN.name -> kanbanPane(false, null, null)
                 Route.GOAL.name -> goalPane(false, null)
                 Route.TODAY_LIST.name -> listPane(false, null)
+                Route.BRIEFINGS.name -> briefingsPane(false, null)
                 Route.CODE.name -> codePane(false, null)
 
                 Route.MODELS.name -> {
@@ -3056,6 +3144,7 @@ fun OnyxApp() {
                     // **The Vault**: its page is stacked in the sidebar, like the other tiles
                     // carried here; its row only exists if the probe proves the capability.
                     onOpenVault = { panePush(Route.VAULT.name) },
+                    onOpenYourDay = { paneLeave(Route.YOUR_DAY.name) },
                     onOpenBrowser = { paneLeave(Route.BROWSER_SCREEN.name) },
                     onDone = paneBack,
                     // The pages the sidebar also carries (Models, Files, Scheduled, Kanban,
@@ -3189,6 +3278,15 @@ fun OnyxApp() {
                 // ("O"), for lack of better: an initial is not a sign.
                 tiles = shownTiles,
                 tileLibrary = tileLibrary,
+                // **R4 — the briefings' deck**, drawn in the sidebar's scrolling head
+                // above the Today row, as the reference draws it above its list. Its
+                // foot opens every briefing kept, in the sidebar like a tile's screen.
+                briefingsSection = {
+                    com.onyx.app.ui.briefings.BriefingsSection(
+                        viewModel = briefingsViewModel,
+                        onOpenAll = { panePush(Route.BRIEFINGS.name) },
+                    )
+                },
                 // **R3 — the Today row of lists and the Goals section**, drawn in the
                 // sidebar's scrolling head, above the projects. Opening one pushes its
                 // page through the sidebar like a tile's screen does.
@@ -3666,6 +3764,7 @@ fun OnyxApp() {
             Route.SETTINGS -> SettingsScreen(
                 viewModel = settingsViewModel,
                 onOpenVault = { navTo(Route.VAULT.name) },
+                onOpenYourDay = { navTo(Route.YOUR_DAY.name) },
                 onOpenBrowser = { navTo(Route.BROWSER_SCREEN.name) },
                 // "Done" closes the sheet: we return **where one came from** (the thread, the
                 // list, or a bot tile), and not systematically to the thread — opening
@@ -4559,6 +4658,34 @@ fun OnyxApp() {
             Route.KANBAN -> withSidebar { kanbanPane(false, null, sidebarToggleControl) }
             Route.GOAL -> withSidebar { goalPane(false, sidebarToggleControl) }
             Route.TODAY_LIST -> withSidebar { listPane(false, sidebarToggleControl) }
+            Route.BRIEFINGS -> withSidebar { briefingsPane(false, sidebarToggleControl) }
+
+            // **Your Day (R4)**: a page of Settings — its back returns there, as the
+            // reference's does. "Past Briefings" opens the briefings in the sidebar,
+            // where they live.
+            Route.YOUR_DAY -> {
+                val briefingsState by briefingsViewModel.state.collectAsStateWithLifecycle()
+                var tapsOpenRun by remember(state.server.id) {
+                    mutableStateOf(briefingStore.briefingTapsOpenRun(state.server.id))
+                }
+                com.onyx.app.ui.briefings.YourDayScreen(
+                    briefingsViewModel = briefingsViewModel,
+                    dailyJobsViewModel = dailyJobsViewModel,
+                    briefings = briefingsViewModel.all,
+                    tapsOpenRun = tapsOpenRun,
+                    onTapsOpenRunChange = { on ->
+                        tapsOpenRun = on
+                        briefingStore.setBriefingTapsOpenRun(state.server.id, on)
+                    },
+                    onOpenPastBriefings = {
+                        sidebarState.clearDestinations()
+                        sidebarState.pushDestination(Route.BRIEFINGS.name)
+                        sidebarState.open()
+                        navTo(Route.CHAT.name)
+                    },
+                    onBack = { if (!navBack()) navTo(Route.SETTINGS.name) },
+                )
+            }
 
             Route.VOICE_SETTINGS -> VoiceSettingsScreen(
                 viewModel = settingsViewModel,
@@ -5322,6 +5449,45 @@ fun OnyxApp() {
                 // and the addition.
                 onChangeGateway = { navTo(Route.SERVERS.name) },
             )
+        }
+
+        // **R4 — a briefing, whole.** Its sheet stands over the list (and over the
+        // briefings pane), as the reference's does; opening a run or telling the agent
+        // leaves for the chat, the same way a new goal's ask does.
+        val briefingsUiState by briefingsViewModel.state.collectAsStateWithLifecycle()
+        val openBriefing = briefingsViewModel.open
+        if (openBriefing != null) {
+            com.onyx.app.ui.design.HouseSheet(
+                onDismiss = { briefingsViewModel.closeSheet() },
+                title = null,
+            ) {
+                androidx.compose.runtime.key(openBriefing.id) {
+                    com.onyx.app.ui.briefings.BriefingSheet(
+                        viewModel = briefingsViewModel,
+                        briefing = openBriefing,
+                        onClose = { briefingsViewModel.closeSheet() },
+                        onOpenRun = { session ->
+                            val conversation = history.firstOrNull { it.serverSessionId == session }
+                            if (conversation != null) {
+                                briefingsViewModel.closeSheet()
+                                chatViewModel.open(conversation)
+                                sidebarState.close()
+                                navTo(Route.CHAT.name)
+                            }
+                        },
+                        onTellAgent = { words ->
+                            val main = botsState.bots.firstOrNull { it.isDefault } ?: botsState.bots.firstOrNull()
+                            briefingsViewModel.closeSheet()
+                            if (main != null) {
+                                openBotChat(main)
+                                chatViewModel.setBotProfile(botProfileName(main))
+                                chatViewModel.sendText(words, clearInput = false)
+                                sidebarState.close()
+                            }
+                        },
+                    )
+                }
+            }
         }
 
         // **R3 — the New Goal sheet.** Starting a goal is an ask to the agent, in its own

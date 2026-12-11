@@ -218,6 +218,22 @@ object TableDesRetours {
             support = "panneau:listPane",
         ),
         RetourRoute(
+            route = "BRIEFINGS",
+            ecran = "tous les briefings gardés (R4)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:briefingsPane",
+        ),
+        RetourRoute(
+            route = "YOUR_DAY",
+            ecran = "Your Day — les briefings et leurs jobs (R4)",
+            nature = NatureRetour.PILE,
+            declaration = "onBack = { if (!navBack()) navTo(Route.SETTINGS.name) }",
+            repli = "SETTINGS",
+            support = SUPPORT_BRANCHE,
+        ),
+        RetourRoute(
             route = "CODE",
             ecran = "l'écran Code (sessions)",
             nature = NatureRetour.PILE,

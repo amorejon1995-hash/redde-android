@@ -32,6 +32,9 @@ class PushService(
 ) {
     private val vault = PushVault(context)
 
+    /** The briefings this phone keeps, by connection: a `routine`/`brief` note is kept here as it arrives. */
+    private val briefingStore = com.onyx.app.data.local.BriefingStore(context)
+
     private val _pairings = MutableStateFlow(vault.pairings())
     val pairings: StateFlow<List<PushPairing>> = _pairings
 
@@ -361,9 +364,29 @@ class PushService(
                     val (pairing, note) = opened
                     confirmWith(pairing, note)
                     when {
-                        note.kind == "clear" -> PushNotifier.clearNotes(context, vault, note)
+                        note.kind == "clear" -> {
+                            PushNotifier.clearNotes(context, vault, note)
+                            // Cleared on another of the person's devices: its briefing
+                            // here is read too (the parity NoteClears keeps).
+                            briefingStore.markReadNotes(pairing.serverId, note.clearedIds.toSet())
+                        }
                         note.kind == "call" -> PushNotifier.postCall(context, pairing, note)
-                        else -> PushNotifier.post(context, pairing, note)
+                        else -> {
+                            // A briefing is kept first (its job's choice may silence it),
+                            // then posted as its choice says: quietly to the drawer, or
+                            // not at all for a job the person said not to show.
+                            val briefing = BriefingIntake.briefingFrom(note)
+                            if (briefing == null) {
+                                PushNotifier.post(context, pairing, note)
+                            } else {
+                                val kept = briefingStore.take(pairing.serverId, briefing, note.drawer)
+                                if (kept) {
+                                    val quiet = briefingStore.choiceFor(pairing.serverId, briefing.jobKey) ==
+                                        com.onyx.app.data.model.JobNoticeChoice.DRAWER_ONLY
+                                    PushNotifier.post(context, pairing, note, quiet = quiet)
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -75,8 +75,8 @@ class LegacyScreenConversationsTest {
             app.contains("val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })"),
         )
         assertEquals(
-            "les trois onglets de section passent par le même retour",
-            3,
+            "les quatre onglets de section passent par le même retour",
+            4,
             app.split(") paneBack else inApp").size - 1,
         )
         // Et ce retour ne dépile le volet que s'il porte **cet** écran (`isNavigating` était vrai

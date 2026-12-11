@@ -304,6 +304,11 @@ internal fun ChatSidebar(
     /** Le contenu de [destination], fourni par l'appelant (lui seul sait construire ses écrans). */
     destinationContent: (@Composable () -> Unit)? = null,
     /**
+     * **La section Briefings** (R4) : le deck des briefings du Hermes, au-dessus de la
+     * rangée Today, dans l'en-tête qui défile avec la liste. Absente, rien ne se dessine.
+     */
+    briefingsSection: (@Composable () -> Unit)? = null,
+    /**
      * **La rangée Today des listes** (R3) : les tuiles des listes du Hermes, au-dessus des
      * projets, dans l'en-tête qui défile avec la liste. Absente, rien ne se dessine.
      */
@@ -504,9 +509,13 @@ internal fun ChatSidebar(
                                     )
                                 }
                             }
-                            // **La rangée Today et la section Goals** (R3) : elles défilent
-                            // avec la liste, comme les tuiles et les projets — la place que
-                            // la référence leur donne en haut de sa liste de conversations.
+                            // **Le deck Briefings (R4), la rangée Today et la section Goals**
+                            // (R3) : elles défilent avec la liste, comme les tuiles et les
+                            // projets — la place que la référence leur donne en haut de sa
+                            // liste de conversations, les briefings au-dessus de tout.
+                            if (briefingsSection != null) {
+                                item(key = "briefings-section") { briefingsSection() }
+                            }
                             if (todayLists != null) {
                                 item(key = "today-lists") { todayLists() }
                             }

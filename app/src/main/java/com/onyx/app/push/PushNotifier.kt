@@ -24,7 +24,14 @@ object PushNotifier {
     private val WAITING_KINDS = setOf("approval", "question", "sudo", "secret")
 
     /** A note, posted. Approvals and questions carry the actions that answer them. */
-    fun post(context: Context, pairing: PushPairing, note: PushNote) {
+    fun post(context: Context, pairing: PushPairing, note: PushNote) = post(context, pairing, note, quiet = false)
+
+    /**
+     * A note, posted; [quiet] is a briefing kept to the drawer (its job set to Drawer
+     * Only): it lands in the shade with no sound and no banner, as the reference's
+     * quiet delivery does.
+     */
+    fun post(context: Context, pairing: PushPairing, note: PushNote, quiet: Boolean) {
         val key = pairing.keyBytes() ?: return
         val collapse = PushNote.collapseId(key, note)
         val id = PushNote.notificationId(collapse)
@@ -43,10 +50,16 @@ object PushNotifier {
             .setContentTitle(filled?.title ?: "Redde")
             .setContentText(filled?.body ?: "Open Redde to see what's new")
             .setStyle(NotificationCompat.BigTextStyle().bigText(filled?.body ?: "Open Redde to see what's new"))
-            .setContentIntent(openAppIntent(context, id))
+            .setContentIntent(briefingIntent(context, pairing, note) ?: openAppIntent(context, id))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setPriority(if (waiting) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(
+                when {
+                    quiet -> NotificationCompat.PRIORITY_LOW
+                    waiting -> NotificationCompat.PRIORITY_HIGH
+                    else -> NotificationCompat.PRIORITY_DEFAULT
+                },
+            )
         filled?.subtitle?.let { builder.setSubText(it) }
 
         if (note.digest != null && note.session.isNotEmpty()) {
@@ -141,14 +154,46 @@ object PushNotifier {
 
     /** A "clear" note: withdraws the notifications it names, silently. */
     fun clearNotes(context: Context, vault: PushVault, note: PushNote) {
+        withdrawNotes(context, vault, note.clearedIds)
+    }
+
+    /**
+     * Takes these notes' notifications out of the shade: the ones cleared on another
+     * of the person's devices, learned of late (`cleared since`, NoteClears' catch-up).
+     */
+    fun withdrawNotes(context: Context, vault: PushVault, noteIds: List<String>) {
         val manager = manager(context)
-        for (noteId in note.clearedIds) {
+        for (noteId in noteIds) {
             val (tag, id) = vault.takeNoteNotification(noteId) ?: continue
             manager.cancel(tag, id)
         }
     }
 
     // -- Intents ---------------------------------------------------------------------
+
+    /**
+     * A briefing's tap: it opens **that** briefing (its sheet over the chat list), or —
+     * with Your Day's "Briefing Taps Open the Run" on, and a main agent's run to open —
+     * the run's own chat. Any other note keeps the plain open-the-app intent.
+     */
+    private fun briefingIntent(context: Context, pairing: PushPairing, note: PushNote): PendingIntent? {
+        val storeId = BriefingIntake.storeId(note) ?: return null
+        val store = com.onyx.app.data.local.BriefingStore(context)
+        val briefing = store.briefings(pairing.serverId).firstOrNull { it.id == storeId }
+        val run = if (store.briefingTapsOpenRun(pairing.serverId)) briefing?.openableRun else null
+        val intent = Intent(context, MainActivity::class.java)
+            .setAction(ACTION_BRIEFING)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(EXTRA_BRIEFING_ID, storeId)
+            .putExtra(EXTRA_BRIEFING_SCOPE, pairing.serverId)
+        if (run != null) intent.putExtra(EXTRA_BRIEFING_RUN, run)
+        return PendingIntent.getActivity(
+            context,
+            storeId.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
 
     private fun openAppIntent(context: Context, requestCode: Int): PendingIntent =
         PendingIntent.getActivity(
@@ -226,4 +271,10 @@ object PushNotifier {
         context.getSystemService(NotificationManager::class.java)
 
     const val REPLY_KEY = "com.onyx.app.push.REPLY"
+
+    /** A briefing notification's tap (see [briefingIntent]); MainActivity files the request. */
+    const val ACTION_BRIEFING = "com.onyx.app.action.BRIEFING"
+    const val EXTRA_BRIEFING_ID = "onyx.briefingId"
+    const val EXTRA_BRIEFING_SCOPE = "onyx.briefingScope"
+    const val EXTRA_BRIEFING_RUN = "onyx.briefingRun"
 }

@@ -159,6 +159,12 @@ data class CronJob(
     val nextRunAt: Long? = null,
     val lastRunAt: Long? = null,
     val lastStatus: String? = null,
+    /**
+     * The raw cron expression ("30 7 * * *"), where the payload carries one beside its
+     * display words: [schedule] holds what a person reads, this is what a job is set
+     * with again (a daily job's time is read from it, `DailyJob.timeOf`).
+     */
+    val scheduleExpr: String = "",
 ) {
     /** Le nom sans le préfixe `[bot:profil]` posé par Hermes Desktop. */
     val untaggedTitle: String

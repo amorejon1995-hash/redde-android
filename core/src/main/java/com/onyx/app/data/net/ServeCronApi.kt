@@ -78,6 +78,25 @@ class ServeCronApi(private val client: ServeClient) {
         )
     }
 
+    /**
+     * `PUT api/cron/jobs/{id}` with only the changed fields under `updates` — a
+     * briefing's Edit Job sends the schedule or the prompt it changed, never the rest,
+     * so the job's name (with its marks) and its delivery stay as they are.
+     */
+    suspend fun editPartial(id: String, schedule: String? = null, prompt: String? = null, profile: String? = null) {
+        if (schedule == null && prompt == null) return
+        val updates = buildJsonObject {
+            if (schedule != null) put("schedule", schedule)
+            if (prompt != null) put("prompt", prompt)
+        }
+        client.request(
+            path = "api/cron/jobs/$id",
+            method = "PUT",
+            query = cronProfileQuery(profile),
+            body = buildJsonObject { put("updates", updates) },
+        )
+    }
+
     suspend fun pause(id: String, profile: String? = null) {
         client.request(
             "api/cron/jobs/$id/pause",
@@ -176,6 +195,13 @@ internal fun parseCronJobs(payload: JsonElement): List<CronJob> {
             nextRunAt = nextRunAt,
             lastRunAt = lastRunAt,
             lastStatus = obj.strOrNull("last_status"),
+            scheduleExpr = obj.obj("schedule")?.strOrNull("expr")
+                ?: obj.firstString("schedule", "cron", "expression")?.takeIf { candidate ->
+                    // The raw expression, not the display words ("Every day at 7:30 AM"):
+                    // five fields, or one of Hermes's interval words.
+                    val fields = candidate.trim().split(Regex("\\s+"))
+                    fields.size == 5 || candidate.trim().startsWith("every ")
+                }.orEmpty(),
         )
     }
 }

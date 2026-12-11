@@ -566,6 +566,18 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/lists/ListScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/lists/ListViews.kt",
             ),
+            // **Briefings (R4)** : le deck au-dessus de la liste, la feuille d'un
+            // briefing, tous les briefings gardés, et Your Day (les jobs quotidiens
+            // et leurs pages) — les surfaces de la référence pour le jour de la personne.
+            "Briefings (R4)" to listOf(
+                "app/src/main/java/com/onyx/app/ui/briefings/BriefingSheet.kt",
+                "app/src/main/java/com/onyx/app/ui/briefings/BriefingViews.kt",
+                "app/src/main/java/com/onyx/app/ui/briefings/BriefingsListScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/briefings/BriefingsViewModel.kt",
+                "app/src/main/java/com/onyx/app/ui/briefings/DailyJobsViewModel.kt",
+                "app/src/main/java/com/onyx/app/ui/briefings/JobSheets.kt",
+                "app/src/main/java/com/onyx/app/ui/briefings/YourDayScreen.kt",
+            ),
             "Kanban" to listOf(
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanSwipe.kt",

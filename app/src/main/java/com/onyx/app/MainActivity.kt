@@ -22,6 +22,7 @@ import com.onyx.app.intake.ExternalIntake
 import com.onyx.app.intake.ShareInbox
 import com.onyx.app.notifications.ApprovalNotifier
 import com.onyx.app.notifications.CallRinger
+import kotlinx.coroutines.launch
 import com.onyx.app.shortcuts.BotShortcutInbox
 import com.onyx.app.shortcuts.BotShortcutPlan
 import com.onyx.app.shortcuts.BotShortcutRequest
@@ -126,7 +127,26 @@ class MainActivity : FragmentActivity() {
                 com.onyx.app.ui.design.GlassPlateRefractionForEvidence = null
             }
         }
+        // QA seam (R4): `am start -e onyx.briefingNote true` files the note waiting in
+        // `briefing-note.json` (the app's external files) through the very intake a
+        // push takes — parse, store, deck. The bench's emulator has no Play services,
+        // so no FCM token and no pairing: this is how a real note, composed by the
+        // person's own Hermes, is carried the last step. Absent the extra, nothing.
+        if (intent.getBooleanExtra(EXTRA_BRIEFING_NOTE, false)) {
+            takeBriefingNote()
+        }
         when (intent.action) {
+            com.onyx.app.push.PushNotifier.ACTION_BRIEFING -> {
+                // A briefing's notification, tapped: that briefing (or its run's chat,
+                // where Your Day's setting asked for it), filed for the app to open once.
+                com.onyx.app.push.BriefingOpenInbox.request(
+                    com.onyx.app.push.BriefingOpenRequest(
+                        briefingId = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_BRIEFING_ID),
+                        scope = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_BRIEFING_SCOPE),
+                        runSession = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_BRIEFING_RUN),
+                    ),
+                )
+            }
             ACTION_VOICE -> ShareInbox.requestVoice(intent.getStringExtra("query"))
             ACTION_CAPTURE -> ShareInbox.requestCapture()
             // The icon's **"Secret vault"** shortcut (French UI string « Coffre de secrets »): the app opens on the vault. The
@@ -200,6 +220,30 @@ class MainActivity : FragmentActivity() {
     }
 
     /** A share's file: `ClipData` first, as Android 13 and later require. */
+    /**
+     * The briefing QA seam's work: read `briefing-note.json` from the app's external
+     * files, parse it as the push note it is, and file it through the same intake
+     * (`BriefingIntake` + the store's `take`) a real push takes, under the active
+     * server's scope. The file is removed either way.
+     */
+    private fun takeBriefingNote() {
+        val file = java.io.File(getExternalFilesDir(null), "briefing-note.json")
+        com.onyx.app.di.AppContainer.processScope.launch {
+            try {
+                if (!file.exists()) return@launch
+                val text = file.readText()
+                file.delete()
+                val note = com.onyx.app.push.PushNote.parse(text) ?: return@launch
+                val briefing = com.onyx.app.push.BriefingIntake.briefingFrom(note) ?: return@launch
+                val scope = com.onyx.app.di.AppContainer.servers.activeServer.value.id
+                com.onyx.app.data.local.BriefingStore(applicationContext)
+                    .take(scope, briefing, note.drawer)
+            } catch (error: Exception) {
+                // The seam is a bench lever: a bad file files nothing, and says nothing.
+            }
+        }
+    }
+
     private fun sharedStream(intent: Intent): Uri? {
         val clip = intent.clipData
         if (clip != null && clip.itemCount > 0) return clip.getItemAt(0).uri
@@ -261,6 +305,9 @@ class MainActivity : FragmentActivity() {
 
         /** The "talk to Onyx" shortcut (French UI string « parler à Onyx »). */
         const val ACTION_VOICE = "com.onyx.app.action.VOICE"
+
+        /** The briefing QA seam's extra (`onyx.briefingNote`); see `intake`. */
+        const val EXTRA_BRIEFING_NOTE = "onyx.briefingNote"
 
         /** The "take a note" shortcut (French UI string « prendre une note ») (quick capture). */
         const val ACTION_CAPTURE = "com.onyx.app.action.CAPTURE"

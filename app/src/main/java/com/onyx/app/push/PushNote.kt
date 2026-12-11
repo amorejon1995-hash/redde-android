@@ -15,6 +15,13 @@ import kotlinx.serialization.json.jsonPrimitive
  * `at` epoch seconds, `h` digest of the text it waits on, `c` choices, `a` seconds it waits,
  * `m` the note's own id (how a later "clear" names it), `g` room, `w` who waits, `r` request id,
  * `x` reference, `p` profile.
+ *
+ * A briefing's own fields (plugin 1.9+): `i` the job it came from, `j` the session its run
+ * was in, `e` where its weather is for, `u` when a heads-up's event starts (ISO 8601), `r`
+ * where it is (the same letter a request id rides on for other kinds — a routine note's
+ * `r` is its place), `z` "drawer" when another device keeps the job's runs quiet, and
+ * `o` the goal a check-in belongs to (such a note is the goal's, never a briefing).
+ * For a routine note, `d` is the agent's name and `w` is its state ("failed"), not who waits.
  */
 data class PushNote(
     val version: Int,
@@ -34,6 +41,20 @@ data class PushNote(
     val requestId: String,
     val ref: String,
     val profile: String,
+    /** A briefing's job (its `i`); empty for any other note. */
+    val jobId: String = "",
+    /** The session a briefing's run was in (its `j`). */
+    val runSession: String = "",
+    /** Where a briefing's weather is for (its `e`). */
+    val weatherPlace: String = "",
+    /** When a heads-up's event starts, ISO 8601 (its `u`). */
+    val eventStart: String = "",
+    /** A heads-up's place (its `r` on a routine note). */
+    val place: String = "",
+    /** Kept to the drawer on another of the person's devices (its `z` is "drawer"). */
+    val drawer: Boolean = false,
+    /** The goal a check-in belongs to (its `o`); empty unless the note is a goal's. */
+    val goal: String = "",
 ) {
     /** What a notification shows for this note: title, optional subtitle, body. */
     data class Filled(val title: String, val subtitle: String?, val body: String)
@@ -120,6 +141,13 @@ data class PushNote(
                 requestId = root.str("r"),
                 ref = root.str("x"),
                 profile = root.str("p"),
+                jobId = root.str("i"),
+                runSession = root.str("j"),
+                weatherPlace = root.str("e"),
+                eventStart = root.str("u"),
+                place = root.str("r"),
+                drawer = root.str("z") == "drawer",
+                goal = root.str("o"),
             )
         }
 
