@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +89,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import com.onyx.app.voice.SpeechEngine
+import com.onyx.app.voice.dictationFailureEndsIt
 import com.onyx.app.ui.bots.dictationJoined
 import com.onyx.app.ui.chat.components.OnyxTopBar
 import com.onyx.app.ui.chat.components.threadStatus
@@ -174,6 +176,13 @@ fun ChatScreen(
     onRetry: () -> Unit,
     onClearError: () -> Unit,
     onNewConversation: () -> Unit,
+    /**
+     * The way out under the server's « too large » notice ([ContextOverflowNotice]): a new
+     * conversation with a fresh server session, the last question carried over.
+     * `null`: no card is drawn — a screen that cannot rotate a session must not
+     * promise one.
+     */
+    onStartNewSession: (() -> Unit)? = null,
     onOpenConversations: (() -> Unit)?,
     onPickModel: () -> Unit,
     /** A bare `/model`: same opening of the selector as through the header, but the request must also
@@ -507,9 +516,24 @@ fun ChatScreen(
         }
     }
 
+    /**
+     * Ends the dictation where it stands; what it heard is already in the draft.
+     *
+     * The flags fall **here**, not when the engine answers: a recogniser that never
+     * started has no answer to give — `stop()` alone left `dictating` set for ever,
+     * and with it the « Listening… » invite and the « Stop dictating » button that
+     * could not free the field (the reported trap).
+     */
+    fun stopDictating() {
+        dictating = false
+        dictationOpened = false
+        dictationBase = null
+        speechEngine.stop()
+    }
+
     fun toggleDictation() {
         if (dictating) {
-            speechEngine.stop()
+            stopDictating()
         } else {
             val granted = ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
@@ -519,6 +543,19 @@ fun ChatScreen(
 
     LaunchedEffect(speechState, dictating) {
         if (!dictating) return@LaunchedEffect
+        // **A recogniser that failed to start ends the dictation at once.** Its state
+        // carries the failure from the first instant (`isListening = false`,
+        // `isFinal = false`, a problem) — and `isFinal`, the only exit this effect
+        // had, is a word a dead engine never says. Without this branch the field
+        // stayed on « Listening… » with no way to type or send (the reported trap);
+        // with it, the problem stays on screen and the field is a text field again.
+        if (dictationFailureEndsIt(speechState)) {
+            speechState.problem?.let { dictationProblem = it }
+            dictating = false
+            dictationOpened = false
+            dictationBase = null
+            return@LaunchedEffect
+        }
         if (!dictationOpened) {
             if (!speechState.isListening) return@LaunchedEffect
             dictationOpened = true
@@ -1277,6 +1314,21 @@ fun ChatScreen(
                             // the start of each gesture — a jolt at the exact moment the finger leaves.
                             readingUp = isLive && readingUp,
                         )
+                        // **The way out of a conversation the server can no longer read.**
+                        //
+                        // The gateway's « grown too large » refusal arrives as an ordinary
+                        // reply: painted bare, it was a dead end whose only advice (« /new »)
+                        // belongs to another surface. Recognised ([ContextOverflowNotice]),
+                        // it carries its recovery: a new session, with the last question
+                        // already in the field. Only under the **last** reply of the thread —
+                        // an older refusal in a conversation that has since recovered is
+                        // history, not a state to act on.
+                        if (onStartNewSession != null && !message.isUser && !isLive &&
+                            index == stateFlow.value.messages.lastIndex &&
+                            ContextOverflowNotice.matches(message.text)
+                        ) {
+                            ContextOverflowRecovery(onStart = onStartNewSession)
+                        }
                     }
                     items(
                         count = state.queuedSize,
@@ -1966,6 +2018,48 @@ private fun NewBelowDot() {
             .size(8.dp)
             .background(theme.accent.copy(alpha = alpha), RoundedCornerShape(50)),
     )
+}
+
+/**
+ * The recovery under the gateway's « too large » refusal ([ContextOverflowNotice]):
+ * what happened, in the app's words, and the one action that works from here.
+ *
+ * The refusal's own advice (« /new », « /compress ») names commands of another
+ * surface; the button below is this app's rotation — a new conversation whose first
+ * turn mints a fresh session on the server, with the last question carried into the
+ * field so it can be sent again with one tap. The conversation being left is not
+ * deleted, here or on the server, and the card says so.
+ */
+@Composable
+private fun ContextOverflowRecovery(onStart: () -> Unit) {
+    val theme = LocalOnyxTheme.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OnyxIcon(Symbols.ExclamationTriangle, tint = theme.error, size = 14.dp)
+            BasicText(
+                text = "This conversation can no longer be sent to the server.",
+                style = theme.footnote.copy(color = theme.error),
+                modifier = Modifier.padding(start = 6.dp),
+            )
+        }
+        BasicText(
+            text = "Start a new session to keep going — this conversation stays in your list, and your last question is carried over.",
+            style = theme.footnote.copy(color = theme.secondaryText),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        BasicText(
+            text = "Start a new session",
+            style = theme.subheadline.copy(color = theme.accent, fontWeight = FontWeight.SemiBold),
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .clickable { onStart() }
+                .padding(vertical = 6.dp),
+        )
+    }
 }
 
 /** The prefill progress, when the server reports it. */

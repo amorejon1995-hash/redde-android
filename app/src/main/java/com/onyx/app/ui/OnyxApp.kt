@@ -2102,6 +2102,7 @@ fun OnyxApp() {
                 onRetry = chatViewModel::retry,
                 onClearError = chatViewModel::clearError,
                 onNewConversation = { startFreshConversation() },
+                onStartNewSession = chatViewModel::startNewSessionFromOverflow,
                 onOpenConversations = if (showListButton) {
                     // the list is not a destination, it is a panel.
                     // du bord, comme le contrôle de la barre, l'ouvre donc au lieu d'ouvrir la

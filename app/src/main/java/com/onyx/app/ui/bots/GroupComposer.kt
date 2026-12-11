@@ -56,6 +56,7 @@ import com.onyx.app.ui.design.Symbols
 import com.onyx.app.ui.design.onyxClickable
 import com.onyx.app.ui.theme.LocalOnyxTheme
 import com.onyx.app.voice.SpeechEngine
+import com.onyx.app.voice.dictationFailureEndsIt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -292,16 +293,6 @@ fun GroupComposer(
         }
     }
 
-    fun toggleDictation() {
-        if (dictating) {
-            speechEngine.stop()
-        } else {
-            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-            if (granted) beginDictation() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
-
     /** Ends the dictation where it stands; what it heard is already in the draft. */
     fun stopDictating() {
         dictating = false
@@ -310,8 +301,32 @@ fun GroupComposer(
         speechEngine.cancel()
     }
 
+    fun toggleDictation() {
+        if (dictating) {
+            // The flags fall in [stopDictating], not when the engine answers: a
+            // recogniser that never started has no answer to give, and `stop()`
+            // alone left the field on « Listening… » for ever (the reported trap).
+            stopDictating()
+        } else {
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            if (granted) beginDictation() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     LaunchedEffect(speechState, dictating) {
         if (!dictating) return@LaunchedEffect
+        // **A recogniser that failed to start ends the dictation at once** — same
+        // rule as the chat field (`dictationFailureEndsIt`): its state carries the
+        // failure with `isFinal` still false, and `isFinal` was the only exit here.
+        // The problem stays on screen; the field is a text field again.
+        if (dictationFailureEndsIt(speechState)) {
+            speechState.problem?.let { problem = it }
+            dictating = false
+            dictationOpened = false
+            dictationBase = null
+            return@LaunchedEffect
+        }
         if (!dictationOpened) {
             if (!speechState.isListening) return@LaunchedEffect
             dictationOpened = true

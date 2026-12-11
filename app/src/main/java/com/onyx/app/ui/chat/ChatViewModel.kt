@@ -29,6 +29,7 @@ import com.onyx.app.data.net.HermesServeChat
 import com.onyx.app.data.net.ServeRpc
 import com.onyx.app.data.net.ServeClient
 import com.onyx.app.data.net.ServeSessionsApi
+import com.onyx.app.data.net.SessionMint
 import com.onyx.app.data.net.CardLookup
 import com.onyx.app.data.net.ServeSessionMessages
 import com.onyx.app.data.net.ServeSessionMessages.Companion.THREAD_PAGE
@@ -1175,6 +1176,19 @@ class ChatViewModel(
     }
 
     /**
+     * The way out of a conversation the server refuses to read (its « grown too large »
+     * notice, [ContextOverflowNotice]): a **new conversation** — which mints a fresh
+     * server session on its first turn — with the last question already in the field,
+     * so one tap sends it again. The conversation being left is kept whole in the list:
+     * its history is not deleted, on either side.
+     */
+    fun startNewSessionFromOverflow() {
+        val lastQuestion = _state.value.messages.lastOrNull { it.isQuestion }?.text
+        newConversation()
+        if (!lastQuestion.isNullOrBlank()) onInputChange(lastQuestion)
+    }
+
+    /**
      * Reopens a saved conversation. A turn still in progress in another conversation keeps
      * writing: it is found whole on return.
      */
@@ -2312,7 +2326,36 @@ class ChatViewModel(
                     HermesServeChat(server, channel.asChatChannel(), ownsLink = false)
                         .stream(effectiveRequest, serverSessionId, departure) { runtimeSessionId = it }
                 }
-                else -> ChatCompletionsClient(server).stream(effectiveRequest)
+                else -> {
+                    // **A brand-new conversation mints its session first** ([SessionMint]).
+                    // Without an identifier, the gateway derives the session from the
+                    // fingerprint of the first message (`_derive_chat_session_id`), so two
+                    // conversations opening with the same words (« Hola ») landed on the
+                    // **same** session, history included — a « new conversation » did not
+                    // always rotate (proven in the bench, 2026-12-11: a fresh « Hola »
+                    // joined an 83-message session from the day before). A minted session
+                    // is empty and unique, and the turn resumes it by header. Only a
+                    // first turn qualifies: a request that already carries a thread (a
+                    // branch, a restore) keeps the derived behaviour, because a resumed
+                    // session makes the gateway read **its** history instead of the body
+                    // the app sends. The mint needs the entry's key — it is the
+                    // credential the route accepts, and the same one the session header
+                    // requires. A failed mint changes nothing: the turn leaves without
+                    // a header, as before.
+                    val minted = if (serverSessionId == null && request.history.size <= 1 &&
+                        server.effectiveApiKey.isNotBlank()
+                    ) {
+                        runCatching { SessionMint(server).mint() }.getOrNull()
+                    } else {
+                        null
+                    }
+                    if (minted != null) {
+                        serverSessionId = minted
+                        ChatCompletionsClient(server).stream(effectiveRequest.copy(sessionId = minted))
+                    } else {
+                        ChatCompletionsClient(server).stream(effectiveRequest)
+                    }
+                }
             }
         }
     }
