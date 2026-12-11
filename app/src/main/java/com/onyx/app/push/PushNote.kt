@@ -22,6 +22,11 @@ import kotlinx.serialization.json.jsonPrimitive
  * `r` is its place), `z` "drawer" when another device keeps the job's runs quiet, and
  * `o` the goal a check-in belongs to (such a note is the goal's, never a briefing).
  * For a routine note, `d` is the agent's name and `w` is its state ("failed"), not who waits.
+ *
+ * An `ideas` note's own fields (plugin 1.9+, R5): `i` the offer's id, `d` the agent's
+ * name, `p` its profile, and `y` the ideas themselves, each `{t, w, r}` — a heading,
+ * why it would, and the request Do It sends. Its `z` is "drawer" or "away" (the push
+ * was sealed for a device not in use); either way the note is a quiet one.
  */
 data class PushNote(
     val version: Int,
@@ -55,7 +60,11 @@ data class PushNote(
     val drawer: Boolean = false,
     /** The goal a check-in belongs to (its `o`); empty unless the note is a goal's. */
     val goal: String = "",
+    /** The ideas an `ideas` note offers (its `y`); empty for any other note. */
+    val ideas: List<Idea> = emptyList(),
 ) {
+    /** One offered idea on the wire: its heading, why the agent would, and the ask. */
+    data class Idea(val title: String?, val why: String?, val request: String?)
     /** What a notification shows for this note: title, optional subtitle, body. */
     data class Filled(val title: String, val subtitle: String?, val body: String)
 
@@ -104,6 +113,16 @@ data class PushNote(
         // The kinds whose wording is the note's own title and body, carried as-is.
         "widget", "group", "group_wait", "routine" ->
             Filled(title.ifEmpty { "Redde" }, null, plain(body).ifEmpty { body })
+        // An agent's ideas (R5): its name and how many, the first few as bullets —
+        // a quiet note, as the reference posts it (its passive level).
+        "ideas" -> {
+            val count = ideas.size
+            val heading = if (detail.isNotEmpty()) "$detail has $count ideas for you"
+            else "Your agent has $count ideas for you"
+            val bullets = ideas.mapNotNull { it.title ?: it.request }.take(5)
+                .joinToString("\n") { "• $it" }
+            Filled(heading, null, bullets)
+        }
         else -> null
     }
 
@@ -148,6 +167,7 @@ data class PushNote(
                 place = root.str("r"),
                 drawer = root.str("z") == "drawer",
                 goal = root.str("o"),
+                ideas = root.ideas("y"),
             )
         }
 
@@ -199,4 +219,15 @@ private fun JsonObject.long(key: String): Long? =
 private fun JsonObject.strList(key: String): List<String> =
     (this[key] as? kotlinx.serialization.json.JsonArray)?.mapNotNull {
         (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+    } ?: emptyList()
+
+/** An `ideas` note's offered ideas (its `y`): each an object of `t`, `w`, `r`. */
+private fun JsonObject.ideas(key: String): List<PushNote.Idea> =
+    (this[key] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { element ->
+        val row = element as? JsonObject ?: return@mapNotNull null
+        PushNote.Idea(
+            title = row.str("t").ifEmpty { null },
+            why = row.str("w").ifEmpty { null },
+            request = row.str("r").ifEmpty { null },
+        )
     } ?: emptyList()

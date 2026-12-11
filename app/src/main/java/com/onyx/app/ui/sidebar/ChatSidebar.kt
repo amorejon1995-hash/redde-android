@@ -309,6 +309,11 @@ internal fun ChatSidebar(
      */
     briefingsSection: (@Composable () -> Unit)? = null,
     /**
+     * **La section Ideas** (R5) : le deck des idées des agents, au-dessus du deck
+     * Briefings, dans le même en-tête. Absente, rien ne se dessine.
+     */
+    ideasSection: (@Composable () -> Unit)? = null,
+    /**
      * **La rangée Today des listes** (R3) : les tuiles des listes du Hermes, au-dessus des
      * projets, dans l'en-tête qui défile avec la liste. Absente, rien ne se dessine.
      */
@@ -513,6 +518,11 @@ internal fun ChatSidebar(
                             // (R3) : elles défilent avec la liste, comme les tuiles et les
                             // projets — la place que la référence leur donne en haut de sa
                             // liste de conversations, les briefings au-dessus de tout.
+                            // **Le deck Ideas (R5)** les précède : ce que les agents
+                            // proposent d'eux-mêmes, au-dessus de ce qu'ils rapportent.
+                            if (ideasSection != null) {
+                                item(key = "ideas-section") { ideasSection() }
+                            }
                             if (briefingsSection != null) {
                                 item(key = "briefings-section") { briefingsSection() }
                             }

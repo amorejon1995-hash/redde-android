@@ -284,6 +284,10 @@ private enum class Route {
     // (a page of Settings: the daily jobs' switches, the other jobs that brief,
     // what a briefing's tap opens).
     BRIEFINGS, YOUR_DAY,
+    // **R5 — Proactive**: Follow-Through and Things to Keep in Mind, two pages of
+    // Your Day (what the agent follows up on, and what is always true for the
+    // person), each kept on the Hermes and read through the plugin.
+    FOLLOW_THROUGH, KEEP_IN_MIND,
 }
 
 /** The sidebar's **tiles**: the app's screens, two per row. Each label opens a
@@ -696,6 +700,52 @@ fun OnyxApp() {
                 }
             },
         )
+        // **Ideas (R5).** Their store is this phone's, keyed by the server's id —
+        // the same scope the push service files an idea under when its note lands.
+        // A card's clear rides the briefings store's queue (one `cleared` channel
+        // for both), and its Later word is WorkManager's, the house's clock.
+        val ideaStore = remember(context) {
+            com.onyx.app.data.local.IdeaStore(context.applicationContext)
+        }
+        val ideasViewModel: com.onyx.app.ui.ideas.IdeasViewModel = viewModel(
+            key = "ideas-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.ideas.IdeasViewModel(
+                        config = state.server,
+                        store = ideaStore,
+                        briefingStore = briefingStore,
+                        scope = state.server.id,
+                        deviceIds = {
+                            com.onyx.app.push.PushVault(context.applicationContext).pairings()
+                                .filter { it.serverId == state.server.id }
+                                .map { it.id }
+                        },
+                        scheduleReturn = { idea, until ->
+                            com.onyx.app.notifications.LaterReturnScheduler.schedule(
+                                context.applicationContext, state.server.id,
+                                idea.id, idea.agent, idea.title, until,
+                            )
+                        },
+                        cancelReturn = { ideaId ->
+                            com.onyx.app.notifications.LaterReturnScheduler.cancel(
+                                context.applicationContext, ideaId,
+                            )
+                        },
+                    )
+                }
+            },
+        )
+        // **Proactive's settings (R5)**: the dial, Follow-Through and the kept
+        // facts — nothing kept on the phone but the reading.
+        val proactiveViewModel: com.onyx.app.ui.proactive.ProactiveViewModel = viewModel(
+            key = "proactive-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.proactive.ProactiveViewModel(config = state.server)
+                }
+            },
+        )
         // **R3 — the surfaces re-read the plugin when the list appears**, the rhythm the
         // reference keeps (its list refreshes on appear): the sidebar opening, and a page
         // carried in it closing back to the list. A goal agreed in the chat, or a list the
@@ -708,6 +758,7 @@ fun OnyxApp() {
                 listsViewModel.refresh()
                 briefingsViewModel.cameForward()
                 dailyJobsViewModel.load()
+                ideasViewModel.reload()
             }
         }
         // A briefing's notification, tapped (filed by MainActivity): its sheet opens
@@ -1944,6 +1995,49 @@ fun OnyxApp() {
             // The bot's chat is open: what it said is seen, like the reference's `activity.botSeen`.
             botsViewModel.markBotSeen(bot)
             navTo(Route.CHAT.name)
+        }
+
+        // **R5 — an idea taken (Do It)**: the card goes off the deck first, then
+        // its request is sent to the agent that offered it, as the person's
+        // message, in that bot's chat — the bot of its profile where the roster
+        // still has it, the main agent where it is gone (the reference's
+        // `takeIdea` over `Conversation.take`).
+        val takeIdea: (com.onyx.app.data.model.AgentIdea) -> Unit = { idea ->
+            ideasViewModel.take(idea)
+            val bot = if (idea.profile != "default") {
+                botsState.bots.firstOrNull { botProfileName(it) == idea.profile }
+            } else {
+                null
+            }
+            val target = bot
+                ?: botsState.bots.firstOrNull { it.isDefault }
+                ?: botsState.bots.firstOrNull()
+            if (target != null) {
+                openBotChat(target)
+                chatViewModel.setBotProfile(
+                    if (bot != null) idea.profile else botProfileName(target),
+                )
+                chatViewModel.sendText(
+                    com.onyx.app.data.model.AgentIdea.message(idea),
+                    clearInput = false,
+                )
+                sidebarState.close()
+            } else {
+                // **The roster itself is unavailable** (this entry cannot list
+                // the bots — the relay answers 503 to the profiles route in key
+                // mode): the reference still opens the conversation OF the
+                // idea's profile and sends, the main agent's for "default". A
+                // new conversation under that profile is the same door, minus
+                // the roster's name for it.
+                navTo(Route.CHAT.name)
+                chatViewModel.newConversation()
+                chatViewModel.setBotProfile(idea.profile)
+                chatViewModel.sendText(
+                    com.onyx.app.data.model.AgentIdea.message(idea),
+                    clearInput = false,
+                )
+                sidebarState.close()
+            }
         }
 
         // "Mark as Read" / "Mark as Unread" for a conversation, like the reference's `setUnread`:
@@ -3285,6 +3379,17 @@ fun OnyxApp() {
                     com.onyx.app.ui.briefings.BriefingsSection(
                         viewModel = briefingsViewModel,
                         onOpenAll = { panePush(Route.BRIEFINGS.name) },
+                    )
+                },
+                // **R5 — the ideas' deck**, above the briefings': what the agents
+                // offer on their own. Do It takes the card off the deck and sends
+                // its request to the agent that offered it, in its chat (the
+                // reference's `takeIdea`: the bot of its profile, the main agent
+                // where that bot is gone).
+                ideasSection = {
+                    com.onyx.app.ui.ideas.IdeasSection(
+                        viewModel = ideasViewModel,
+                        onTake = takeIdea,
                     )
                 },
                 // **R3 — the Today row of lists and the Goals section**, drawn in the
@@ -4671,6 +4776,8 @@ fun OnyxApp() {
                 com.onyx.app.ui.briefings.YourDayScreen(
                     briefingsViewModel = briefingsViewModel,
                     dailyJobsViewModel = dailyJobsViewModel,
+                    ideasViewModel = ideasViewModel,
+                    proactiveViewModel = proactiveViewModel,
                     briefings = briefingsViewModel.all,
                     tapsOpenRun = tapsOpenRun,
                     onTapsOpenRunChange = { on ->
@@ -4683,7 +4790,25 @@ fun OnyxApp() {
                         sidebarState.open()
                         navTo(Route.CHAT.name)
                     },
+                    onOpenFollowThrough = { navTo(Route.FOLLOW_THROUGH.name) },
+                    onOpenKeepInMind = { navTo(Route.KEEP_IN_MIND.name) },
                     onBack = { if (!navBack()) navTo(Route.SETTINGS.name) },
+                )
+            }
+
+            // **R5 — Follow-Through and Things to Keep in Mind**: pages of Your
+            // Day, and their back returns there.
+            Route.FOLLOW_THROUGH -> {
+                com.onyx.app.ui.proactive.FollowThroughScreen(
+                    viewModel = proactiveViewModel,
+                    onBack = { if (!navBack()) navTo(Route.YOUR_DAY.name) },
+                )
+            }
+
+            Route.KEEP_IN_MIND -> {
+                com.onyx.app.ui.proactive.KeepInMindScreen(
+                    viewModel = proactiveViewModel,
+                    onBack = { if (!navBack()) navTo(Route.YOUR_DAY.name) },
                 )
             }
 
@@ -5485,6 +5610,27 @@ fun OnyxApp() {
                                 sidebarState.close()
                             }
                         },
+                    )
+                }
+            }
+        }
+
+        // **R5 — an idea, whole.** Its sheet stands over the list, as a briefing's
+        // does; Do It leaves for that agent's chat with its request sent, the same
+        // taking as the deck's.
+        val ideasUiState by ideasViewModel.state.collectAsStateWithLifecycle()
+        val openIdea = ideasViewModel.open
+        if (openIdea != null) {
+            com.onyx.app.ui.design.HouseSheet(
+                onDismiss = { ideasViewModel.closeSheet() },
+                title = null,
+            ) {
+                androidx.compose.runtime.key(openIdea.id) {
+                    com.onyx.app.ui.ideas.IdeaSheet(
+                        viewModel = ideasViewModel,
+                        idea = openIdea,
+                        onClose = { ideasViewModel.closeSheet() },
+                        onTake = takeIdea,
                     )
                 }
             }

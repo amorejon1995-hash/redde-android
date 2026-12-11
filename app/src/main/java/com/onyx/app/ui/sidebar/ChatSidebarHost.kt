@@ -153,6 +153,8 @@ internal fun ChatSidebarHost(
     destinationContent: (@Composable () -> Unit)? = null,
     /** La section Briefings (R4), construite par l'appelant ; voir [ChatSidebar.briefingsSection]. */
     briefingsSection: (@Composable () -> Unit)? = null,
+    /** La section Ideas (R5), construite par l'appelant ; voir [ChatSidebar.ideasSection]. */
+    ideasSection: (@Composable () -> Unit)? = null,
     /** La rangée Today des listes (R3), construite par l'appelant ; voir [ChatSidebar.todayLists]. */
     todayLists: (@Composable () -> Unit)? = null,
     /** La section Goals (R3), construite par l'appelant ; voir [ChatSidebar.goalsSection]. */
@@ -491,6 +493,7 @@ internal fun ChatSidebarHost(
         destination = destination,
         destinationContent = destinationContent,
         briefingsSection = briefingsSection,
+        ideasSection = ideasSection,
         todayLists = todayLists,
         goalsSection = goalsSection,
         modifier = modifier,

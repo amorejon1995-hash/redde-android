@@ -578,6 +578,17 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/briefings/JobSheets.kt",
                 "app/src/main/java/com/onyx/app/ui/briefings/YourDayScreen.kt",
             ),
+            // **Proactive (R5)** : le deck des idées des agents et sa feuille, et les
+            // pages de Your Day que le plugin tient — Follow-Through, Things to Keep
+            // in Mind, et le cadran Agents Bring Up (dans KeepInMindScreen).
+            "Proactive (R5)" to listOf(
+                "app/src/main/java/com/onyx/app/ui/ideas/IdeaSheet.kt",
+                "app/src/main/java/com/onyx/app/ui/ideas/IdeaViews.kt",
+                "app/src/main/java/com/onyx/app/ui/ideas/IdeasViewModel.kt",
+                "app/src/main/java/com/onyx/app/ui/proactive/FollowThroughScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/proactive/KeepInMindScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/proactive/ProactiveViewModel.kt",
+            ),
             "Kanban" to listOf(
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanSwipe.kt",

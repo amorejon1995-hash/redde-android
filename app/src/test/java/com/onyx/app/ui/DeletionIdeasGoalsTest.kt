@@ -54,7 +54,12 @@ class DeletionIdeasGoalsTest {
         "goalProgressLabel",
         "\"IDEAS_TAB\"",
         "\"GOALS_TAB\"",
-        "\"ideas\"",
+        // **Amendement R5 (2026-12-11, ordre du propriétaire : le port de la référence
+        // 2.7 « Proactive »)** : le littéral `"ideas"` n'est plus interdit — c'est le
+        // **genre de note du fil** `redde-push` pour les offres d'idées des agents
+        // (`PushNote`, `IdeasIntake`), pas l'onglet supprimé. L'onglet, ses routes et
+        // ses destinations restent interdits ci-dessus ; `"goals"` le reste aussi —
+        // rien dans le port n'en a besoin.
         "\"goals\"",
     )
 

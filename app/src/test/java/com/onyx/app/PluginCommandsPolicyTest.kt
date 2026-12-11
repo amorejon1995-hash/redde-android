@@ -41,6 +41,28 @@ class PluginCommandsPolicyTest {
     }
 
     @Test
+    fun `les lectures de R5 sont des lectures, ses ecritures n'en sont pas`() {
+        // R5 (Proactive): the follow-through state, the kept facts, the blocked
+        // headings and the dial are read back — they may cross over.
+        assertTrue(PluginCommands.isRead("follow list"))
+        assertTrue(PluginCommands.isRead("facts list"))
+        assertTrue(PluginCommands.isRead("ideas blocked"))
+        assertTrue(PluginCommands.isRead("proactive"))
+        assertTrue(PluginCommands.isRead("jobs"))
+        assertTrue(PluginCommands.isRead("cleared since 12"))
+        // Its changes are said once: a switch flipped twice, a fact added twice.
+        assertFalse(PluginCommands.isRead("follow set mail off"))
+        assertFalse(PluginCommands.isRead("follow drop m1"))
+        assertFalse(PluginCommands.isRead("facts add abc"))
+        assertFalse(PluginCommands.isRead("facts remove abc"))
+        assertFalse(PluginCommands.isRead("proactive set less"))
+        assertFalse(PluginCommands.isRead("ideas block abc"))
+        assertFalse(PluginCommands.isRead("ideas unblock abc"))
+        assertFalse(PluginCommands.isRead("ideas touched default"))
+        assertFalse(PluginCommands.isRead("cleared - a,b"))
+    }
+
+    @Test
     fun `le dispatch renvoie le premier resultat pour une ecriture`() {
         val source = File("src/main/java/com/onyx/app/push/PluginCommands.kt").readText()
         assertTrue(

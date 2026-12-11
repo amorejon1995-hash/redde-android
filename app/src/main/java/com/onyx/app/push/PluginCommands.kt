@@ -149,19 +149,26 @@ class PluginCommands(private val server: ServerConfig) {
         const val PLUGIN_NAME = "redde-push"
 
         /**
-         * The plugin commands that only **read**: the two list dumps (`goals list`,
-         * `lists list`). Everything else in the grammar changes state on the server, so
-         * [dispatchAuto] treats anything that is not a known read as a write — a new
-         * command verb defaults to the safe side (sent once), never to the retrying side.
+         * The plugin commands that only **read**: the list dumps (`goals list`,
+         * `lists list`, and R5's `follow list`, `facts list`, `ideas blocked`), the
+         * job choices (`jobs`), the clears asked after (`cleared since`), and the
+         * proactivity dial (`proactive`). Everything else in the grammar changes
+         * state on the server, so [dispatchAuto] treats anything that is not a
+         * known read as a write — a new command verb defaults to the safe side
+         * (sent once), never to the retrying side.
          */
         fun isRead(arg: String): Boolean {
             val words = arg.trim().split(Regex("\\s+"))
             if (words.isEmpty()) return false
             // `jobs` alone reads every job's choice (R4); it changes nothing.
             if (words == listOf("jobs")) return true
+            // `proactive` alone reads the Agents Bring Up dial (R5); it changes nothing.
+            if (words == listOf("proactive")) return true
             if (words.size < 2) return false
             val head = words[0] + " " + words[1]
-            return head == "goals list" || head == "lists list" || head == "cleared since"
+            return head == "goals list" || head == "lists list" || head == "cleared since" ||
+                // R5's reads: the follow-through state, the kept facts, the blocked headings.
+                head == "follow list" || head == "facts list" || head == "ideas blocked"
         }
 
         private val JSON_MEDIA = "application/json".toMediaType()

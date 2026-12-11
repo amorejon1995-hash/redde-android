@@ -135,6 +135,14 @@ class MainActivity : FragmentActivity() {
         if (intent.getBooleanExtra(EXTRA_BRIEFING_NOTE, false)) {
             takeBriefingNote()
         }
+        // QA seam (R5): `am start -e onyx.ideaNote true` files the note waiting in
+        // `idea-note.json` through the very intake a push takes — parse, store,
+        // deck. The bench's emulator has no Play services, so no FCM token and no
+        // pairing: this is how a real note, composed by the person's own Hermes,
+        // is carried the last step. Absent the extra, nothing.
+        if (intent.getBooleanExtra(EXTRA_IDEA_NOTE, false)) {
+            takeIdeaNote()
+        }
         when (intent.action) {
             com.onyx.app.push.PushNotifier.ACTION_BRIEFING -> {
                 // A briefing's notification, tapped: that briefing (or its run's chat,
@@ -244,6 +252,29 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * The ideas QA seam's other half (`onyx.ideaNote`): read `idea-note.json` from
+     * the app's external files, parse it as the push note it is, and file it
+     * through the same intake (`IdeasIntake` + the store's `take`) a real push
+     * takes, under the active server's scope. The file is removed either way.
+     */
+    private fun takeIdeaNote() {
+        val file = java.io.File(getExternalFilesDir(null), "idea-note.json")
+        com.onyx.app.di.AppContainer.processScope.launch {
+            try {
+                if (!file.exists()) return@launch
+                val text = file.readText()
+                file.delete()
+                val note = com.onyx.app.push.PushNote.parse(text) ?: return@launch
+                val ideas = com.onyx.app.push.IdeasIntake.ideasFrom(note) ?: return@launch
+                val scope = com.onyx.app.di.AppContainer.servers.activeServer.value.id
+                com.onyx.app.data.local.IdeaStore(applicationContext).take(scope, ideas)
+            } catch (error: Exception) {
+                // The seam is a bench lever: a bad file files nothing, and says nothing.
+            }
+        }
+    }
+
     private fun sharedStream(intent: Intent): Uri? {
         val clip = intent.clipData
         if (clip != null && clip.itemCount > 0) return clip.getItemAt(0).uri
@@ -308,6 +339,9 @@ class MainActivity : FragmentActivity() {
 
         /** The briefing QA seam's extra (`onyx.briefingNote`); see `intake`. */
         const val EXTRA_BRIEFING_NOTE = "onyx.briefingNote"
+
+        /** The ideas QA seam's extra (`onyx.ideaNote`); see `takeIdeaNote`. */
+        const val EXTRA_IDEA_NOTE = "onyx.ideaNote"
 
         /** The "take a note" shortcut (French UI string « prendre une note ») (quick capture). */
         const val ACTION_CAPTURE = "com.onyx.app.action.CAPTURE"

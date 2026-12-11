@@ -44,6 +44,7 @@ import com.onyx.app.ui.design.Symbols
 import com.onyx.app.ui.design.onyxClickable
 import com.onyx.app.ui.localization.BasicText
 import com.onyx.app.ui.theme.LocalOnyxTheme
+import kotlinx.coroutines.launch
 
 /** Each daily job's face (the reference's own symbols). */
 private fun DailyJob.symbol(): Int = when (name) {
@@ -65,16 +66,23 @@ private fun DailyJob.symbol(): Int = when (name) {
 fun YourDayScreen(
     briefingsViewModel: BriefingsViewModel,
     dailyJobsViewModel: DailyJobsViewModel,
+    ideasViewModel: com.onyx.app.ui.ideas.IdeasViewModel,
+    proactiveViewModel: com.onyx.app.ui.proactive.ProactiveViewModel,
     briefings: List<AgentBriefing>,
     tapsOpenRun: Boolean,
     onTapsOpenRunChange: (Boolean) -> Unit,
     onOpenPastBriefings: () -> Unit,
+    onOpenFollowThrough: () -> Unit,
+    onOpenKeepInMind: () -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
     val dailyState by dailyJobsViewModel.state.collectAsState()
     val pageDaily = dailyJobsViewModel.pageDaily
     if (pageDaily != null) {
-        DailyJobPage(daily = pageDaily, viewModel = dailyJobsViewModel, onBack = { dailyJobsViewModel.closePage() })
+        DailyJobPage(
+            daily = pageDaily, viewModel = dailyJobsViewModel, ideasViewModel = ideasViewModel,
+            onBack = { dailyJobsViewModel.closePage() },
+        )
         return
     }
 
@@ -112,6 +120,10 @@ fun YourDayScreen(
                 style = TextStyle(fontSize = 15.sp, color = theme.secondaryText),
             )
         }
+
+        // **Agents Bring Up (R5)**: the page's first section, as the reference's
+        // is — one dial for what every agent brings up on its own.
+        com.onyx.app.ui.proactive.AgentsBringUpSection(viewModel = proactiveViewModel)
 
         // The six, as switches.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -251,6 +263,38 @@ fun YourDayScreen(
                 OnyxSwitch(checked = tapsOpenRun, onCheckedChange = onTapsOpenRunChange)
             }
         }
+
+        // **Keeping Watch (R5)**: what the agent follows up on, and what it keeps
+        // in mind — the reference's section of the page, with its two rows here.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BasicText(
+                OnyxLocalization["Keeping Watch"],
+                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.secondaryText),
+            )
+            listOf(
+                Triple(Symbols.Tray, "Follow-Through", onOpenFollowThrough),
+                Triple(Symbols.Lightbulb, "Things to Keep in Mind", onOpenKeepInMind),
+            ).forEach { (symbol, title, open) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(OnyxSpace.FormCorner))
+                        .background(theme.surfaceColor)
+                        .onyxClickable(onClick = open)
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OnyxIcon(symbol, tint = theme.secondaryText, size = 18.dp)
+                    BasicText(
+                        OnyxLocalization[title],
+                        style = TextStyle(fontSize = 16.sp, color = theme.textColor),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OnyxIcon(Symbols.ChevronRight, tint = theme.tertiaryText, size = 13.dp)
+                }
+            }
+        }
     }
 
     pickingJob?.let { briefing ->
@@ -288,6 +332,7 @@ fun YourDayScreen(
 private fun DailyJobPage(
     daily: DailyJob,
     viewModel: DailyJobsViewModel,
+    ideasViewModel: com.onyx.app.ui.ideas.IdeasViewModel,
     onBack: () -> Unit,
 ) {
     val theme = LocalOnyxTheme.current
@@ -508,6 +553,74 @@ private fun DailyJobPage(
                 }
             }
         }
+        // Morning Ideas keeps what the person said not to suggest (R5).
+        if (daily.name == com.onyx.app.data.model.MorningIdeas.NAME) {
+            NotSuggestedSection(ideasViewModel = ideasViewModel)
+        }
         Spacer(Modifier.weight(1f))
+    }
+}
+
+/**
+ * **Morning Ideas › Not Suggested** (R5): what the person said not to suggest
+ * (Don't Suggest This on an idea), kept on the Hermes for every agent; each one
+ * let back in from here. Shown only where there is something to show.
+ */
+@Composable
+private fun NotSuggestedSection(ideasViewModel: com.onyx.app.ui.ideas.IdeasViewModel) {
+    val theme = LocalOnyxTheme.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var titles by remember { mutableStateOf<List<String>?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        titles = ideasViewModel.blockedList()
+    }
+
+    val shown = titles
+    if (shown != null && shown.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BasicText(
+                OnyxLocalization["Not Suggested"],
+                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.secondaryText),
+            )
+            shown.forEach { title ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(OnyxSpace.FormCorner))
+                        .background(theme.surfaceColor)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BasicText(
+                        title,
+                        style = TextStyle(fontSize = 15.sp, color = theme.textColor),
+                        modifier = Modifier.weight(1f),
+                    )
+                    OnyxIcon(
+                        Symbols.Xmark, tint = theme.tertiaryText, size = 13.dp,
+                        modifier = Modifier.onyxClickable {
+                            titles = shown - title
+                            problem = null
+                            scope.launch {
+                                if (!ideasViewModel.unblock(title)) {
+                                    problem = OnyxLocalization["Couldn't reach your Hermes. Try again in a moment."]
+                                    titles = ideasViewModel.blockedList()
+                                }
+                            }
+                        }.padding(4.dp),
+                    )
+                }
+            }
+            BasicText(
+                OnyxLocalization["You said not to suggest these (Don't Suggest This on an idea). Your agents leave out ideas like them. Take one off to let it back in."],
+                style = TextStyle(fontSize = 12.sp, color = theme.tertiaryText),
+            )
+            problem?.let {
+                BasicText(it, style = TextStyle(fontSize = 12.sp, color = theme.warning))
+            }
+        }
     }
 }

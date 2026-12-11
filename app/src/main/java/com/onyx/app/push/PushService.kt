@@ -35,6 +35,9 @@ class PushService(
     /** The briefings this phone keeps, by connection: a `routine`/`brief` note is kept here as it arrives. */
     private val briefingStore = com.onyx.app.data.local.BriefingStore(context)
 
+    /** The ideas this phone keeps, by connection (R5): an `ideas` note is kept here as it arrives. */
+    private val ideaStore = com.onyx.app.data.local.IdeaStore(context)
+
     private val _pairings = MutableStateFlow(vault.pairings())
     val pairings: StateFlow<List<PushPairing>> = _pairings
 
@@ -369,9 +372,22 @@ class PushService(
                             // Cleared on another of the person's devices: its briefing
                             // here is read too (the parity NoteClears keeps).
                             briefingStore.markReadNotes(pairing.serverId, note.clearedIds.toSet())
+                            // And its ideas dealt with there are gone from the deck
+                            // here (the same clear, by the cards' own clear ids).
+                            ideaStore.removeCleared(pairing.serverId, note.clearedIds.toSet())
                         }
                         note.kind == "call" -> PushNotifier.postCall(context, pairing, note)
                         else -> {
+                            // An agent's ideas are kept first (the deck is their
+                            // surface), then posted quietly, as the reference posts
+                            // them: a passive note, never a banner.
+                            val ideas = IdeasIntake.ideasFrom(note)
+                            if (ideas != null) {
+                                if (ideaStore.take(pairing.serverId, ideas)) {
+                                    PushNotifier.post(context, pairing, note, quiet = true)
+                                }
+                                return@launch
+                            }
                             // A briefing is kept first (its job's choice may silence it),
                             // then posted as its choice says: quietly to the drawer, or
                             // not at all for a job the person said not to show.

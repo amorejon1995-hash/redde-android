@@ -234,6 +234,22 @@ object TableDesRetours {
             support = SUPPORT_BRANCHE,
         ),
         RetourRoute(
+            route = "FOLLOW_THROUGH",
+            ecran = "Follow-Through — ce que l'agent suit (R5)",
+            nature = NatureRetour.PILE,
+            declaration = "onBack = { if (!navBack()) navTo(Route.YOUR_DAY.name) }",
+            repli = "YOUR_DAY",
+            support = SUPPORT_BRANCHE,
+        ),
+        RetourRoute(
+            route = "KEEP_IN_MIND",
+            ecran = "Things to Keep in Mind — les faits gardés (R5)",
+            nature = NatureRetour.PILE,
+            declaration = "onBack = { if (!navBack()) navTo(Route.YOUR_DAY.name) }",
+            repli = "YOUR_DAY",
+            support = SUPPORT_BRANCHE,
+        ),
+        RetourRoute(
             route = "CODE",
             ecran = "l'écran Code (sessions)",
             nature = NatureRetour.PILE,
