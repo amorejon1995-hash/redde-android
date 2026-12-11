@@ -7,6 +7,10 @@
          `NomEtIconeDuLanceurTest`. -->
     <string name="app_name">Redde</string>
     <string name="widget_description">The last answer, or the one on its way.</string>
+    <string name="widget_needs_you_description">What is waiting on you.</string>
+    <string name="widget_lists_description">Your lists, and what is still open.</string>
+    <string name="widget_goals_description">Your goals, and their steps.</string>
+    <string name="widget_your_day_description">What is due today.</string>
     <string name="shortcut_ask_short">Ask Redde</string>
     <string name="shortcut_ask_long">Ask Redde a question</string>
     <string name="shortcut_talk_short">Talk to Redde</string>

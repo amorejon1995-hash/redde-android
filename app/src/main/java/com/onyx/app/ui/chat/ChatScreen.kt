@@ -11,6 +11,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import com.onyx.app.ui.localization.BasicText
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -249,6 +254,37 @@ fun ChatScreen(
     onBranch: (com.onyx.app.data.model.ChatMessage) -> Unit = {},
     onConfirmBranch: () -> Unit = {},
     onCancelBranch: () -> Unit = {},
+    /**
+     * **« Make This a Routine »** (R6) : le « ⋯ » d'un message, offert seulement là où
+     * la référence l'offre — le chat de l'agent principal, avec une session, et pas
+     * pendant qu'une réponse entre. L'écran appelant tient la feuille.
+     */
+    onMakeRoutine: (com.onyx.app.data.model.ChatMessage) -> Unit = {},
+    /** **« Start a Side Chat »** (R6) : une conversation à propos de ce message. */
+    onStartSideChat: (com.onyx.app.data.model.ChatMessage) -> Unit = {},
+    /**
+     * **La citation d'un side chat qui commence** (R6) : le message cité, montré
+     * au-dessus du compositeur tant que le premier message n'est pas parti.
+     */
+    sideQuote: String? = null,
+    /** La croix de la citation : le side chat ne commence pas. */
+    onDismissSideQuote: () -> Unit = {},
+    /**
+     * **La frange d'un side chat ouvert** (R6) : le titre du chat parent, et le
+     * retour vers lui. `null` quand ce fil n'est pas un side chat.
+     */
+    sideParentTitle: String? = null,
+    onOpenSideParent: () -> Unit = {},
+    /** Les side chats de CE fil (leur « à propos »), pour la frange du parent. */
+    sideChildren: List<String> = emptyList(),
+    onOpenSideChild: (Int) -> Unit = {},
+    /**
+     * **Your own chat background** (R6) : le fichier de la photo choisie dans
+     * Réglages → Apparence, et la part d'elle qui transparaît sous la matière
+     * de la page (`chatBackgroundShows` de la référence, 0,35 par défaut).
+     * `null` : aucune photo, la matière seule, comme avant.
+     */
+    chatBackground: Pair<String, Double>? = null,
     /** The restore notice has been shown: it does not replay. */
     onConsumeRestoreNotice: () -> Unit = {},
     onOpenPhotos: (List<com.onyx.app.data.model.Attachment>, Int) -> Unit = { _, _ -> },
@@ -1041,7 +1077,43 @@ fun ChatScreen(
             // plate filled the void with an assumed page colour (measured: a flat fill
             // `#FCFCFD`/`#707072`, indifferent to the page). Placed here, it is **what the pane
             // samples**: the plate shows the page it covers, tint and grain included.
-            Box(Modifier.matchParentSize().matierePage(theme))
+            //
+            // **R6 — the person's own picture under it**: the photo at the bottom, the
+            // theme's page colour over it at (1 − shows), so the thread stays readable
+            // exactly as much as Settings says (`ChatBackground` on the reference).
+            val backgroundBitmap: androidx.compose.ui.graphics.ImageBitmap? =
+                remember(chatBackground?.first) {
+                    val path = chatBackground?.first ?: return@remember null
+                    runCatching {
+                        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        android.graphics.BitmapFactory.decodeFile(path, bounds)
+                        val options = android.graphics.BitmapFactory.Options().apply {
+                            var sample = 1
+                            while (bounds.outWidth / sample > 1440) sample *= 2
+                            inSampleSize = sample
+                        }
+                        android.graphics.BitmapFactory.decodeFile(path, options)
+                            ?.asImageBitmap()
+                    }.getOrNull()
+                }
+            if (chatBackground != null && backgroundBitmap != null) {
+                Box(Modifier.matchParentSize()) {
+                    androidx.compose.foundation.Image(
+                        bitmap = backgroundBitmap,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .alpha((1.0 - chatBackground.second).toFloat().coerceIn(0f, 1f))
+                            .matierePage(theme),
+                    )
+                }
+            } else {
+                Box(Modifier.matchParentSize().matierePage(theme))
+            }
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -1286,6 +1358,25 @@ fun ChatScreen(
                             } else {
                                 null
                             },
+                            // **R6 — la routine et le side chat**, du « ⋯ » du message :
+                            // le chat de l'agent principal seulement (ni bot, ni autre
+                            // profil), avec une session, et jamais pendant un flux.
+                            onMakeRoutine = if (!state.isStreaming &&
+                                (state.botProfile == null || state.botProfile == "") &&
+                                state.serverSessionId != null
+                            ) {
+                                { onMakeRoutine(message) }
+                            } else {
+                                null
+                            },
+                            onStartSideChat = if (!state.isStreaming &&
+                                (state.botProfile == null || state.botProfile == "") &&
+                                state.serverSessionId != null
+                            ) {
+                                { onStartSideChat(message) }
+                            } else {
+                                null
+                            },
                             onApproval = { approvalId, choice -> onApproval(message.id, approvalId, choice) },
                             onOpenDelivered = onOpenDelivered,
                             deliveredServer = state.server,
@@ -1483,6 +1574,7 @@ fun ChatScreen(
                     .fillMaxWidth()
                     .onSizeChanged { topBarHeightPx = it.height },
             ) {
+            Column {
             OnyxTopBar(
                 // The title follows the name given to the conversation (`Conversation.name` of the reference, which takes precedence
                 // over the first message); otherwise the first question, as before.
@@ -1567,6 +1659,60 @@ fun ChatScreen(
                 flow = flow,
                 readingUp = readingUp,
                 )
+            // **La frange des side chats (R6)** : sous la barre — « Side chat from
+            // "<titre>" · Back » sur un side chat, « N side chats » sur son parent.
+            if (sideParentTitle != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onyxClickable { onOpenSideParent() }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BasicText(
+                        text = "${OnyxLocalization["Side chat from"]} \u201C$sideParentTitle\u201D",
+                        style = theme.footnote.copy(color = theme.secondaryText),
+                        modifier = Modifier.weight(1f),
+                    )
+                    BasicText(
+                        text = OnyxLocalization["Back"],
+                        style = theme.footnote.copy(color = theme.accent, fontWeight = FontWeight.SemiBold),
+                    )
+                }
+            } else if (sideChildren.isNotEmpty()) {
+                var childrenOpen by remember { mutableStateOf(false) }
+                var childrenAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { childrenAnchor = it.boundsInWindow() }
+                        .onyxClickable { childrenOpen = true }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(
+                        text = "${sideChildren.size} " +
+                            if (sideChildren.size == 1) OnyxLocalization["side chat"] else OnyxLocalization["side chats"],
+                        style = theme.footnote.copy(color = theme.secondaryText),
+                    )
+                }
+                if (childrenOpen) {
+                    com.onyx.app.ui.design.OnyxMenu(
+                        items = sideChildren.mapIndexed { index, about ->
+                            com.onyx.app.ui.design.MenuItem(
+                                label = about,
+                                localize = false,
+                                symbol = Symbols.Branch,
+                                onSelect = { onOpenSideChild(index) },
+                            )
+                        },
+                        onDismiss = { childrenOpen = false },
+                        anchor = childrenAnchor,
+                    )
+                }
+            }
+            }
             }
 
             // **The follow-up chips live in the bottom flow, just above the field** — on the
@@ -1631,6 +1777,33 @@ fun ChatScreen(
             CompactComposerDock(
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
+            // **La citation du side chat qui commence (R6)** : le message cité,
+            // au-dessus du compositeur, jusqu'au premier envoi (ou sa croix).
+            if (sideQuote != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(OnyxSpace.ControlCorner))
+                        .background(theme.surfaceColor)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BasicText(
+                        text = sideQuote,
+                        style = theme.footnote.copy(color = theme.secondaryText),
+                        maxLines = 4,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OnyxIcon(
+                        symbol = Symbols.Xmark,
+                        tint = theme.secondaryText,
+                        size = 13.dp,
+                        modifier = Modifier.onyxClickable { onDismissSideQuote() },
+                    )
+                }
+            }
             Box(
                 modifier = Modifier.onSizeChanged { composerHeightPx = it.height }
                     .onGloballyPositioned { composerWeldRect = it.boundsInParent() },

@@ -304,6 +304,12 @@ internal fun ChatSidebar(
     /** Le contenu de [destination], fourni par l'appelant (lui seul sait construire ses écrans). */
     destinationContent: (@Composable () -> Unit)? = null,
     /**
+     * **Les quatre places** (R6) : Today, Lists, Goals et Work, tout en haut de
+     * l'en-tête qui défile avec la liste, avec la ligne de ce qui attend.
+     * Absente, rien ne se dessine.
+     */
+    placesSection: (@Composable () -> Unit)? = null,
+    /**
      * **La section Briefings** (R4) : le deck des briefings du Hermes, au-dessus de la
      * rangée Today, dans l'en-tête qui défile avec la liste. Absente, rien ne se dessine.
      */
@@ -513,6 +519,11 @@ internal fun ChatSidebar(
                                         editor = tileEditor,
                                     )
                                 }
+                            }
+                            // **Les quatre places (R6)** ouvrent l'en-tête : Today,
+                            // Lists, Goals et Work, et la ligne de ce qui attend.
+                            if (placesSection != null) {
+                                item(key = "places-section") { placesSection() }
                             }
                             // **Le deck Briefings (R4), la rangée Today et la section Goals**
                             // (R3) : elles défilent avec la liste, comme les tuiles et les

@@ -2,6 +2,11 @@ package com.onyx.app.localization
 
 /** Traductions des réglages, de la confidentialité, du gateway et des outils du téléphone. */
 internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
+    // R6 (2026-12-11) : le fond du fil, le bot par défaut, et « How Notifications Come ».
+    "A picture from this phone, behind the conversation. The theme's page colour stays over it, so replies stay readable; it never leaves the device." to "Une photo de ce téléphone, derrière la conversation. La couleur de page du thème reste par-dessus, si bien que les réponses restent lisibles ; elle ne quitte jamais l’appareil.",
+    "How Notifications Come" to "Comment les notifications arrivent",
+    "What needs you always shows. The rest can wait for the summary: those notes are kept and told together at the summary times." to "Ce qui a besoin de vous s’affiche toujours. Le reste peut attendre le résumé : ces notes sont conservées et dites ensemble aux heures du résumé.",
+    "Redde opens in the default bot's chat. Without one, the roster's first bot." to "Redde s’ouvre dans le fil du bot par défaut. Sans lui, le premier bot de la liste.",
     // Verrouillage et délais.
     "Immediately" to "Immédiatement",
     "1 minute" to "1 minute",

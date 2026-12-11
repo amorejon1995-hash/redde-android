@@ -288,6 +288,10 @@ private enum class Route {
     // Your Day (what the agent follows up on, and what is always true for the
     // person), each kept on the Hermes and read through the plugin.
     FOLLOW_THROUGH, KEEP_IN_MIND,
+    // **R6 — the 2.8 close**: the four places (Today, the Lists and Goals
+    // indexes, Work) and Waiting on You, as panes of the sidebar and as routes,
+    // like R3's and R4's pages; and Forget a Topic, a page of Memory.
+    TODAY, LISTS, GOALS_INDEX, WORK, WAITING, FORGET_TOPIC,
 }
 
 /** The sidebar's **tiles**: the app's screens, two per row. Each label opens a
@@ -746,12 +750,86 @@ fun OnyxApp() {
                 }
             },
         )
+        // **R6 — the 2.8 close**: Waiting on You, Today, Work and Forget a Topic —
+        // each read through the plugin, nothing kept on the phone but the reading
+        // (and Waiting's put-away waits, in its own store).
+        val waitingStore = remember(context) { com.onyx.app.data.local.WaitingStore(context.applicationContext) }
+        // **R6 — side chats and the chat background, kept on this phone.**
+        val sideChatStore = remember(context) { com.onyx.app.data.local.SideChatStore(context.applicationContext) }
+        val r6Settings = remember(context) { com.onyx.app.data.local.R6SettingsStore(context.applicationContext) }
+        // The message a routine is being made from, and what was asked for it.
+        var routineTarget by remember { mutableStateOf<Pair<com.onyx.app.data.model.ChatMessage, String?>?>(null) }
+        /** R6 — the Default bot picker (Settings → General), and the scope it was opened for at launch. */
+        var defaultBotPickerOpen by remember { mutableStateOf(false) }
+        var defaultBotOpenedFor by remember { mutableStateOf<String?>(null) }
+        // A side chat being started: its link is registered when its session lands.
+        var armedSide by remember { mutableStateOf<com.onyx.app.data.local.SideChatStore.PendingSide?>(null) }
+        var armedSideConversation by remember { mutableStateOf<String?>(null) }
+        // **R6 — a side chat's link, registered as its session lands**: the first
+        // conversation seen after arming is the side chat; when its Hermes
+        // session is known, the link (parent, title, about) is kept on this
+        // phone. Wandering to another conversation first disarms it.
+        LaunchedEffect(chatState.value.conversationId, chatState.value.serverSessionId) {
+            val armed = armedSide ?: return@LaunchedEffect
+            val conversationId = chatState.value.conversationId ?: return@LaunchedEffect
+            if (armedSideConversation == null) armedSideConversation = conversationId
+            if (conversationId != armedSideConversation) {
+                armedSide = null
+                armedSideConversation = null
+                return@LaunchedEffect
+            }
+            val session = chatState.value.serverSessionId ?: return@LaunchedEffect
+            val scope = state.server.rosterScope
+            val links = sideChatStore.links(scope)
+            sideChatStore.saveLinks(
+                scope,
+                links.add(
+                    session = session,
+                    connection = scope,
+                    link = com.onyx.app.data.model.SideChats.Link(
+                        parent = armed.parentSession,
+                        title = armed.parentTitle,
+                        about = com.onyx.app.data.model.SideChats.about(armed.quote),
+                        at = System.currentTimeMillis(),
+                    ),
+                ),
+            )
+            armedSide = null
+            armedSideConversation = null
+        }
+        val waitingViewModel: com.onyx.app.ui.waiting.WaitingViewModel = viewModel(
+            key = "waiting-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.waiting.WaitingViewModel(config = state.server, store = waitingStore)
+                }
+            },
+        )
+        val todayViewModel: com.onyx.app.ui.today.TodayViewModel = viewModel(
+            key = "today-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer { com.onyx.app.ui.today.TodayViewModel(config = state.server) }
+            },
+        )
+        val workViewModel: com.onyx.app.ui.work.WorkViewModel = viewModel(
+            key = "work-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer { com.onyx.app.ui.work.WorkViewModel(config = state.server) }
+            },
+        )
+        val forgetTopicViewModel: com.onyx.app.ui.memory.ForgetTopicViewModel = viewModel(
+            key = "forget-topic-" + state.server.id + state.server.configSignature,
+            factory = viewModelFactory {
+                initializer { com.onyx.app.ui.memory.ForgetTopicViewModel(config = state.server) }
+            },
+        )
         // **R3 — the surfaces re-read the plugin when the list appears**, the rhythm the
         // reference keeps (its list refreshes on appear): the sidebar opening, and a page
         // carried in it closing back to the list. A goal agreed in the chat, or a list the
         // agent just made, is there when one comes back — not only after a restart.
         // R4 keeps the same rhythm: the briefings re-read their store and say their
         // waiting choices and clears, and the daily jobs are read again.
+        // R6 adds Waiting: the drawer's line re-reads as the list appears.
         LaunchedEffect(sidebarState.isOpen, sidebarState.destination) {
             if (sidebarState.isOpen && sidebarState.destination == null) {
                 goalsViewModel.refresh()
@@ -759,6 +837,7 @@ fun OnyxApp() {
                 briefingsViewModel.cameForward()
                 dailyJobsViewModel.load()
                 ideasViewModel.reload()
+                waitingViewModel.load()
             }
         }
         // A briefing's notification, tapped (filed by MainActivity): its sheet opens
@@ -2244,6 +2323,25 @@ fun OnyxApp() {
                 null
             }
             CompositionLocalProvider(LocalOnyxTheme provides LocalOnyxTheme.current.withColors(botChatColors)) {
+            // **R6 — open a side chat or its parent by session** (the strip's
+            // Back and its children menu): the same projection the panes'
+            // `openSessionChat` makes, in this pane's own scope.
+            val openSideSession: (String, String?) -> Unit = { session, title ->
+                val kept = history.firstOrNull { it.serverSessionId == session || it.id == session }
+                val conversation = kept ?: com.onyx.app.data.model.Conversation(
+                    id = session,
+                    title = title?.ifEmpty { null } ?: "Conversation",
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis(),
+                    serverId = state.server.id,
+                    serverSessionId = session,
+                    remote = true,
+                )
+                if (kept == null) scope.launch { conversationRepo.save(conversation) }
+                chatViewModel.open(conversation)
+                navTo(Route.CHAT.name)
+            }
+
             ChatScreen(
                 stateFlow = chatState,
                 startCards = startCards,
@@ -2256,7 +2354,92 @@ fun OnyxApp() {
                 // requested from the server (the thread opens on its last page, not on 500 messages).
                 // referme, au lieu de rester ouvert sur la commande qu'on vient de prendre.
                 onPickSlash = chatViewModel::pickSlash,
-                onSend = chatViewModel::send,
+                // **R6 — a side chat's first send carries its quote at its head**,
+                // then the quote is spent: the link itself is registered when the
+                // session lands (the effect by `armedSide`).
+                onSend = {
+                    val scopeKey = state.server.rosterScope
+                    val pending = sideChatStore.pendingQuote(scopeKey)
+                    if (pending != null && chatState.value.messages.none { it.isUser }) {
+                        chatViewModel.onInputChange(
+                            com.onyx.app.data.model.SideChats.firstMessage(
+                                pending.quote,
+                                chatState.value.input,
+                            ),
+                        )
+                        sideChatStore.setPendingQuote(scopeKey, null)
+                    }
+                    chatViewModel.send()
+                },
+                // **R6 — Make This a Routine**, from a message's ⋯: its name is
+                // seeded from what was asked for that reply (or the message itself).
+                onMakeRoutine = { message ->
+                    val messages = chatState.value.messages
+                    val asked = if (message.isUser) {
+                        com.onyx.app.data.model.RoutineNote.strip(message.text)
+                    } else {
+                        messages.getOrNull(messages.indexOf(message) - 1)
+                            ?.takeIf { it.isUser }
+                            ?.let { com.onyx.app.data.model.RoutineNote.strip(it.text) }
+                    }
+                    routineTarget = message to asked?.take(300)
+                },
+                // **R6 — Start a Side Chat**, from a message's ⋯: a new conversation
+                // under its quote, with the same agent.
+                onStartSideChat = { message ->
+                    val parentSession = chatState.value.serverSessionId
+                    if (parentSession != null) {
+                        val pending = com.onyx.app.data.local.SideChatStore.PendingSide(
+                            parentSession = parentSession,
+                            parentTitle = chatState.value.conversationName
+                                ?: chatState.value.messages.firstOrNull { it.isUser }?.text?.take(60)
+                                ?: "Conversation",
+                            quote = com.onyx.app.data.model.SideChats.quote(message.text),
+                            botProfile = chatState.value.botProfile ?: "",
+                        )
+                        sideChatStore.setPendingQuote(state.server.rosterScope, pending)
+                        armedSide = pending
+                        armedSideConversation = null
+                        chatViewModel.newConversation()
+                    }
+                },
+                sideQuote = sideChatStore.pendingQuote(state.server.rosterScope)?.quote
+                    ?.takeIf { chatState.value.messages.none { it.isUser } },
+                onDismissSideQuote = {
+                    sideChatStore.setPendingQuote(state.server.rosterScope, null)
+                    armedSide = null
+                    armedSideConversation = null
+                },
+                sideParentTitle = chatState.value.serverSessionId?.let { session ->
+                    sideChatStore.links(state.server.rosterScope).linkOf(session, state.server.rosterScope)?.title
+                },
+                onOpenSideParent = {
+                    val session = chatState.value.serverSessionId
+                    val parent = session?.let {
+                        sideChatStore.links(state.server.rosterScope).linkOf(it, state.server.rosterScope)?.parent
+                    }
+                    if (parent != null) openSideSession(parent, null)
+                },
+                sideChildren = chatState.value.serverSessionId?.let { session ->
+                    sideChatStore.links(state.server.rosterScope).sidesOf(session, state.server.rosterScope)
+                        .map { it.second.about }
+                } ?: emptyList(),
+                // **R6 — your own chat background**: the picture Settings keeps,
+                // and how much of it shows through the page.
+                chatBackground = if (r6Settings.hasBackground()) {
+                    java.io.File(context.filesDir, "chat-background.jpg").absolutePath to
+                        r6Settings.backgroundShows()
+                } else {
+                    null
+                },
+                onOpenSideChild = { index ->
+                    val session = chatState.value.serverSessionId
+                    val child = session?.let {
+                        sideChatStore.links(state.server.rosterScope).sidesOf(it, state.server.rosterScope)
+                            .getOrNull(index)
+                    }
+                    if (child != null) openSideSession(child.first, child.second.about)
+                },
                 onSteer = chatViewModel::steer,
                 // "Earlier messages" beyond what is loaded: the previous page is
                 // requested from the server (the thread opens on its last page, not on 500 messages).
@@ -2988,6 +3171,18 @@ fun OnyxApp() {
             )
         }
 
+        // **R6 — the default bot**: Redde opens in its chat, once per connection
+        // per launch, when Settings names one and the roster has it.
+        LaunchedEffect(botsState.bots, state.server.rosterScope) {
+            val scopeKey = state.server.rosterScope
+            if (defaultBotOpenedFor == scopeKey) return@LaunchedEffect
+            val wanted = r6Settings.defaultBot(scopeKey) ?: return@LaunchedEffect
+            val bot = botsState.bots.firstOrNull { botProfileName(it) == wanted }
+                ?: return@LaunchedEffect
+            defaultBotOpenedFor = scopeKey
+            openBotChat(bot)
+        }
+
         /**
          * **A Today list's page (R3).** The list is already open in [listsViewModel] (its
          * tile on the Today row opened it). "Ask the agent" words go to the main bot's
@@ -3026,6 +3221,120 @@ fun OnyxApp() {
                 onBack = if (wideDetail) null else {
                     val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
                     if (sidebarState.destination == Route.BRIEFINGS.name) paneBack else inApp
+                },
+            )
+        }
+
+        // **R6 — open a conversation by its Hermes session** (a Waiting ask, a
+        // workstream's own chat): the one this phone keeps for that session
+        // where it has it; a remote projection of the session where it doesn't,
+        // whose thread is read as it opens, like the server's other sessions.
+        val openSessionChat: (String, String?, String?) -> Unit = { session, profile, title ->
+            val kept = history.firstOrNull { it.serverSessionId == session || it.id == session }
+            val conversation = kept ?: com.onyx.app.data.model.Conversation(
+                id = session,
+                title = title?.ifEmpty { null } ?: "Conversation",
+                createdAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis(),
+                serverId = state.server.id,
+                serverSessionId = session,
+                remote = true,
+                botProfile = profile,
+            )
+            if (kept == null) scope.launch { conversationRepo.save(conversation) }
+            chatViewModel.open(conversation)
+            if (profile != null) chatViewModel.setBotProfile(profile)
+            sidebarState.clearDestinations()
+            sidebarState.close()
+            navTo(Route.CHAT.name)
+        }
+
+        // **R6 — a bot wait tapped**: its bot's chat opens, and its word is said
+        // there — the word is what brings back what the bot waits with.
+        val openBotWait: (com.onyx.app.data.model.Waiting.BotWait) -> Unit = { wait ->
+            val bot = botsState.bots.firstOrNull { botProfileName(it) == wait.profile }
+                ?: botsState.bots.firstOrNull { it.isDefault }
+                ?: botsState.bots.firstOrNull()
+            if (bot != null) {
+                openBotChat(bot)
+                chatViewModel.setBotProfile(botProfileName(bot))
+                chatViewModel.sendText(wait.word, clearInput = false)
+                sidebarState.close()
+            }
+        }
+
+        /** **Today (R6)**: the day's page — Due Today and the day's briefings. */
+        val todayPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            com.onyx.app.ui.today.TodayScreen(
+                viewModel = todayViewModel,
+                listsViewModel = listsViewModel,
+                briefings = briefingsViewModel.all,
+                onOpenBriefing = { briefing -> briefingsViewModel.show(briefing) },
+                onOpenList = { list ->
+                    listsViewModel.open(list)
+                    sidebarState.pushDestination(Route.TODAY_LIST.name)
+                },
+                onBack = if (wideDetail) null else {
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.TODAY.name) paneBack else inApp
+                },
+            )
+        }
+
+        /** **The Lists place (R6)**: every list, one row each. */
+        val listsIndexPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            val listsState by listsViewModel.state.collectAsStateWithLifecycle()
+            com.onyx.app.ui.sidebar.ListsIndexScreen(
+                lists = listsState.lists,
+                onOpenList = { list ->
+                    listsViewModel.open(list)
+                    sidebarState.pushDestination(Route.TODAY_LIST.name)
+                },
+                onBack = if (wideDetail) null else {
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.LISTS.name) paneBack else inApp
+                },
+            )
+        }
+
+        /** **The Goals place (R6)**: every goal, with how far along it is. */
+        val goalsIndexPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            val goalsState by goalsViewModel.state.collectAsStateWithLifecycle()
+            com.onyx.app.ui.sidebar.GoalsIndexScreen(
+                goals = goalsState.goals,
+                onOpenGoal = { goal ->
+                    goalsViewModel.open(goal)
+                    sidebarState.pushDestination(Route.GOAL.name)
+                },
+                onBack = if (wideDetail) null else {
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.GOALS_INDEX.name) paneBack else inApp
+                },
+            )
+        }
+
+        /** **Work (R6)**: Planned, the Board, and Made. */
+        val workPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            com.onyx.app.ui.work.WorkScreen(
+                viewModel = workViewModel,
+                onOpenBoard = { sidebarState.pushDestination(Route.KANBAN.name) },
+                onOpenStream = { stream -> openSessionChat(stream.session, stream.chat, stream.title) },
+                onBack = if (wideDetail) null else {
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.WORK.name) paneBack else inApp
+                },
+            )
+        }
+
+        /** **Waiting on You (R6)**: every ask and every bot's wait. */
+        val waitingPane: @Composable (Boolean, (@Composable () -> Unit)?) -> Unit = { wideDetail, sidebarControl ->
+            com.onyx.app.ui.waiting.WaitingScreen(
+                viewModel = waitingViewModel,
+                onOpenAsk = { ask -> openSessionChat(ask.session, ask.profile, ask.title) },
+                onOpenWait = openBotWait,
+                onBack = if (wideDetail) null else {
+                    val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })
+                    if (sidebarState.destination == Route.WAITING.name) paneBack else inApp
                 },
             )
         }
@@ -3088,6 +3397,11 @@ fun OnyxApp() {
                 Route.GOAL.name -> goalPane(false, null)
                 Route.TODAY_LIST.name -> listPane(false, null)
                 Route.BRIEFINGS.name -> briefingsPane(false, null)
+                Route.TODAY.name -> todayPane(false, null)
+                Route.LISTS.name -> listsIndexPane(false, null)
+                Route.GOALS_INDEX.name -> goalsIndexPane(false, null)
+                Route.WORK.name -> workPane(false, null)
+                Route.WAITING.name -> waitingPane(false, null)
                 Route.CODE.name -> codePane(false, null)
 
                 Route.MODELS.name -> {
@@ -3268,6 +3582,12 @@ fun OnyxApp() {
                     onOpenContext = { paneLeave(Route.CONTEXT.name) },
                     onOpenMemory = { paneLeave(Route.MEMORY.name) },
                     onOpenNotifications = { paneLeave(Route.NOTIFICATIONS.name) },
+                    // **R6 — Default bot**, the same row as the full-page Settings.
+                    defaultBotLabel = r6Settings.defaultBot(state.server.rosterScope)?.let { profile ->
+                        botsState.bots.firstOrNull { botProfileName(it) == profile }
+                            ?.label(state.server.displayName) ?: profile
+                    },
+                    onOpenDefaultBot = { defaultBotPickerOpen = true },
                     onOpenConnectionDetails = { paneLeave(Route.CONNECTION_DETAILS.name) },
                     onSetContextWindow = settingsViewModel::setContextWindow,
                     onEraseEverything = {
@@ -3357,7 +3677,13 @@ fun OnyxApp() {
                 // all the rows — and all their panes — be rebuilt every time, which was
                 // felt when scrolling. They only depend on the bots, the server and the displayed name.
                 identityOf = identityOf,
-                conversations = history,
+                // **R6 — side chats stay out of the chat list**: they are reached
+                // from the chat they came from, and have their way back to it.
+                conversations = history.filter { conversation ->
+                    val sides = sideChatStore.links(state.server.rosterScope)
+                        .sideSessions(state.server.rosterScope)
+                    conversation.id !in sides && conversation.serverSessionId !in sides
+                },
                 liveKinds = botsState.liveKinds,
                 seenMarks = unreadMarks,
                 bots = botsState.bots,
@@ -3372,6 +3698,21 @@ fun OnyxApp() {
                 // ("O"), for lack of better: an initial is not a sign.
                 tiles = shownTiles,
                 tileLibrary = tileLibrary,
+                // **R6 — the four places**, at the very top of the sidebar's
+                // scrolling head, with the line of what waits on the person.
+                placesSection = {
+                    val waitingState by waitingViewModel.state.collectAsStateWithLifecycle()
+                    com.onyx.app.ui.sidebar.PlacesSection(
+                        waitingCount = waitingState.count,
+                        waitingFirst = waitingState.asks?.firstOrNull()?.what()
+                            ?: waitingState.waits.firstOrNull()?.title,
+                        onOpenToday = { panePush(Route.TODAY.name) },
+                        onOpenLists = { panePush(Route.LISTS.name) },
+                        onOpenGoals = { panePush(Route.GOALS_INDEX.name) },
+                        onOpenWork = { panePush(Route.WORK.name) },
+                        onOpenWaiting = { panePush(Route.WAITING.name) },
+                    )
+                },
                 // **R4 — the briefings' deck**, drawn in the sidebar's scrolling head
                 // above the Today row, as the reference draws it above its list. Its
                 // foot opens every briefing kept, in the sidebar like a tile's screen.
@@ -3902,6 +4243,13 @@ fun OnyxApp() {
                 onOpenContext = { navTo(Route.CONTEXT.name) },
                 onOpenMemory = { navTo(Route.MEMORY.name) },
                 onOpenNotifications = { navTo(Route.NOTIFICATIONS.name) },
+                // **R6 — Default bot** (Settings → General): its name on the row,
+                // and the picker the row opens.
+                defaultBotLabel = r6Settings.defaultBot(state.server.rosterScope)?.let { profile ->
+                    botsState.bots.firstOrNull { botProfileName(it) == profile }
+                        ?.label(state.server.displayName) ?: profile
+                },
+                onOpenDefaultBot = { defaultBotPickerOpen = true },
                 onOpenConnectionDetails = { navTo(Route.CONNECTION_DETAILS.name) },
                 onSetContextWindow = settingsViewModel::setContextWindow,
                 // Settings presents itself above the two panes: their bar keeps the
@@ -4764,6 +5112,20 @@ fun OnyxApp() {
             Route.GOAL -> withSidebar { goalPane(false, sidebarToggleControl) }
             Route.TODAY_LIST -> withSidebar { listPane(false, sidebarToggleControl) }
             Route.BRIEFINGS -> withSidebar { briefingsPane(false, sidebarToggleControl) }
+            // **R6 — the four places and Waiting**, as routes over the same panes.
+            Route.TODAY -> withSidebar { todayPane(false, sidebarToggleControl) }
+            Route.LISTS -> withSidebar { listsIndexPane(false, sidebarToggleControl) }
+            Route.GOALS_INDEX -> withSidebar { goalsIndexPane(false, sidebarToggleControl) }
+            Route.WORK -> withSidebar { workPane(false, sidebarToggleControl) }
+            Route.WAITING -> withSidebar { waitingPane(false, sidebarToggleControl) }
+
+            // **R6 — Forget a Topic**: a page of Memory, and its back returns there.
+            Route.FORGET_TOPIC -> {
+                com.onyx.app.ui.memory.ForgetTopicScreen(
+                    viewModel = forgetTopicViewModel,
+                    onBack = { if (!navBack()) navTo(Route.MEMORY.name) },
+                )
+            }
 
             // **Your Day (R4)**: a page of Settings — its back returns there, as the
             // reference's does. "Past Briefings" opens the briefings in the sidebar,
@@ -5344,6 +5706,7 @@ fun OnyxApp() {
                     viewModel = contextViewModel,
                     mode = if (presentedRoute == Route.CONTEXT) Mode.CONTEXT else Mode.MEMORY,
                     onBack = { if (!navBack()) navTo(Route.SETTINGS.name) },
+                    onForgetTopic = { navTo(Route.FORGET_TOPIC.name) },
                     onOpenFile = { file: ContextFile ->
                         contextFileName = file.name
                         contextEditor = null
@@ -5659,6 +6022,80 @@ fun OnyxApp() {
                 },
                 onDismiss = { newGoalOpen = false },
             )
+        }
+
+        // **R6 — the Make This a Routine sheet.** Making one does the reference's
+        // two things: the `[redde-notify]` job, where it runs on a schedule
+        // (through the same jobs backend as Your Day's), and the message in the
+        // chat carrying the note that asks the agent to keep what it did as a
+        // skill. Where the job can't be made, the message still goes — its note
+        // then promises no schedule.
+        if (routineTarget != null) {
+            val (target, asked) = routineTarget!!
+            com.onyx.app.ui.chat.RoutineSheet(
+                initialName = com.onyx.app.data.model.RoutineNote.nameFrom(
+                    com.onyx.app.data.model.RoutineNote.strip(asked ?: target.text),
+                ),
+                onDismiss = { routineTarget = null },
+                onMake = { name, often, hour, minute, weekday ->
+                    routineTarget = null
+                    val skill = com.onyx.app.data.model.RoutineNote.slug(name)
+                    val schedule = com.onyx.app.data.model.RoutineNote.schedule(often, hour, minute, weekday)
+                    scope.launch {
+                        var whenWords: String? = null
+                        if (schedule != null) {
+                            val made = runCatching {
+                                com.onyx.app.data.net.CronBackends.current(state.server).create(
+                                    name = com.onyx.app.data.model.RoutineNote.JOB_PREFIX + name,
+                                    schedule = schedule.first,
+                                    prompt = com.onyx.app.data.model.RoutineNote.jobPrompt(name, skill),
+                                    deliver = "local",
+                                    profile = state.server.hermesProfile.trim().ifEmpty { "default" },
+                                )
+                            }.isSuccess
+                            if (made) whenWords = schedule.second
+                        }
+                        chatViewModel.sendText(
+                            com.onyx.app.data.model.RoutineNote.message(name) +
+                                com.onyx.app.data.model.RoutineNote.note(name, skill, whenWords, asked),
+                            clearInput = false,
+                        )
+                    }
+                },
+            )
+        }
+
+        // **R6 — the Default bot picker** (Settings → General): the roster's bots,
+        // and "First bot" to clear the choice. Kept per connection, on this phone.
+        if (defaultBotPickerOpen) {
+            val scopeKey = state.server.rosterScope
+            val current = r6Settings.defaultBot(scopeKey)
+            com.onyx.app.ui.design.HouseSheet(
+                onDismiss = { defaultBotPickerOpen = false },
+                title = "Default bot",
+            ) {
+                androidx.compose.foundation.layout.Column(
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                ) {
+                    com.onyx.app.ui.lists.SheetRow(
+                        label = "First bot",
+                        symbol = null,
+                    ) {
+                        r6Settings.setDefaultBot(scopeKey, null)
+                        defaultBotPickerOpen = false
+                    }
+                    botsState.bots.forEach { bot ->
+                        com.onyx.app.ui.lists.SheetRow(
+                            label = bot.label(state.server.displayName) +
+                                if (botProfileName(bot) == current) " ✓" else "",
+                            symbol = null,
+                        ) {
+                            r6Settings.setDefaultBot(scopeKey, botProfileName(bot))
+                            defaultBotPickerOpen = false
+                        }
+                    }
+                }
+            }
         }
 
         // // `confirmationDialog` as the reference, with its two outcomes.

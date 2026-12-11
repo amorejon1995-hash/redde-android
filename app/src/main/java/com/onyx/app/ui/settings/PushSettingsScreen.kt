@@ -397,6 +397,84 @@ fun PushSettingsScreen(
                     )
                 }
             }
+
+            // **How Notifications Come** (R6 ; la référence 2.8, greffon 1.57) : le
+            // niveau de chaque famille de notes, et les heures du résumé. Le choix
+            // vit sur ce téléphone, clé par le serveur actif — c'est `PushNotifier`
+            // qui le lit quand une note arrive, et le travail du résumé qui dit
+            // ensemble ce qui a attendu.
+            val noteLevelsStore = remember(context) { com.onyx.app.data.local.NoteLevelsStore(context) }
+            val noteScope = activeServer?.id ?: ""
+            var noteLevels by remember(noteScope) {
+                mutableStateOf(
+                    if (noteScope.isEmpty()) com.onyx.app.data.model.NoteLevels()
+                    else noteLevelsStore.levels(noteScope),
+                )
+            }
+            fun saveNoteLevels(next: com.onyx.app.data.model.NoteLevels) {
+                noteLevels = next
+                if (noteScope.isNotEmpty()) {
+                    noteLevelsStore.saveLevels(noteScope, next)
+                    com.onyx.app.notifications.NoteSummaryScheduler.schedule(
+                        context,
+                        next.nextSummary(java.time.Instant.now(), java.time.ZoneId.systemDefault()),
+                    )
+                }
+            }
+            OnyxFormSection(
+                header = "How Notifications Come",
+                footer = "What needs you always shows. The rest can wait for the summary: " +
+                    "those notes are kept and told together at the summary times.",
+            ) {
+                com.onyx.app.data.model.NoteGroup.entries.forEachIndexed { index, group ->
+                    if (index > 0) OnyxRowDivider()
+                    OnyxValueRow(
+                        label = group.label,
+                        value = noteLevels.level(group).label,
+                        symbol = Symbols.Bell,
+                        onClick = {
+                            val allowed = group.levels
+                            val next = allowed[(allowed.indexOf(noteLevels.level(group)) + 1) % allowed.size]
+                            saveNoteLevels(
+                                noteLevels.copy(chosen = noteLevels.chosen + (group.wire to next)),
+                            )
+                        },
+                    )
+                }
+                OnyxRowDivider()
+                OnyxRow {
+                    BasicText(
+                        text = "Summary times",
+                        style = theme.body.copy(color = theme.secondaryText),
+                    )
+                }
+                noteLevels.times.forEach { minutes ->
+                    OnyxRowDivider()
+                    OnyxValueRow(
+                        label = "%d:%02d".format(minutes / 60, minutes % 60),
+                        value = "Remove",
+                        symbol = Symbols.Clock,
+                        onClick = {
+                            saveNoteLevels(noteLevels.copy(summaries = noteLevels.times - minutes))
+                        },
+                    )
+                }
+                val candidates = listOf(8 * 60, 12 * 60, 18 * 60, 21 * 60)
+                    .filter { it !in noteLevels.times }
+                if (candidates.isNotEmpty() && noteLevels.times.size < com.onyx.app.data.model.NoteLevels.MOST_TIMES) {
+                    OnyxRowDivider()
+                    OnyxValueRow(
+                        label = "Add a summary time",
+                        value = "%d:%02d".format(candidates.first() / 60, candidates.first() % 60),
+                        symbol = Symbols.Clock,
+                        onClick = {
+                            saveNoteLevels(
+                                noteLevels.copy(summaries = (noteLevels.times + candidates.first()).sorted()),
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }

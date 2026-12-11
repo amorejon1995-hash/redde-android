@@ -102,7 +102,7 @@ class PackageNameIndependenceTest {
             }
             .toList()
 
-        assertEquals("un alias par icône", 14, names.size)
+        assertEquals("un alias par icône", 15, names.size) // 15 depuis R6 (Code Blue, 2026-12-11)
         names.forEach { name ->
             assertTrue(
                 "un alias doit être préfixé par \${applicationId} (nommé « $name ») : Android le " +
@@ -157,7 +157,7 @@ class PackageNameIndependenceTest {
             .findAll(manifest)
             .toList()
 
-        assertEquals("un alias par icône", 14, aliases.size)
+        assertEquals("un alias par icône", 15, aliases.size) // 15 depuis R6 (Code Blue, 2026-12-11)
         aliases.forEachIndexed { index, alias ->
             assertTrue(
                 "l'alias #$index ne publie pas les raccourcis : le meta-data vit sur le composant " +

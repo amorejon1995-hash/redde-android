@@ -154,6 +154,9 @@ class LockBoxesSystemTest {
             // feuille Change Time — le même sélecteur d'heure que les horaires d'un bot.
             "app/src/main/java/com/onyx/app/ui/briefings/YourDayScreen.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/briefings/JobSheets.kt" to 1,
+            // L'heure d'une routine (R6, Make This a Routine) : la feuille choisit
+            // l'heure de son job — le même sélecteur d'heure que les horaires d'un bot.
+            "app/src/main/java/com/onyx/app/ui/chat/RoutineSheet.kt" to 1,
         )
     }
 }

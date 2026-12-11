@@ -589,6 +589,22 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/proactive/KeepInMindScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/proactive/ProactiveViewModel.kt",
             ),
+            // **Cierre 2.8 (R6)** : les quatre lieux du volet (Today, les index des
+            // listes et des goals, Work), Waiting on you, l'oubli d'un sujet dans la
+            // mémoire, la feuille « Make This a Routine », le fond de discussion
+            // propre, et les quatre widgets du jour — les surfaces qui ferment la
+            // référence 2.8.
+            "Cierre 2.8 (R6)" to listOf(
+                "app/src/main/java/com/onyx/app/ui/memory/ForgetTopicScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/settings/ChatBackgroundSettings.kt",
+                "app/src/main/java/com/onyx/app/ui/chat/RoutineSheet.kt",
+                "app/src/main/java/com/onyx/app/ui/sidebar/PlacesSection.kt",
+                "app/src/main/java/com/onyx/app/ui/sidebar/PlacesScreens.kt",
+                "app/src/main/java/com/onyx/app/ui/today/TodayScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/waiting/WaitingScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/work/WorkScreen.kt",
+                "app/src/main/java/com/onyx/app/widget/R6Widgets.kt",
+            ),
             "Kanban" to listOf(
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanSwipe.kt",

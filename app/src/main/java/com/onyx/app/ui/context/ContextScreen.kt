@@ -41,6 +41,8 @@ fun ContextScreen(
     onBack: () -> Unit,
     onOpenFile: (ContextFile) -> Unit,
     modifier: Modifier = Modifier,
+    /** **Forget a Topic…** (R6): the Memory page's own button, as the reference's is. */
+    onForgetTopic: (() -> Unit)? = null,
 ) {
     val theme = LocalOnyxTheme.current
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -116,6 +118,33 @@ fun ContextScreen(
                             }
                             OnyxIcon(Symbols.ChevronRight, tint = theme.tertiaryText, size = 12.dp)
                         }
+                    }
+                }
+            }
+            // **Forget a Topic…** (R6): on the Memory page, under the files —
+            // what the agents keep about a topic, and striking it.
+            if (mode == Mode.MEMORY && onForgetTopic != null) {
+                OnyxFormSection(
+                    footer = "See what your agents keep about a topic — and have them forget it.",
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onyxTappable { onForgetTopic() }
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                    ) {
+                        OnyxIcon(symbol = Symbols.EyeSlash, tint = theme.accent, size = 18.dp)
+                        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                            BasicText(
+                                text = "Forget a Topic…",
+                                style = theme.body.copy(color = theme.textColor),
+                            )
+                            BasicText(
+                                text = "What your agents keep about one thing, struck line by line.",
+                                style = theme.footnote.copy(color = theme.secondaryText),
+                            )
+                        }
+                        OnyxIcon(Symbols.ChevronRight, tint = theme.tertiaryText, size = 12.dp)
                     }
                 }
             }

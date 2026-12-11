@@ -36,8 +36,45 @@ object PushNotifier {
         val collapse = PushNote.collapseId(key, note)
         val id = PushNote.notificationId(collapse)
         val filled = note.filled(unnamedHost = pairing.host.ifEmpty { "your Hermes" })
+
+        // **How this note comes (R6)** — the person's levels for its group, kept
+        // on this phone (`NoteLevels`, keyed by the pairing's server). A note
+        // whose level is the summary is not posted at all: it is held, and the
+        // summary worker says it with the others at the next summary time.
+        // Kinds the levels don't know (null) keep the road they had.
+        val levelsStore = com.onyx.app.data.local.NoteLevelsStore(context)
+        val levels = levelsStore.levels(pairing.serverId)
+        val level = levels.levelOf(
+            note.kind,
+            note.levelMark.ifEmpty { null },
+            note.who.ifEmpty { null },
+            note.eventStart.ifEmpty { null },
+        )
+        if (level == com.onyx.app.data.model.NoteLevel.SUMMARY) {
+            levelsStore.hold(
+                pairing.serverId,
+                com.onyx.app.data.model.HeldNote(
+                    com.onyx.app.data.model.HeldNote.kindOf(
+                        note.kind,
+                        note.goal.ifEmpty { null },
+                        note.ref.ifEmpty { null },
+                    ),
+                    filled?.title ?: note.title,
+                    System.currentTimeMillis(),
+                ),
+            )
+            levelsStore.noteScope(pairing.serverId)
+            com.onyx.app.notifications.NoteSummaryScheduler.schedule(
+                context,
+                levels.nextSummary(java.time.Instant.now(), java.time.ZoneId.systemDefault()),
+            )
+            return
+        }
+        val silentLevel = level == com.onyx.app.data.model.NoteLevel.SILENT
+
         val waiting = note.kind in WAITING_KINDS
         val channel = when {
+            silentLevel && waiting -> ApprovalNotifier.SILENT_CHANNEL_ID
             waiting && soundOn(context) -> ApprovalNotifier.CHANNEL_ID
             waiting -> ApprovalNotifier.SILENT_CHANNEL_ID
             else -> TurnService.CHANNEL_ID
@@ -56,6 +93,7 @@ object PushNotifier {
             .setPriority(
                 when {
                     quiet -> NotificationCompat.PRIORITY_LOW
+                    silentLevel -> NotificationCompat.PRIORITY_LOW
                     waiting -> NotificationCompat.PRIORITY_HIGH
                     else -> NotificationCompat.PRIORITY_DEFAULT
                 },

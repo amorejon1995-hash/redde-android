@@ -164,11 +164,15 @@ class PluginCommands(private val server: ServerConfig) {
             if (words == listOf("jobs")) return true
             // `proactive` alone reads the Agents Bring Up dial (R5); it changes nothing.
             if (words == listOf("proactive")) return true
+            // `waiting` alone reads what every agent waits on the person for (R6); it changes nothing.
+            if (words == listOf("waiting")) return true
             if (words.size < 2) return false
             val head = words[0] + " " + words[1]
             return head == "goals list" || head == "lists list" || head == "cleared since" ||
                 // R5's reads: the follow-through state, the kept facts, the blocked headings.
-                head == "follow list" || head == "facts list" || head == "ideas blocked"
+                head == "follow list" || head == "facts list" || head == "ideas blocked" ||
+                // R6's reads: the workstreams a bot keeps, and what a topic search finds.
+                head == "work list" || head == "memory find"
         }
 
         private val JSON_MEDIA = "application/json".toMediaType()

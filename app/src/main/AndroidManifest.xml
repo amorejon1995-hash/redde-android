@@ -373,6 +373,26 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
+            android:name="${applicationId}.launcher.CodeBlue"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_code_blue"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_code_blue_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Les raccourcis vivent sur le composant LANCEUR : c'est l'alias actif qui les
+                 publie, et le meta-data doit donc être sur chacun d'eux (un seul est actif à la
+                 fois). Posé seulement sur MainActivity, la liste reste vide sans erreur. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
             android:name="${applicationId}.launcher.Ink"
             android:enabled="false"
             android:exported="true"
@@ -547,6 +567,50 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/onyx_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.NeedsYouWidgetReceiver"
+            android:exported="true"
+            android:label="Needs You">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/needs_you_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.ListsWidgetReceiver"
+            android:exported="true"
+            android:label="Lists">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lists_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.GoalsWidgetReceiver"
+            android:exported="true"
+            android:label="Goals">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/goals_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.YourDayWidgetReceiver"
+            android:exported="true"
+            android:label="Your Day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/your_day_widget_info" />
         </receiver>
     </application>
 

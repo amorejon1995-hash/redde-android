@@ -13,7 +13,7 @@ import org.w3c.dom.Element
 /** Le sélecteur ne doit exposer que des icônes réellement embarquées et réellement lançables. */
 class AppIconCatalogTest {
     @Test
-    fun `les quatorze choix suivent lordre et le primaire de la reference`() {
+    fun `les quinze choix suivent lordre et le primaire de la reference`() {
         assertEquals(
             listOf(
                 "AppIconFaceMist",
@@ -30,12 +30,15 @@ class AppIconCatalogTest {
                 "AppIconPaperNavy",
                 "AppIconGold",
                 "AppIconClassic",
+                // **Amendement R6 (2026-12-11)** : la référence 2.8 ajoute l'icône
+                // « Code Blue » (What's New, « Default bot, and more ») — elle ferme la liste.
+                "AppIconCodeBlue",
             ),
             AppIconChoice.entries.map { it.rawValue },
         )
         assertEquals(AppIconChoice.GRAPHITE_BLOCK, AppIconChoice.primary)
-        assertEquals(14, AppIconChoice.entries.map { it.aliasName }.distinct().size)
-        assertEquals(14, AppIconChoice.entries.map { it.resourceName }.distinct().size)
+        assertEquals(15, AppIconChoice.entries.map { it.aliasName }.distinct().size)
+        assertEquals(15, AppIconChoice.entries.map { it.resourceName }.distinct().size)
     }
 
     @Test

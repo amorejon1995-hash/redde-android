@@ -151,6 +151,8 @@ internal fun ChatSidebarHost(
     destination: String? = null,
     /** Le contenu de [destination], construit par l'appelant. */
     destinationContent: (@Composable () -> Unit)? = null,
+    /** Les quatre places (R6), construites par l'appelant ; voir [ChatSidebar.placesSection]. */
+    placesSection: (@Composable () -> Unit)? = null,
     /** La section Briefings (R4), construite par l'appelant ; voir [ChatSidebar.briefingsSection]. */
     briefingsSection: (@Composable () -> Unit)? = null,
     /** La section Ideas (R5), construite par l'appelant ; voir [ChatSidebar.ideasSection]. */
@@ -492,6 +494,7 @@ internal fun ChatSidebarHost(
         onDismissUpdate = onDismissUpdate,
         destination = destination,
         destinationContent = destinationContent,
+        placesSection = placesSection,
         briefingsSection = briefingsSection,
         ideasSection = ideasSection,
         todayLists = todayLists,

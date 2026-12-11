@@ -27,6 +27,22 @@ class PluginCommandsPolicyTest {
     }
 
     @Test
+    fun `les lectures de R6 sont des lectures, ses ecritures n'en sont pas`() {
+        // R6 (cierre 2.8): Waiting on You, the Work listing and the memory search
+        // only read; answering, stopping and forgetting write, and never replay.
+        assertTrue(PluginCommands.isRead("waiting"))
+        assertTrue(PluginCommands.isRead("work list"))
+        assertTrue(PluginCommands.isRead("work list default"))
+        assertTrue(PluginCommands.isRead("memory find ZGVudGlzdA"))
+        assertFalse(PluginCommands.isRead("work stop default W3"))
+        assertFalse(PluginCommands.isRead("work answer default W3 once"))
+        assertFalse(PluginCommands.isRead("memory forget eyJ9"))
+        assertFalse(PluginCommands.isRead("follow done b1"))
+        assertFalse(PluginCommands.isRead("follow drop b1"))
+        assertFalse(PluginCommands.isRead("waiting now"))
+    }
+
+    @Test
     fun `tout le reste ecrit, et defaut du cote sur`() {
         assertFalse(PluginCommands.isRead("lists do l1 i2"))
         assertFalse(PluginCommands.isRead("lists add l1 Dune"))

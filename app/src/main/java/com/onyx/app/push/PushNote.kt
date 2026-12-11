@@ -62,6 +62,12 @@ data class PushNote(
     val goal: String = "",
     /** The ideas an `ideas` note offers (its `y`); empty for any other note. */
     val ideas: List<Idea> = emptyList(),
+    /**
+     * The plugin's own ask for how loudly this note comes (its `l`, plugin 1.57):
+     * "now" needs the person, "look" is about today. Empty when the note carries
+     * none — the person's own levels then decide (R6, `NoteLevels`).
+     */
+    val levelMark: String = "",
 ) {
     /** One offered idea on the wire: its heading, why the agent would, and the ask. */
     data class Idea(val title: String?, val why: String?, val request: String?)
@@ -168,6 +174,7 @@ data class PushNote(
                 drawer = root.str("z") == "drawer",
                 goal = root.str("o"),
                 ideas = root.ideas("y"),
+                levelMark = root.str("l"),
             )
         }
 

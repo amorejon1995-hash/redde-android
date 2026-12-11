@@ -153,6 +153,13 @@ fun SettingsScreen(
     onOpenAcknowledgements: (() -> Unit)? = null,
     onOpenNotifications: (() -> Unit)? = null,
     /**
+     * **Le bot par défaut** (R6) : son nom affiché, et l'ouverture de son choix.
+     * La ligne n'existe que si l'hôte fournit les deux — même motif d'entrée
+     * conditionnelle que le Coffre.
+     */
+    defaultBotLabel: String? = null,
+    onOpenDefaultBot: (() -> Unit)? = null,
+    /**
      * Journaux — **toujours accessible**, contrairement à la Passerelle : le journal vocal
      * (Journaux → Voix) est **local à l'appareil** et ne dépend d'aucun identifiant de Dashboard.
      */
@@ -210,6 +217,58 @@ fun SettingsScreen(
     }
     var confirmingErase by remember { mutableStateOf(false) }
 
+    // **La recherche des Réglages** (R6 ; `SettingsSearch` de la référence) : chaque
+    // page par son nom, et les mots sous lesquels on la chercherait. Un résultat
+    // ouvre sa page ; « Default bot » et « Chat background » sont des rangées,
+    // nommées comme la référence les nomme.
+    var settingsQuery by remember { mutableStateOf("") }
+    val searching = settingsQuery.isNotBlank()
+    data class SettingsHit(val page: String, val title: String, val words: String, val open: () -> Unit)
+    val settingsIndex = buildList {
+        fun hit(page: String, title: String, words: String, open: (() -> Unit)?) {
+            if (open != null) add(SettingsHit(page, title, words, open))
+        }
+        hit("Appearance", "Appearance", "theme, colour, dark, light", onOpenAppearance)
+        hit("Appearance", "Chat background", "picture, photo, wallpaper, background", onOpenAppearance)
+        hit("Appearance", "App icon", "home screen icon, code blue", onOpenAppearance)
+        hit("Chat", "Model", "models, provider", onOpenModels)
+        hit("Voice", "Voice", "speech, dictation, listening", onOpenVoice)
+        hit("Account", "Gateway", "dashboard, server", onOpenGateway)
+        hit("Agent", "Files", "context files, soul, environment", onOpenFiles)
+        hit("Agent", "Context", "files, soul", onOpenContext)
+        hit("Agent", "Memory", "remember, forget a topic", onOpenMemory)
+        hit("Agent", "Forget a Topic", "memory, remove, topic", onOpenMemory)
+        hit("Agent", "Scheduled", "jobs, routines, cron, schedules", onOpenCron)
+        hit("Agent", "Kanban", "board, tasks", onOpenKanban)
+        hit("Agent", "Tools", "tool sets", onOpenTools)
+        hit("Agent", "Capabilities", "skills, mcp, plugins", onOpenCapabilities)
+        hit("Account", "Insights", "cost, tokens, usage", onOpenInsights)
+        hit("Phone", "Phone Tools", "phone, device", onOpenPhoneTools)
+        hit("Phone", "Calls", "ring, quiet hours, incoming", onOpenCalls)
+        hit("Secrets", "The Vault", "secrets, keys, passwords", onOpenVault)
+        hit("Your Day", "Your Day", "briefings, daily, morning", onOpenYourDay)
+        hit("Your Day", "Briefings", "your day, daily", onOpenYourDay)
+        hit("Agent", "Browser", "web, takeover", onOpenBrowser)
+        hit("Bots", "Bots", "agents, roster", onOpenBots)
+        hit("Account", "Servers", "connections", onOpenServers)
+        hit("Notifications", "How Notifications Come", "levels, important, too many, banner, summary, urgent", onOpenNotifications)
+        hit("Notifications", "Notifications", "alerts, push, sound", onOpenNotifications)
+        hit("General", "Default bot", "opens, start, first", onOpenDefaultBot)
+        hit("About", "What's New", "changes, version", onOpenWhatsNew)
+        hit("About", "Acknowledgements", "credits, licences", onOpenAcknowledgements)
+        hit("General", "Lock", "biometric, passcode, app lock", onOpenLock)
+        hit("Agent", "Terminal", "shell, commands", onOpenTerminal)
+        hit("Account", "Connection details", "address, transport", onOpenConnectionDetails)
+        hit("Logs", "Logs", "journal, voice log", onOpenLogs)
+    }
+    val settingsHits = if (!searching) emptyList() else {
+        val needle = settingsQuery.trim().lowercase()
+        settingsIndex.filter { hit ->
+            hit.title.lowercase().contains(needle) || hit.page.lowercase().contains(needle) ||
+                hit.words.split(",").any { it.trim().contains(needle) }
+        }
+    }
+
     val editing = draft
 
     Column(
@@ -236,6 +295,17 @@ fun SettingsScreen(
             )
         }
 
+        // Le champ de recherche, sous l'en-tête : tant qu'il porte des mots, les
+        // résultats tiennent lieu du formulaire.
+        OnyxTextField(
+            value = settingsQuery,
+            onValueChange = { settingsQuery = it },
+            placeholder = "Search settings",
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = OnyxBase.Loose, vertical = 6.dp),
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -251,6 +321,34 @@ fun SettingsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = OnyxBase.Loose),
             ) {
+                if (searching) {
+                    // Les résultats : la page en petit, le nom de la rangée, et le tap
+                    // ouvre la page (la recherche de la référence défile jusqu'à la
+                    // rangée ; ici la page s'ouvre, la rangée est nommée).
+                    OnyxFormSection(header = "Results") {
+                        if (settingsHits.isEmpty()) {
+                            OnyxRow {
+                                BasicText(
+                                    "Nothing in Settings matches.",
+                                    style = theme.body.copy(color = theme.secondaryText),
+                                )
+                            }
+                        }
+                        settingsHits.forEachIndexed { index, hit ->
+                            if (index > 0) OnyxAnatomyDivider()
+                            OnyxValueRow(
+                                label = hit.title,
+                                value = hit.page,
+                                symbol = Symbols.MagnifyingGlass,
+                                onClick = {
+                                    settingsQuery = ""
+                                    hit.open()
+                                },
+                            )
+                        }
+                    }
+                }
+                if (!searching) {
                 // La carte de la passerelle, en tête : vignette teintée, adresse, état et « Vérifier ».
                 val gwServer = servers.firstOrNull { it.id == activeId }
                 val gwAddress = (gwServer?.baseUrl?.ifBlank { gwServer.serveBaseUrl } ?: "")
@@ -312,6 +410,22 @@ fun SettingsScreen(
                     onEdit = { viewModel.open(it) },
                     onAdd = viewModel::addServer,
                 )
+            }
+
+            // **Général** (R6) : le bot par défaut — celui dont le fil s'ouvre au
+            // lancement, pour cette connexion. Absent : le premier du roster.
+            if (onOpenDefaultBot != null) {
+                OnyxFormSection(
+                    header = "General",
+                    footer = "Redde opens in the default bot's chat. Without one, the roster's first bot.",
+                ) {
+                    OnyxValueRow(
+                        label = "Default bot",
+                        value = defaultBotLabel ?: "First bot",
+                        symbol = Symbols.FaceSmiling,
+                        onClick = onOpenDefaultBot,
+                    )
+                }
             }
 
             // La carte Apparence de la référence : l'apparence et la langue de l'interface.
@@ -642,6 +756,7 @@ fun SettingsScreen(
                     }
                 }
             }
+                }
             }
         }
     }
@@ -1249,6 +1364,12 @@ fun AppearanceScreen(
                 OnyxRowDivider()
                 // La rangée et la grille vivent dans la même carte que le reste, comme sur la référence.
                 AppIconSettings(embedded = true)
+            }
+
+            // **Le fond du fil** (R6) : la photo de la personne, sa part visible.
+            ChatBackgroundSettings()
+
+            OnyxFormSection(header = "Voice Orb") {
 
                 OnyxRowDivider()
                 // `VoiceOrbSettings()` : l'orbe replié sur son résumé, la grille, puis « Orb light ».

@@ -46,9 +46,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.onyx.app.ui.localization.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,6 +72,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -138,6 +142,18 @@ fun MessageRow(
      * demande confirmation avant de retirer quoi que ce soit.
      */
     onRestore: (() -> Unit)? = null,
+    /**
+     * **« Make This a Routine »** (R6) : le « ⋯ » au pied du message, sur une réponse
+     * ou sur un message de la personne — la feuille qui nomme la routine et son
+     * rythme. `null` là où la conversation ne le permet pas (un bot, un groupe,
+     * un autre profil, l'incognito — la règle de la référence).
+     */
+    onMakeRoutine: ((com.onyx.app.data.model.ChatMessage) -> Unit)? = null,
+    /**
+     * **« Start a Side Chat »** (R6) : une nouvelle conversation à propos de ce
+     * message, citée au-dessus de son compositeur. Même règle d'offre que la routine.
+     */
+    onStartSideChat: ((com.onyx.app.data.model.ChatMessage) -> Unit)? = null,
     onApproval: (approvalId: String, choice: String) -> Unit = { _, _ -> },
     onOpenDelivered: ((com.onyx.app.data.model.serve.DeliveredFile) -> Unit)? = null,
     /**
@@ -293,7 +309,26 @@ fun MessageRow(
         val delivered = derived.delivered
         if (delivered.isNotEmpty() && onOpenDelivered != null) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                delivered.forEach { file ->
+                // **Les designs se dessinent** (R6) : un fichier HTML ou SVG nommé
+                // par l'agent se rend dans le fil, avec son recto et son verso
+                // quand il en a — les autres fichiers gardent leur pastille.
+                val designFiles = if (deliveredServer != null) {
+                    delivered.filter { file ->
+                        com.onyx.app.data.model.DesignDoc.isDesignFile(file.name) &&
+                            !com.onyx.app.ui.chat.DeliveredFiles.isLocalPath(file.path)
+                    }
+                } else {
+                    emptyList()
+                }
+                val designGroups = com.onyx.app.data.model.DesignDoc.groups(designFiles) { it.name }
+                designGroups.forEach { group ->
+                    DesignFileCard(
+                        files = group,
+                        server = deliveredServer!!,
+                        onOpen = { file -> onOpenDelivered(file) },
+                    )
+                }
+                delivered.filter { it !in designFiles }.forEach { file ->
                     if (deliveredServer != null &&
                         com.onyx.app.ui.chat.DeliveredFiles.isImage(file.name) &&
                         !com.onyx.app.ui.chat.DeliveredFiles.isLocalPath(file.path)
@@ -350,7 +385,10 @@ fun MessageRow(
         // et les directives de livraison d'une réponse (`MEDIA:` et ses formes) non plus — le
         // fichier qu'elles nomment est montré à leur place (1.3.112, erreur #15).
         val shownText = if (message.isUser) {
-            com.onyx.app.data.model.CardNote.strip(message.text)
+            // La note de routine (R6) se retire comme celle de carte : jamais lue.
+            com.onyx.app.data.model.RoutineNote.strip(
+                com.onyx.app.data.model.CardNote.strip(message.text),
+            )
         } else {
             com.onyx.app.ui.chat.DeliveredFiles.displayText(message.text)
         }
@@ -424,6 +462,117 @@ fun MessageRow(
                 onBranch = onBranch,
                 tokens = message.usage,
             )
+        }
+
+        // **Le « ⋯ » du message (R6)** : « Make This a Routine » et « Start a Side
+        // Chat », les deux gestes de la référence sur un message — d'une réponse
+        // comme d'un message de la personne. Discret, au pied du message, et
+        // absent là où l'écran ne les offre pas.
+        if ((onMakeRoutine != null || onStartSideChat != null) && !isLive &&
+            message.error == null && message.text.isNotEmpty()
+        ) {
+            var menuOpen by remember { mutableStateOf(false) }
+            var menuAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = if (message.isUser) Arrangement.End else Arrangement.Start,
+            ) {
+                OnyxIcon(
+                    symbol = Symbols.Ellipsis,
+                    tint = theme.tertiaryText,
+                    size = 16.dp,
+                    modifier = Modifier
+                        .onGloballyPositioned { menuAnchor = it.boundsInWindow() }
+                        .onyxClickable { menuOpen = true }
+                        .padding(4.dp),
+                )
+            }
+            if (menuOpen) {
+                val items = buildList {
+                    if (onMakeRoutine != null) {
+                        add(
+                            com.onyx.app.ui.design.MenuItem(
+                                label = "Make This a Routine",
+                                symbol = Symbols.ArrowClockwise,
+                                onSelect = { onMakeRoutine.invoke(message) },
+                            ),
+                        )
+                    }
+                    if (onStartSideChat != null) {
+                        add(
+                            com.onyx.app.ui.design.MenuItem(
+                                label = "Start a Side Chat",
+                                symbol = Symbols.Branch,
+                                onSelect = { onStartSideChat.invoke(message) },
+                            ),
+                        )
+                    }
+                }
+                com.onyx.app.ui.design.OnyxMenu(
+                    items = items,
+                    onDismiss = { menuOpen = false },
+                    anchor = menuAnchor,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * **Un design livré, dessiné dans le fil** (R6) : le fichier (ou la paire
+ * recto/verso) que l'agent a nommé se rend comme une page de l'agent, sous son
+ * nom, avec « Flip » quand il a deux faces. Le fichier se lit par le même
+ * téléchargement authentifié que son ouverture ; tant qu'il n'est pas là — ou
+ * s'il ne vient pas — la pastille ordinaire tient sa place.
+ */
+@Composable
+private fun DesignFileCard(
+    files: List<com.onyx.app.data.model.serve.DeliveredFile>,
+    server: com.onyx.app.data.model.ServerConfig,
+    onOpen: (com.onyx.app.data.model.serve.DeliveredFile) -> Unit,
+) {
+    val theme = LocalOnyxTheme.current
+    val context = LocalContext.current
+    var texts by remember(files) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var side by remember(files) { mutableIntStateOf(0) }
+    LaunchedEffect(files) {
+        val fetched = files.mapNotNull { file ->
+            com.onyx.app.ui.chat.DeliveredFiles.local(context, server, file).getOrNull()
+                ?.let { local -> file.path to runCatching { local.readText() }.getOrDefault("") }
+        }
+        texts = fetched.toMap()
+    }
+    val shown = files.getOrNull(side) ?: files.first()
+    val page = texts[shown.path]?.takeIf { it.isNotBlank() }?.let {
+        com.onyx.app.data.model.DesignDoc.pageForFile(shown.name, it)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BasicText(
+                text = shown.name,
+                style = theme.footnote.copy(color = theme.secondaryText),
+                modifier = Modifier.weight(1f),
+            )
+            if (files.size > 1) {
+                BasicText(
+                    text = if (side == 0) "Flip" else "Front",
+                    style = theme.footnote.copy(color = theme.accent, fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.onyxClickable { side = if (side == 0) 1 else 0 },
+                )
+            }
+            BasicText(
+                text = "Open",
+                style = theme.footnote.copy(color = theme.accent, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.onyxClickable { onOpen(shown) },
+            )
+        }
+        if (page != null) {
+            com.onyx.app.ui.rich.AgentPageBlock(html = page, src = shown.path)
+        } else {
+            DeliveredPill(file = shown, onOpen = { onOpen(shown) })
         }
     }
 }

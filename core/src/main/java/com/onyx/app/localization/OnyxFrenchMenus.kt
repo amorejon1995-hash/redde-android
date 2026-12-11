@@ -12,6 +12,9 @@ package com.onyx.app.localization
  * Généré à la main : les clés sont les chaînes anglaises écrites dans le code, jamais renommées.
  */
 internal val onyxMenuSheetFrench: Map<String, String> = linkedMapOf(
+    // R6 (2026-12-11) : le « ⋯ » d'un message — la routine et la conversation à part.
+    "Make This a Routine" to "En faire une routine",
+    "Start a Side Chat" to "Ouvrir une conversation à part",
     // La feuille d'action d'une formule (appui long sur un bloc KaTeX).
     "Math" to "Maths",
     "Copy LaTeX" to "Copier le LaTeX",

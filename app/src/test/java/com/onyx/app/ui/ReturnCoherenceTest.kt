@@ -330,8 +330,11 @@ class ReturnCoherenceTest {
         )
         val fleches = Regex("if \\(sidebarState\\.destination == Route\\.([A-Z_0-9]+)\\.name\\) paneBack else inApp")
         assertEquals(
-            "les quatre onglets de section partagent la même décision",
-            setOf("CRON", "KANBAN", "CODE", "BRIEFINGS"),
+            // **Amendement R6 (2026-12-11)** : les quatre lieux de la référence 2.8
+            // (Today, Lists, Goals, Work) et Waiting sont des sections du même genre —
+            // elles partagent la même décision de retour, donc le même ensemble.
+            "les onglets de section partagent la même décision",
+            setOf("CRON", "KANBAN", "CODE", "BRIEFINGS", "TODAY", "LISTS", "GOALS_INDEX", "WORK", "WAITING"),
             fleches.findAll(app).map { it.groupValues[1] }.toSet(),
         )
         // Le geste ne peut pas dépiler un volet fermé : l'écran porté n'est transmis que volet

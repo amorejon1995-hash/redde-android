@@ -56,7 +56,7 @@ data class RetourRoute(
 )
 
 /**
- * **The 68 destinations of the app, each with its declared return.**
+ * **Every destination of the app, each with its declared return.**
  *
  * The order is that of the enum so that the table reads like the graph. No row is written
  * "from memory": each [RetourRoute.declaration] is the text taken from `OnyxApp.kt`, and the
@@ -248,6 +248,53 @@ object TableDesRetours {
             declaration = "onBack = { if (!navBack()) navTo(Route.YOUR_DAY.name) }",
             repli = "YOUR_DAY",
             support = SUPPORT_BRANCHE,
+        ),
+        RetourRoute(
+            route = "TODAY",
+            ecran = "Today — le jour même, Due Today et briefings (R6)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:todayPane",
+        ),
+        RetourRoute(
+            route = "LISTS",
+            ecran = "le lieu Lists — toutes les listes (R6)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:listsIndexPane",
+        ),
+        RetourRoute(
+            route = "GOALS_INDEX",
+            ecran = "le lieu Goals — tous les goals (R6)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:goalsIndexPane",
+        ),
+        RetourRoute(
+            route = "WORK",
+            ecran = "Work — Planned, Board, Made (R6)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:workPane",
+        ),
+        RetourRoute(
+            route = "WAITING",
+            ecran = "Waiting on You — ce qui attend la personne (R6)",
+            nature = NatureRetour.PILE,
+            declaration = "val inApp: () -> Unit = ({ if (!navBack()) navTo(Route.CHAT.name) })",
+            repli = "CHAT",
+            support = "panneau:waitingPane",
+        ),
+        RetourRoute(
+            route = "FORGET_TOPIC",
+            ecran = "Forget a Topic — oublier un sujet des mémoires (R6)",
+            nature = NatureRetour.PILE,
+            declaration = "onBack = { if (!navBack()) navTo(Route.MEMORY.name) }",
+            repli = "MEMORY",
         ),
         RetourRoute(
             route = "CODE",

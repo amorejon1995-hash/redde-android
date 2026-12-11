@@ -33,9 +33,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.onyx.app.ui.design.SelectableText
+import com.onyx.app.ui.design.onyxClickable
 import com.onyx.app.ui.localization.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,7 +118,21 @@ fun MarkdownText(
     ) {
         blocks.forEachIndexed { index, block ->
             val trailing = isStreaming && index == blocks.lastIndex
-            when (block.renderer(trailing)) {
+            // **Les designs se dessinent** (R6) : un bloc SVG, ou une page HTML
+            // entière, se rend comme une page — scellé, sans rien charger du
+            // dehors ; un fragment HTML reste du code, avec le bouton qui le
+            // dessine. Pendant le flux, le bloc reste du code, comme les autres.
+            val design = if (block.code != null && !trailing) {
+                com.onyx.app.data.model.DesignDoc.opensDrawn(block.language, block.code.orEmpty())
+            } else {
+                null
+            }
+            when {
+                design == true -> com.onyx.app.ui.rich.AgentPageBlock(
+                    html = com.onyx.app.data.model.DesignDoc.pageForBlock(block.language, block.code.orEmpty()),
+                )
+                design == false -> DesignFragmentBlock(code = block.code.orEmpty(), language = block.language)
+                else -> when (block.renderer(trailing)) {
                 MarkdownRenderer.MATH -> MathBlock(source = block.math.orEmpty())
                 MarkdownRenderer.AGENT_PAGE -> com.onyx.app.ui.rich.AgentPageBlock(html = block.code.orEmpty())
                 MarkdownRenderer.MERMAID -> MermaidBlock(source = block.code.orEmpty())
@@ -157,7 +175,32 @@ fun MarkdownText(
                         MarkdownPlain(prose = prose, tint = tint)
                     }
                 }
+                }
             }
+        }
+    }
+}
+
+/**
+ * **Un fragment HTML** (R6) : du code d'abord — il se lit — avec le bouton qui
+ * le dessine quand on le demande, comme la référence le propose.
+ */
+@Composable
+private fun DesignFragmentBlock(code: String, language: String?) {
+    val theme = LocalOnyxTheme.current
+    var drawn by remember(code) { mutableStateOf(false) }
+    if (drawn) {
+        com.onyx.app.ui.rich.AgentPageBlock(
+            html = com.onyx.app.data.model.DesignDoc.pageForBlock(language, code),
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CodeBlock(code = code, language = language)
+            BasicText(
+                text = "Draw It",
+                style = theme.footnote.copy(color = theme.accent, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.onyxClickable { drawn = true },
+            )
         }
     }
 }

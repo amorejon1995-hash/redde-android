@@ -78,6 +78,10 @@ enum class AppIconChoice(
     PAPER_NAVY("AppIconPaperNavy", "Paper Navy", "ic_launcher_paper_navy", ".launcher.PaperNavy", R.mipmap.ic_launcher_paper_navy),
     GOLD("AppIconGold", "Gold", "ic_launcher_gold", ".launcher.Gold", R.mipmap.ic_launcher_gold),
     CLASSIC("AppIconClassic", "Classic", "ic_launcher_classic", ".launcher.Classic", R.mipmap.ic_launcher_classic),
+
+    // **Code Blue** (R6, la référence 2.8 « Default bot, and more ») : le bloc marine teinté du bleu
+    // du thème Code Blue (RGB 0.035, 0.412, 0.855), généré depuis les PNG marine par décalage de teinte.
+    CODE_BLUE("AppIconCodeBlue", "Code Blue", "ic_launcher_code_blue", ".launcher.CodeBlue", R.mipmap.ic_launcher_code_blue),
     ;
 
     companion object {
