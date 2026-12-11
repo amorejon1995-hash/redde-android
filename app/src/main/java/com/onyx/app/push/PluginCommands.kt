@@ -74,11 +74,20 @@ class PluginCommands(private val server: ServerConfig) {
      * plugin 1.23+) where it holds only the key — with the other route as the fallback when
      * the first cannot serve it, so a key-only entry still reaches the plugin's goals and
      * lists, which live on neither the chat nor the Dashboard alone.
+     *
+     * **The fallback is for reads only** (Redde 1.3.113, audit): a command that changes
+     * something — `lists do`, `goals step/keep/note/answer/end` — is sent **once**, over the
+     * preferred route, and its result is whatever that route said. A first attempt that
+     * timed out may well have executed on the server with only its answer lost; sending the
+     * same command over the other connection would execute it a second time (an item added
+     * twice, a check-in answered twice). Reading twice changes nothing, so reads keep the
+     * crossover.
      */
     suspend fun dispatchAuto(arg: String, sessionId: String = ""): PluginReply {
         val dashboardFirst = server.hasServePassword
         val first = if (dashboardFirst) dispatch(arg, sessionId) else dispatchOverApi(arg)
         if (first is PluginReply.Output) return first
+        if (!isRead(arg)) return first
         val second = if (dashboardFirst) dispatchOverApi(arg) else dispatch(arg, sessionId)
         if (second is PluginReply.Output) return second
         // Neither served it: a plugin missing on both is missing; else the first failure speaks.
@@ -138,6 +147,19 @@ class PluginCommands(private val server: ServerConfig) {
 
     companion object {
         const val PLUGIN_NAME = "redde-push"
+
+        /**
+         * The plugin commands that only **read**: the two list dumps (`goals list`,
+         * `lists list`). Everything else in the grammar changes state on the server, so
+         * [dispatchAuto] treats anything that is not a known read as a write — a new
+         * command verb defaults to the safe side (sent once), never to the retrying side.
+         */
+        fun isRead(arg: String): Boolean {
+            val words = arg.trim().split(Regex("\\s+"))
+            if (words.size < 2) return false
+            val head = words[0] + " " + words[1]
+            return head == "goals list" || head == "lists list"
+        }
 
         private val JSON_MEDIA = "application/json".toMediaType()
 

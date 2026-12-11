@@ -890,13 +890,23 @@ class Controller:
     # -- form ---------------------------------------------------------------------------
 
     def login_form_facts(self) -> dict[str, Any]:
-        """The page's host and the presence of a password field — nothing more."""
+        """The page's host, the presence of a password field, and whether that field
+        is the one holding the focus — nothing more.
+
+        `passwordFocused` is what lets the app offer its vault honestly (Redde
+        1.3.113): the offer may only bind what was typed into **the password field**,
+        and the field the session ends in is the focused one. Presence alone
+        (`hasPassword`) would also offer after typing a mere e-mail on a login page.
+        Measured, never guessed — the same rule as the rest of these facts.
+        """
         cdp = self._client()
         session = self.page()
         expression = (
-            "(() => ({host: location.host,"
-            " hasPassword: !!document.querySelector('form input[type=password]'),"
-            " url: location.href}))()"
+            "(() => { const pw = document.querySelector('form input[type=password]');"
+            " return {host: location.host,"
+            " hasPassword: !!pw,"
+            " passwordFocused: !!pw && document.activeElement === pw,"
+            " url: location.href}; })()"
         )
         reply = cdp.call(
             "Runtime.evaluate",
@@ -910,6 +920,7 @@ class Controller:
         return {
             "host": str(value.get("host") or ""),
             "hasPassword": bool(value.get("hasPassword")),
+            "passwordFocused": bool(value.get("passwordFocused")),
             "url": str(value.get("url") or ""),
         }
 

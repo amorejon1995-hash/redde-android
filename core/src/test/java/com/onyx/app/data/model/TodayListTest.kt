@@ -3,6 +3,7 @@ package com.onyx.app.data.model
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -135,6 +136,21 @@ class TodayListTest {
         val zoned = java.time.Instant.ofEpochMilli(suggested).atZone(zone)
         assertEquals(LocalDate.of(2026, 11, 27), zoned.toLocalDate())
         assertEquals(19, zoned.hour)
+    }
+
+    @Test
+    fun tmdbPageIsCheckedByHostNotByName() {
+        // TMDb itself, and its subdomains, are TMDb (Redde 1.3.113, audit).
+        assertTrue(FilmLookUp.isTmdbPage("https://www.themoviedb.org/movie/123-dune"))
+        assertTrue(FilmLookUp.isTmdbPage("https://themoviedb.org/movie/123"))
+        assertTrue(FilmLookUp.isTmdbPage("https://api.themoviedb.org/3/movie/123"))
+        // The name appearing in an address is not the host being TMDb.
+        assertFalse(FilmLookUp.isTmdbPage("https://themoviedb.org.evil.example/movie/123"))
+        assertFalse(FilmLookUp.isTmdbPage("https://evil.example/themoviedb.org"))
+        assertFalse(FilmLookUp.isTmdbPage("https://evil.example/?next=themoviedb.org"))
+        assertFalse(FilmLookUp.isTmdbPage("https://notthemoviedb.org/movie/123"))
+        assertFalse(FilmLookUp.isTmdbPage("not a url"))
+        assertFalse(FilmLookUp.isTmdbPage(""))
     }
 
     @Test

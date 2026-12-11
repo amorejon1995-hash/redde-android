@@ -94,7 +94,30 @@ class CapabilitiesExhaustiveWiringTest {
 
     @Test
     fun `le test d'un serveur remonte son resultat reel, jamais un succes suppose`() {
-        assertTrue("la sonde est posée « en cours », puis remplacée", screen.contains("onResult(McpProbe(ok = false, summary = \"\"))"))
+        // **« En cours » est un ensemble, jamais une sonde** (Redde 1.3.113, erreur #17) :
+        // l'ancien marqueur écrivait une sonde `ok = false` que la fiche lisait comme un
+        // vrai « Not connected » pendant tout le test — et la ligne de la liste, qui ne
+        // recevait pas les sondes du tout, ne montrait ni l'attente ni le résultat.
+        assertTrue(
+            "l'état « en cours » est un ensemble à part",
+            screen.contains("var testingMcp by remember(server.id)"),
+        )
+        assertTrue(
+            "le marqueur-sonde a disparu",
+            !screen.contains("onResult(McpProbe(ok = false, summary = \"\"))"),
+        )
+        assertTrue(
+            "la fiche lit l'ensemble, pas une sonde vide",
+            screen.contains("testing = openName in testingMcp"),
+        )
+        assertTrue(
+            "la ligne de la liste reçoit sa sonde et son attente",
+            screen.contains("probe = probes[entry.name]") && screen.contains("testing = entry.name in testing"),
+        )
+        assertTrue(
+            "la ligne dit l'attente puis le verdict",
+            screen.contains("OnyxLocalization[\"Testing…\"]") && screen.contains("OnyxLocalization[\"Not connected\"]"),
+        )
         assertTrue(screen.contains(".testMcp(name)"))
         assertTrue("un échec se lit comme un échec", mcp.contains("!probe.ok -> OnyxLocalization[\"Not connected\"]"))
         assertTrue(

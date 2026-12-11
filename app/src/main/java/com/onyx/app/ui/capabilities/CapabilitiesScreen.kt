@@ -147,6 +147,7 @@ fun CapabilitiesScreen(
     var mcpProblem by remember(server.id) { mutableStateOf<String?>(null) }
     var busy by remember(server.id) { mutableStateOf<Set<String>>(emptySet()) }
     var probes by remember(server.id) { mutableStateOf<Map<String, McpProbe?>>(emptyMap()) }
+    var testingMcp by remember(server.id) { mutableStateOf<Set<String>>(emptySet()) }
     var expandedToolsets by remember(server.id) { mutableStateOf<Set<String>>(emptySet()) }
     var reloadKey by remember(server.id) { mutableStateOf(0) }
 
@@ -262,9 +263,14 @@ fun CapabilitiesScreen(
                 server = server,
                 entry = entry,
                 probe = probes[openName],
-                testing = probes.containsKey(openName) && probes[openName] == null,
+                testing = openName in testingMcp,
                 enabledBusy = openName in busy,
-                onTest = { testMcp(server, openName, scope) { probe -> probes = probes + (openName to probe) } },
+                onTest = {
+                    testMcp(
+                        server, openName, scope,
+                        onTesting = { testing -> testingMcp = if (testing) testingMcp + openName else testingMcp - openName },
+                    ) { probe -> probes = probes + (openName to probe) }
+                },
                 onToggleEnabled = { on ->
                     busy = busy + openName
                     servers = servers?.map { if (it.name == openName) it.copy(enabled = on) else it }
@@ -424,8 +430,13 @@ fun CapabilitiesScreen(
                             busy = busy - row.name
                         }
                     },
+                    probes = probes,
+                    testing = testingMcp,
                     onTest = { row ->
-                        testMcp(server, row.name, scope) { probe -> probes = probes + (row.name to probe) }
+                        testMcp(
+                            server, row.name, scope,
+                            onTesting = { testing -> testingMcp = if (testing) testingMcp + row.name else testingMcp - row.name },
+                        ) { probe -> probes = probes + (row.name to probe) }
                     },
                 )
             }
@@ -434,16 +445,23 @@ fun CapabilitiesScreen(
 }
 
 /**
- * Testing a server: the probe is placed empty (hence "in progress"), then replaced by **what
- * the server actually returned** — a failure included.
+ * Testing a server: the name joins the **testing set** for the duration, then the probe is
+ * replaced by **what the server actually returned** — a failure included.
+ *
+ * The in-progress state is a set, never a probe (Redde 1.3.113, error #17): the old code
+ * pre-wrote a `McpProbe(ok = false)` as its "in progress" marker, which the detail page
+ * then rendered as a real **"Not connected"** failure for the whole test, and the list
+ * row — which never received the probes at all — showed nothing, neither progress nor
+ * result. Now the row and the page both read the same two states: testing, then the probe.
  */
 private fun testMcp(
     server: ServerConfig,
     name: String,
     scope: kotlinx.coroutines.CoroutineScope,
+    onTesting: (Boolean) -> Unit,
     onResult: (McpProbe) -> Unit,
 ) {
-    onResult(McpProbe(ok = false, summary = ""))
+    onTesting(true)
     scope.launch {
         val probe = runCatching { ServeGatewayApi(ServeClient(server)).testMcp(name) }
             .getOrElse { error ->
@@ -454,6 +472,7 @@ private fun testMcp(
                 )
             }
         onResult(probe)
+        onTesting(false)
     }
 }
 
@@ -786,6 +805,8 @@ private fun McpBody(
     onQuery: (String) -> Unit,
     onRetry: () -> Unit,
     busy: Set<String>,
+    probes: Map<String, McpProbe?>,
+    testing: Set<String>,
     onAdd: () -> Unit,
     onOpen: (McpServer) -> Unit,
     onToggle: (McpServer, Boolean) -> Unit,
@@ -836,6 +857,8 @@ private fun McpBody(
             McpListRow(
                 entry = entry,
                 busy = entry.name in busy,
+                probe = probes[entry.name],
+                testing = entry.name in testing,
                 onOpen = { onOpen(entry) },
                 onToggle = { on -> onToggle(entry, on) },
                 onTest = { onTest(entry) },
@@ -856,44 +879,91 @@ private fun McpBody(
 private fun McpListRow(
     entry: McpServer,
     busy: Boolean,
+    probe: McpProbe?,
+    testing: Boolean,
     onOpen: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onTest: () -> Unit,
 ) {
     val theme = LocalOnyxTheme.current
-    ContentRow(
-        title = entry.name,
-        localizeTitle = false,
-        monoTitle = true,
-        subtitle = "${OnyxLocalization[mcpTransportLabel(entry)]} · ${entry.target}",
-        subtitleMono = true,
-        symbol = Lucide.Plug,
-        onClick = onOpen,
-        trailing = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(OnyxSpace.Half),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ContentPill(
-                    text = "Test",
-                    localize = true,
-                    symbol = Lucide.RefreshCw,
-                    onClick = onTest,
-                    variant = PillVariant.Outline,
-                    size = PillSize.Small,
-                    enabled = !busy,
-                )
-                if (entry.plugin == null) {
-                    OnyxSwitch(checked = entry.enabled, onCheckedChange = onToggle, enabled = !busy)
-                } else {
-                    OnyxIcon(
-                        symbol = Symbols.LockOutline,
-                        tint = iconInk(theme, theme.formPageColor),
-                        size = 15.dp,
-                        contentDescription = "Set by the plugin",
+    Column {
+        ContentRow(
+            title = entry.name,
+            localizeTitle = false,
+            monoTitle = true,
+            subtitle = "${OnyxLocalization[mcpTransportLabel(entry)]} · ${entry.target}",
+            subtitleMono = true,
+            symbol = Lucide.Plug,
+            onClick = onOpen,
+            trailing = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(OnyxSpace.Half),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ContentPill(
+                        text = "Test",
+                        localize = true,
+                        symbol = Lucide.RefreshCw,
+                        onClick = onTest,
+                        variant = PillVariant.Outline,
+                        size = PillSize.Small,
+                        enabled = !busy && !testing,
                     )
+                    if (entry.plugin == null) {
+                        OnyxSwitch(checked = entry.enabled, onCheckedChange = onToggle, enabled = !busy)
+                    } else {
+                        OnyxIcon(
+                            symbol = Symbols.LockOutline,
+                            tint = iconInk(theme, theme.formPageColor),
+                            size = 15.dp,
+                            contentDescription = "Set by the plugin",
+                        )
+                    }
                 }
+            },
+        )
+        // **The Test says its result here** (Redde 1.3.113, error #17): the row owns the
+        // Test pill, so the row shows what the test found — "Testing…" while it runs,
+        // then connected with its tool count, or not connected with the cause. Before,
+        // the probe was written to a map this row never received, and tapping Test
+        // from the list visibly did nothing at all.
+        when {
+            testing -> McpTestLine(OnyxLocalization["Testing…"], bodyInk(theme, theme.formPageColor))
+            probe != null -> when {
+                !probe.ok -> {
+                    McpTestLine(OnyxLocalization["Not connected"], theme.error)
+                    probe.error?.takeIf { it.isNotBlank() }?.let { message ->
+                        McpTestLine(message, bodyInk(theme, theme.formPageColor))
+                    }
+                }
+                probe.tools.isNotEmpty() -> McpTestLine(
+                    if (probe.tools.size == 1) {
+                        OnyxLocalization.format("Connected · %d tool", probe.tools.size)
+                    } else {
+                        OnyxLocalization.format("Connected · %d tools", probe.tools.size)
+                    },
+                    bodyInk(theme, theme.formPageColor),
+                )
+                probe.summary.isNotBlank() -> McpTestLine(probe.summary, bodyInk(theme, theme.formPageColor))
+                else -> McpTestLine(OnyxLocalization["Connected"], bodyInk(theme, theme.formPageColor))
             }
-        },
+        }
+    }
+}
+
+/** The one-line verdict of a row's Test, in the row's own padding. */
+@Composable
+private fun McpTestLine(text: String, color: androidx.compose.ui.graphics.Color) {
+    BasicText(
+        text = text,
+        localize = false,
+        style = contentMonoStyle(FontWeight.Normal, color),
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(
+            start = OnyxSpace.CardPadding + Anatomy.DividerInsetWithTile,
+            end = OnyxSpace.CardPadding,
+            bottom = OnyxBase.Loose,
+        ),
     )
 }

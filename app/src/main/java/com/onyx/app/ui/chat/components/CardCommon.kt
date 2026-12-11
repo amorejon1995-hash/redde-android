@@ -247,13 +247,48 @@ internal fun CardFact(label: String, value: String, modifier: Modifier = Modifie
     }
 }
 
+/**
+ * What a card image may be loaded from, and how much of it (Redde 1.3.113, audit).
+ *
+ * The address comes from the agent's card — it is not the user's server and not the user's
+ * choice: loading it plainly would have the phone fetch **any** URL the agent names,
+ * over plain HTTP included, from the phone's own address. So: **HTTPS only**, and the
+ * size is bounded **while reading** — the old code read the whole body into memory first
+ * and measured it afterwards, which bounded nothing.
+ */
+internal object CardImagePolicy {
+
+    /** The largest image a card may carry: 4 MB, as before — now enforced during the read. */
+    const val MAX_BYTES = 4_000_000
+
+    /** Only an `https` address with a host may be fetched at all. */
+    fun allows(url: String?): Boolean {
+        if (url.isNullOrBlank()) return false
+        val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return false
+        return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()
+    }
+
+    /** Reads [stream] up to the cap; `null` as soon as the body runs past it. */
+    fun readCapped(stream: java.io.InputStream): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            if (out.size() + read > MAX_BYTES) return null
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
+    }
+}
+
 /** L'image d'une carte (un produit, une affiche, une recette) : chargée au besoin, jamais bloquante. */
 @Composable
 internal fun CardImage(url: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
     val theme = LocalOnyxTheme.current
     var bitmap by remember(url) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(url) {
-        if (url == null) return@LaunchedEffect
+        if (!CardImagePolicy.allows(url)) return@LaunchedEffect
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
                 val connection = URL(url).openConnection() as HttpURLConnection
@@ -261,8 +296,8 @@ internal fun CardImage(url: String?, modifier: Modifier = Modifier, contentScale
                 connection.readTimeout = 8_000
                 connection.instanceFollowRedirects = true
                 connection.inputStream.use { stream ->
-                    val bytes = stream.readBytes()
-                    if (bytes.size > 4_000_000) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    CardImagePolicy.readCapped(stream)
+                        ?.let { bytes -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
                 }
             }.getOrNull()
         }

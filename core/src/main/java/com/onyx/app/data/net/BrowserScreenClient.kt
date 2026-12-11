@@ -87,6 +87,16 @@ class BrowserScreenClient(
     private val onClosed: (String?) -> Unit,
     /** La fin d'une prise en main se dit : `lost` dit que la page a disparu, pas que l'agent a repris. */
     private val onEnded: (Boolean, String) -> Unit = { _, _ -> },
+    /**
+     * **Les faits du formulaire, mesurés par le serveur à la restitution** : l'hôte de la page,
+     * la présence d'un champ `type=password`, et si **ce champ-là** tient le focus — jamais
+     * une valeur (`login_form_facts` du plugin, publiés dans le `takeover_done`). C'est sur
+     * eux, et sur rien d'autre, que l'écran décide de proposer le coffre (Redde 1.3.113) :
+     * sans champ de mot de passe mesuré **au bout des doigts**, aucune offre, même si la
+     * personne a tapé quelque chose.
+     */
+    private val onFacts: (host: String, hasPassword: Boolean, passwordFocused: Boolean) -> Unit =
+        { _, _, _ -> },
     /** Le flux tourne, mais il n'y a **aucune page** à montrer. */
     private val onIdle: () -> Unit = {},
     /**
@@ -195,10 +205,22 @@ class BrowserScreenClient(
                 // rendait la main d'office — page fermée par l'inactivité de Hermes, délai de
                 // quinze minutes écoulé — l'écran restait sur la dernière image avec « en
                 // attente », et la personne attendait un rendez-vous qui n'existait plus.
-                "takeover_done" -> onEnded(
-                    rows["lost"]?.let { it is JsonPrimitive && it.content == "true" } == true,
-                    rows.strOrNull("reason").orEmpty(),
-                )
+                "takeover_done" -> {
+                    onEnded(
+                        rows["lost"]?.let { it is JsonPrimitive && it.content == "true" } == true,
+                        rows.strOrNull("reason").orEmpty(),
+                    )
+                    // **Les faits voyagent avec la fin** : le serveur les a mesurés sur la
+                    // page au moment de la restitution. Un plugin plus ancien n'en publie
+                    // pas — l'écran n'offre alors rien, plutôt que de deviner.
+                    (rows["facts"] as? JsonObject)?.let { facts ->
+                        onFacts(
+                            facts.strOrNull("host").orEmpty(),
+                            facts.bool("hasPassword") ?: false,
+                            facts.bool("passwordFocused") ?: false,
+                        )
+                    }
+                }
                 "idle" -> onIdle()
                 // **La page est chez un autre processus.** Le serveur le signale avant de fermer
                 // le socket : sans ce traitement, l'app attend un flux qui ne viendra plus.

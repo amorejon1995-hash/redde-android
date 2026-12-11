@@ -207,6 +207,9 @@ class BrowserScreenViewModel(
             )
         },
         onClosed = { reason ->
+            // A dead socket brings no facts: a hand-back still waiting for them is dropped.
+            awaitingFacts = false
+            offerValue = ""
             _state.value = _state.value.copy(
                 phase = Phase.FAILED,
                 problem = reason?.let { OnyxLocalization.format("The browser stopped: %1\$s", it) },
@@ -220,6 +223,13 @@ class BrowserScreenViewModel(
         // dies (Hermes closes an inactive browser after two minutes) or after fifteen
         // minutes. Without this message, the screen stayed on the last image, marked "waiting".
         onEnded = { lost, _ ->
+            // A page that died mid-takeover makes no vault offer: its facts, if any
+            // arrive, describe a page that is no longer there. The normal end keeps the
+            // wait — the facts of the same `takeover_done` are delivered right after.
+            if (lost) {
+                awaitingFacts = false
+                offerValue = ""
+            }
             val phase = if (_state.value.phase == Phase.DRIVING) Phase.WATCHING else _state.value.phase
             _state.value = _state.value.copy(
                 phase = phase,
@@ -230,6 +240,13 @@ class BrowserScreenViewModel(
                     _state.value.problem
                 },
             )
+        },
+        // **The facts decide the offer** (Redde 1.3.113): the plugin measured the page
+        // at hand-back — its host, whether it holds a password field, and whether that
+        // field is the one the session ended in. Only then, and only if it was, may
+        // what the last field received be offered to the vault.
+        onFacts = { factsHost, hasPassword, passwordFocused ->
+            onTakeoverFacts(factsHost, hasPassword, passwordFocused)
         },
         onIdle = {
             val current = _state.value
@@ -247,8 +264,24 @@ class BrowserScreenViewModel(
         },
     )
 
-    /** The last text typed while driving — **the only** place where a password exists. */
-    private var typed = StringBuilder()
+    /**
+     * What the **current field** received while driving — **the only** place where a
+     * password exists. One field only (Redde 1.3.113, audit): the register used to
+     * accumulate the whole session, so the vault offer would have saved
+     * `email + password` as one password; see [VaultRegister].
+     */
+    private val register = VaultRegister()
+
+    /**
+     * The register's content at hand-back, kept while the page's facts are on their way.
+     *
+     * The offer is **not** made at the gesture: the plugin measures the page as control
+     * is released and publishes whether it holds a password field at all. Until those
+     * facts land, the text waits here — and if they say there is no password field, or
+     * never arrive, it is dropped, never offered.
+     */
+    private var offerValue: String = ""
+    private var awaitingFacts = false
 
     /**
      * Reconnection, and why it exists.
@@ -428,7 +461,9 @@ class BrowserScreenViewModel(
                 )
                 return@launch
             }
-            typed = StringBuilder()
+            register.clear()
+            offerValue = ""
+            awaitingFacts = false
             client.watch(on = true, takeover = true)
             _state.value = _state.value.copy(phase = Phase.DRIVING, lease = lease, refusal = null)
         }
@@ -436,27 +471,52 @@ class BrowserScreenViewModel(
 
     fun handBack(note: String = "") {
         wantDriving = false
-        val host = hostOf(_state.value.url)
-        val hadPassword = typed.isNotEmpty()
+        // **The last field's text is snapshotted, and the register starts over.** The
+        // offer itself waits for the page's facts (see [onTakeoverFacts]): whether the
+        // page holds a password field is the server's measurement, not a guess from
+        // the fact that something was typed.
+        offerValue = register.value
+        register.clear()
+        awaitingFacts = offerValue.isNotEmpty()
         client.handBack(id = null, note = note)
         client.watch(on = true, takeover = false)
         _state.value = _state.value.copy(phase = Phase.WATCHING, lease = null)
-        if (hadPassword && host.isNotBlank()) {
-            // **The offer, not the write**: the name comes from the host, and nothing is sent before the gesture.
-            _state.value = _state.value.copy(
-                offer = SaveOffer(
-                    name = host.removePrefix("www.").substringBefore('.').ifBlank { host },
-                    host = host,
-                    fingerprint = fingerprintOf(typed.toString()),
-                ),
-            )
+    }
+
+    /**
+     * The page's facts landed (`takeover_done`): the offer is made **now**, or never.
+     *
+     * Only a hand-back of ours waits for facts — a `takeover_done` the server sent for
+     * its own reasons (its fifteen minutes, a page that moved) offers nothing. And the
+     * facts must say the field the session ended in **was the password field**: a
+     * search typed into a page with none is not a password, and neither is an e-mail
+     * typed on a page that merely has one — saving either would plant a wrong secret.
+     */
+    private fun onTakeoverFacts(factsHost: String, hasPassword: Boolean, passwordFocused: Boolean) {
+        if (!awaitingFacts) return
+        awaitingFacts = false
+        val value = offerValue
+        val host = VaultOffer.offerHost(
+            value, hasPassword, passwordFocused, factsHost, hostOf(_state.value.url),
+        )
+        if (host == null) {
+            offerValue = ""
+            return
         }
+        // **The offer, not the write**: the name comes from the host, and nothing is sent before the gesture.
+        _state.value = _state.value.copy(
+            offer = SaveOffer(
+                name = host.removePrefix("www.").substringBefore('.').ifBlank { host },
+                host = host,
+                fingerprint = fingerprintOf(value),
+            ),
+        )
     }
 
     /** The explicit save gesture: `vault.put`, with the origin, without ever reading it. */
     fun storeInVault() {
         val offer = _state.value.offer ?: return
-        val value = typed.toString()
+        val value = offerValue
         if (value.isEmpty()) return
         viewModelScope.launch {
             val written = runCatching {
@@ -466,7 +526,7 @@ class BrowserScreenViewModel(
                     usedBy = listOf(offer.host),
                 )
             }.isSuccess
-            typed = StringBuilder()
+            offerValue = ""
             _state.value = _state.value.copy(
                 offer = null,
                 stored = written,
@@ -476,7 +536,7 @@ class BrowserScreenViewModel(
     }
 
     fun dismissOffer() {
-        typed = StringBuilder()
+        offerValue = ""
         _state.value = _state.value.copy(offer = null)
     }
 
@@ -513,7 +573,9 @@ class BrowserScreenViewModel(
         wantDriving = false
         client.watch(on = false, takeover = false)
         client.close()
-        typed = StringBuilder()
+        register.clear()
+        offerValue = ""
+        awaitingFacts = false
         _state.value = _state.value.copy(phase = Phase.IDLE, image = null, offer = null)
     }
 
@@ -523,13 +585,19 @@ class BrowserScreenViewModel(
             _state.value = current.copy(refusal = OnyxLocalization["Take over first, then act on the page."])
             return
         }
-        if (input is ScreenInput.Type) typed.append(input.text.take(2000))
+        if (input is ScreenInput.Type) register.append(input.text)
         // **An erasure un-writes the record** (1.3.108): with direct typing the record is
         // fed keystroke by keystroke, so a Backspace — from the keyboard's own delete or
         // from the pill — takes its character back off. What remains is what the page
         // actually received, which is all the vault offer may ever speak of.
-        if (input is ScreenInput.Key && input.key == "Backspace" && typed.isNotEmpty()) {
-            typed.deleteCharAt(typed.length - 1)
+        if (input is ScreenInput.Key && input.key == "Backspace") register.backspace()
+        // **A new field starts a new record** (1.3.113, audit): a tap moves the focus,
+        // Tab moves it too, and Enter ends the field (a form submits, a search runs).
+        // What was typed into the field left behind is not the current field's text —
+        // leaving it in would offer `email + password` to the vault as one password.
+        if (input is ScreenInput.Tap) register.fieldChanged()
+        if (input is ScreenInput.Key && (input.key == "Tab" || input.key == "Enter")) {
+            register.fieldChanged()
         }
         client.send(input, current.seq, css = current.cssWidth to current.cssHeight)
     }

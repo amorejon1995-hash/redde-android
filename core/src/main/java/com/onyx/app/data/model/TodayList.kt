@@ -265,7 +265,7 @@ object FilmLookUp {
 
     fun sites(item: TodayList.Item, language: String = "en"): List<Site> {
         val named = listOfNotNull(item.name, item.year?.toString()).joinToString(" ")
-        val tmdb = item.page?.takeIf { it.contains("themoviedb.org") }
+        val tmdb = item.page?.takeIf { isTmdbPage(it) }
             ?: "https://www.themoviedb.org/search?query=${urlEncode(named)}"
         val site = language.takeIf { it.isNotEmpty() && it.all { c -> c.isLetter() } } ?: "en"
         return listOf(
@@ -277,4 +277,17 @@ object FilmLookUp {
 
     private fun urlEncode(value: String): String =
         java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+
+    /**
+     * TMDb's own page, checked by **host** — never by a name appearing in the address
+     * (Redde 1.3.113, audit): `themoviedb.org.evil.example` and `evil.example/themoviedb.org`
+     * both *contain* the name and neither is TMDb. The host must be `themoviedb.org` itself
+     * or one of its subdomains (`www.themoviedb.org` is the canonical one). Anything else
+     * falls back to a TMDb search for the film, which is always TMDb.
+     */
+    fun isTmdbPage(url: String): Boolean {
+        val host = runCatching { java.net.URI(url).host }.getOrNull()
+            ?.lowercase()?.trimEnd('.') ?: return false
+        return host == "themoviedb.org" || host.endsWith(".themoviedb.org")
+    }
 }
