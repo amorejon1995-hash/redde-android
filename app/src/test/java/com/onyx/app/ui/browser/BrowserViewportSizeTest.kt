@@ -1,6 +1,7 @@
 package com.onyx.app.ui.browser
 
 import com.onyx.app.data.net.BrowserScreenApi
+import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -51,6 +52,48 @@ class BrowserViewportSizeTest {
         assertTrue(
             "un changement de forme est redit au serveur",
             ecran.contains("BrowserScreenApi.viewport(server, largeur, hauteur, density)"),
+        )
+    }
+
+    @Test
+    fun `la taille annoncee est en pixels physiques, densite a part`() {
+        // **Le contrat du plugin** (1.3.112, erreur #16) : `{width, height, dpr}` en pixels
+        // physiques de la zone ; le plugin dérive lui-même le CSS (`px / 2`, DPR d'émulation
+        // 2). L'écran divisait par la densité et envoyait des dp étiquetés pixels.
+        val taille = BrowserScreenApi.screenSize(1080, 2400, 2.625f)
+        assertNotNull(taille)
+        assertEquals(1080, taille!!["width"]!!.jsonPrimitive.int)
+        assertEquals(2400, taille["height"]!!.jsonPrimitive.int)
+        assertEquals(2.625f, taille["dpr"]!!.jsonPrimitive.float, 0.001f)
+        val ecran = File("src/main/java/com/onyx/app/ui/browser/BrowserScreen.kt").readText()
+        assertTrue(
+            "le ViewModel ne divise plus par la densité",
+            !ecran.contains("widthPx / density") && !ecran.contains("heightPx / density"),
+        )
+    }
+
+    @Test
+    fun `les fractions du doigt visent le cadre dessine, pas la zone`() {
+        // Aspects égaux : le cadre est la zone, les fractions sont celles de la zone.
+        assertEquals(
+            listOf(0f, 0f, 1000f, 2000f),
+            fittedRect(1000f, 2000f, 0.5f).toList(),
+        )
+        assertEquals(0.5f to 0.5f, fittedFraction(500f, 1000f, 1000f, 2000f, 0.5f))
+        // Cadre apaisé dans une zone carrée : bande noire de 250 en haut et en bas.
+        assertEquals(
+            listOf(0f, 250f, 1000f, 500f),
+            fittedRect(1000f, 1000f, 2.0f).toList(),
+        )
+        assertEquals(0.5f to 0.5f, fittedFraction(500f, 500f, 1000f, 1000f, 2.0f))
+        assertEquals(
+            "un doigt dans la bande noire ne nomme aucun point de la page",
+            null,
+            fittedFraction(500f, 100f, 1000f, 1000f, 2.0f),
+        )
+        assertEquals(
+            0.5f to 0f,
+            fittedFractionClamped(500f, 100f, 1000f, 1000f, 2.0f),
         )
     }
 

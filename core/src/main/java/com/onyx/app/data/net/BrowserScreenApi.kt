@@ -122,7 +122,16 @@ object BrowserScreenApi {
         true
     }.getOrDefault(false)
 
-    /** La taille annoncée au serveur, bornée : jamais zéro, jamais une valeur d'écran absurde. */
+    /**
+     * La taille annoncée au serveur, bornée : jamais zéro, jamais une valeur d'écran absurde.
+     *
+     * **En pixels physiques** (1.3.112, erreur #16) : c'est le contrat du plugin — il reçoit
+     * `{width, height, dpr}` au **niveau supérieur** du corps (voir `leaseBody`, qui aplatit
+     * la taille), garde ces pixels tels quels et en dérive lui-même la taille CSS
+     * (`css = px / 2`, DPR d'émulation 2). Envoyer des dp à la place des pixels — ce que
+     * l'écran faisait en divisant par la densité — aurait posé la page à la moitié de sa
+     * taille CSS due.
+     */
     fun screenSize(width: Int?, height: Int?, dpr: Float?): JsonObject? {
         if (width == null || height == null || width < 200 || height < 200) return null
         return buildJsonObject {

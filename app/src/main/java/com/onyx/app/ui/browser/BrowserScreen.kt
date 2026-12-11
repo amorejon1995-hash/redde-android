@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -137,7 +138,17 @@ class BrowserScreenViewModel(
      */
     private val client: BrowserScreenClient = buildClient()
 
-    /** The area where the app draws the page, in **dp** (hence in CSS px) and its density. */
+    /**
+     * The area where the app draws the page, in **physical pixels** and its density.
+     *
+     * **Physical pixels, not dp** (1.3.112, project error #16): the plugin's contract is
+     * `{width, height, dpr}` in the screen's own pixels — it derives the CSS size itself
+     * (`css = px / 2`, with its emulation DPR fixed at 2, the one its captures are measured
+     * against) so the capture comes back with exactly the announced pixels. This screen
+     * used to divide by the density and send dp **labelled as pixels**: had the plugin
+     * consumed them, the page would have been laid out at half the due CSS size (~205 px —
+     * the miniature the owner reported). The density still travels, as `dpr`, untouched.
+     */
     private var zone: Triple<Int, Int, Float>? = null
     private var viewportJob: Job? = null
 
@@ -151,8 +162,8 @@ class BrowserScreenViewModel(
      */
     fun screenSized(widthPx: Int, heightPx: Int, density: Float) {
         if (density <= 0f) return
-        val largeur = (widthPx / density).toInt()
-        val hauteur = (heightPx / density).toInt()
+        val largeur = widthPx
+        val hauteur = heightPx
         if (largeur < 200 || hauteur < 200) return
         val avant = zone
         zone = Triple(largeur, hauteur, density)
@@ -565,6 +576,56 @@ class BrowserScreenViewModel(
     }
 }
 
+/**
+ * The rectangle the frame actually occupies inside its area, under `ContentScale.Fit`:
+ * `[left, top, width, height]`. When the frame's aspect and the area's differ, Fit centres
+ * the frame and leaves a black band — the letterbox the owner's capture showed (#16).
+ * Gestures must be read against **this** rectangle: a fraction over the whole area is a
+ * fraction over a bigger, offset surface, and the tap lands beside the field by exactly
+ * the band's share. When the aspects match (the phone viewport posed from this very
+ * area), the rectangle is the area and the fractions are the area's own.
+ */
+internal fun fittedRect(areaW: Float, areaH: Float, aspect: Float): FloatArray {
+    if (areaW <= 0f || areaH <= 0f || aspect <= 0f) return floatArrayOf(0f, 0f, areaW, areaH)
+    return if (aspect > areaW / areaH) {
+        val height = areaW / aspect
+        floatArrayOf(0f, (areaH - height) / 2f, areaW, height)
+    } else {
+        val width = areaH * aspect
+        floatArrayOf((areaW - width) / 2f, 0f, width, areaH)
+    }
+}
+
+/** A point's fraction **over the drawn frame**, or `null` when it falls in the letterbox. */
+internal fun fittedFraction(
+    x: Float,
+    y: Float,
+    areaW: Float,
+    areaH: Float,
+    aspect: Float,
+): Pair<Float, Float>? {
+    val rect = fittedRect(areaW, areaH, aspect)
+    if (rect[2] <= 0f || rect[3] <= 0f) return null
+    val fx = (x - rect[0]) / rect[2]
+    val fy = (y - rect[1]) / rect[3]
+    if (fx < 0f || fx > 1f || fy < 0f || fy > 1f) return null
+    return fx to fy
+}
+
+/** The same fraction, clamped to the frame: a drag may start or end in the band. */
+internal fun fittedFractionClamped(
+    x: Float,
+    y: Float,
+    areaW: Float,
+    areaH: Float,
+    aspect: Float,
+): Pair<Float, Float> {
+    val rect = fittedRect(areaW, areaH, aspect)
+    if (rect[2] <= 0f || rect[3] <= 0f) return 0f to 0f
+    return ((x - rect[0]) / rect[2]).coerceIn(0f, 1f) to
+        ((y - rect[1]) / rect[3]).coerceIn(0f, 1f)
+}
+
 /** The screen, in the reference's shape: header, address, page, then the controls. */
 @Composable
 fun BrowserScreen(
@@ -584,6 +645,8 @@ fun BrowserScreen(
 
     val theme = LocalOnyxTheme.current
     val driving = state.lease?.human == true || state.phase == BrowserScreenViewModel.Phase.DRIVING
+    // The frame's aspect, readable from the (never restarted) gesture handlers below.
+    val aspectNow by rememberUpdatedState(state.aspect)
 
     // **A fresh drive starts empty, keyboard up** (1.3.108; the keyboard itself is
     // 1.3.110, issue #14): the mirror is reset with the takeover — the model resets its
@@ -725,10 +788,20 @@ fun BrowserScreen(
                             else Modifier
                                 .pointerInput(Unit) {
                                     detectTapGestures { offset ->
-                                        viewModel.tap(
-                                            offset.x / size.width.toFloat(),
-                                            offset.y / size.height.toFloat(),
-                                        )
+                                        // **Fractions over the drawn frame, not over the
+                                        // area** (1.3.112, #16): the image is fitted
+                                        // (`ContentScale.Fit`) inside an area of another
+                                        // aspect, so a fraction over the area misses the
+                                        // field by the letterbox's share whenever the two
+                                        // aspects differ. A tap in the black band itself
+                                        // names no point of the page: it is not sent.
+                                        fittedFraction(
+                                            offset.x,
+                                            offset.y,
+                                            size.width.toFloat(),
+                                            size.height.toFloat(),
+                                            aspectNow,
+                                        )?.let { (fx, fy) -> viewModel.tap(fx, fy) }
                                         // **The tap aims the keyboard too** (1.3.110,
                                         // #14): the finger lands on the image, never on
                                         // the mirror — so the tap re-asks for the focus
@@ -744,13 +817,26 @@ fun BrowserScreen(
                                     detectVerticalDragGestures(
                                         onDragEnd = { carried = 0f },
                                         onVerticalDrag = { change, delta ->
-                                            carried -= delta / size.height
+                                            // The drag's length and its point are read
+                                            // against the **drawn frame** too (see the tap
+                                            // above): over the whole area, a fitted frame
+                                            // would scroll short and aim off by the
+                                            // letterbox's share.
+                                            val rect = fittedRect(
+                                                size.width.toFloat(),
+                                                size.height.toFloat(),
+                                                aspectNow,
+                                            )
+                                            carried -= delta / rect[3]
                                             if (kotlin.math.abs(carried) > 0.04f) {
-                                                viewModel.scroll(
-                                                    change.position.x / size.width,
-                                                    change.position.y / size.height,
-                                                    carried,
+                                                val (fx, fy) = fittedFractionClamped(
+                                                    change.position.x,
+                                                    change.position.y,
+                                                    size.width.toFloat(),
+                                                    size.height.toFloat(),
+                                                    aspectNow,
                                                 )
+                                                viewModel.scroll(fx, fy, carried)
                                                 carried = 0f
                                             }
                                         },

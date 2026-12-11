@@ -1251,6 +1251,7 @@ fun ChatScreen(
                             },
                             onApproval = { approvalId, choice -> onApproval(message.id, approvalId, choice) },
                             onOpenDelivered = onOpenDelivered,
+                            deliveredServer = state.server,
                             highlighted = message.id == state.searchHits.getOrNull(state.searchCurrent),
                             onToast = { text -> toaster.show(text) },
                             onOpenPatch = onOpenPatch,

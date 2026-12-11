@@ -2310,7 +2310,17 @@ fun OnyxApp() {
                         file.name,
                         com.onyx.app.ui.chat.FileViewers.mimeFor(file.name),
                     ) == com.onyx.app.data.model.FileOpenRoute.EXTERNAL
-                    if (com.onyx.app.ui.chat.DeliveredFiles.isLocalPath(file.path)) {
+                    if (!com.onyx.app.ui.chat.DeliveredFiles.isLocalPath(file.path) &&
+                        !com.onyx.app.ui.chat.DeliveredFiles.isRemoteUrl(file.path) &&
+                        com.onyx.app.ui.chat.DeliveredFiles.needsDashboardLogin(state.server)
+                    ) {
+                        // **The truth, without a useless attempt** (1.3.112, #15): a server
+                        // file is served only to the Dashboard's session, and this entry
+                        // has no Dashboard login — the download would be a 401 by design.
+                        chatViewModel.showProblem(
+                            com.onyx.app.ui.chat.DeliveredFiles.dashboardLoginNotice(),
+                        )
+                    } else if (com.onyx.app.ui.chat.DeliveredFiles.isLocalPath(file.path)) {
                         openFile(
                             uri = android.net.Uri.parse(file.path),
                             name = file.name,

@@ -30,6 +30,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -139,6 +140,13 @@ fun MessageRow(
     onRestore: (() -> Unit)? = null,
     onApproval: (approvalId: String, choice: String) -> Unit = { _, _ -> },
     onOpenDelivered: ((com.onyx.app.data.model.serve.DeliveredFile) -> Unit)? = null,
+    /**
+     * Le serveur du fil, pour **montrer** un fichier livré sans l'ouvrir (1.3.112, #15) :
+     * une image livrée se **voit** dans le message — sa vignette vient du même téléchargement
+     * authentifié que l'ouverture. `null` là où la rangée n'a pas de serveur (aperçus, tests) :
+     * la pastille seule, comme avant.
+     */
+    deliveredServer: com.onyx.app.data.model.ServerConfig? = null,
     highlighted: Boolean = false,
     onToast: ((String) -> Unit)? = null,
     onOpenPatch: ((String) -> Unit)? = null,
@@ -279,26 +287,24 @@ fun MessageRow(
         }
 
         // Les fichiers que la réponse a livrés, comme les pastilles de la référence.
+        // **Une image livrée se voit** (1.3.112, #15) : jusqu'ici la rangée ne peignait que la
+        // pastille icône+nom, et la miniature ne vivait que dans le panneau « Fichiers » de la
+        // conversation — une photo « jointe » par le bot restait invisible dans le fil même.
         val delivered = derived.delivered
         if (delivered.isNotEmpty() && onOpenDelivered != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 delivered.forEach { file ->
-                    Row(
-                        modifier = Modifier
-                            .background(theme.surfaceColor, RoundedCornerShape(50))
-                            .onyxClickable(pressedScale = 0.95f) { onOpenDelivered(file) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    if (deliveredServer != null &&
+                        com.onyx.app.ui.chat.DeliveredFiles.isImage(file.name) &&
+                        !com.onyx.app.ui.chat.DeliveredFiles.isLocalPath(file.path)
                     ) {
-                        OnyxIcon(Symbols.Doc, tint = theme.textColor, size = 13.dp)
-                        BasicText(
-                            text = file.name,
-                            localize = false,
-                            style = theme.caption.copy(color = theme.textColor),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        DeliveredInlineImage(
+                            server = deliveredServer,
+                            file = file,
+                            onOpen = { onOpenDelivered(file) },
                         )
+                    } else {
+                        DeliveredPill(file = file, onOpen = { onOpenDelivered(file) })
                     }
                 }
             }
@@ -340,11 +346,13 @@ fun MessageRow(
             }
         }
 
-        // Le texte montré : la note de carte qu'un message de réponse porte ne se lit jamais.
+        // Le texte montré : la note de carte qu'un message de réponse porte ne se lit jamais,
+        // et les directives de livraison d'une réponse (`MEDIA:` et ses formes) non plus — le
+        // fichier qu'elles nomment est montré à leur place (1.3.112, erreur #15).
         val shownText = if (message.isUser) {
             com.onyx.app.data.model.CardNote.strip(message.text)
         } else {
-            message.text
+            com.onyx.app.ui.chat.DeliveredFiles.displayText(message.text)
         }
 
         when {
@@ -353,7 +361,7 @@ fun MessageRow(
             isLive && message.text.isEmpty() -> WaitingPulse(flat = flatReply, phase = live)
 
             isAssistant && message.error == null && message.text.isNotEmpty() -> MarkdownText(
-                markdown = message.text,
+                markdown = shownText,
                 isStreaming = isLive,
                 modifier = Modifier.padding(
                     horizontal = if (flatReply) 2.dp else 14.dp,
@@ -416,6 +424,98 @@ fun MessageRow(
                 onBranch = onBranch,
                 tokens = message.usage,
             )
+        }
+    }
+}
+
+/** La pastille d'un fichier livré : son icône, puis son nom ; l'appui le télécharge et l'ouvre. */
+@Composable
+private fun DeliveredPill(
+    file: com.onyx.app.data.model.serve.DeliveredFile,
+    onOpen: () -> Unit,
+) {
+    val theme = LocalOnyxTheme.current
+    Row(
+        modifier = Modifier
+            .background(theme.surfaceColor, RoundedCornerShape(50))
+            .onyxClickable(pressedScale = 0.95f, onClick = onOpen)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        OnyxIcon(
+            symbol = com.onyx.app.ui.chat.DeliveredFiles.symbolFor(file.name),
+            tint = theme.textColor,
+            size = 13.dp,
+        )
+        BasicText(
+            text = file.name,
+            localize = false,
+            style = theme.caption.copy(color = theme.textColor),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * **Une image livrée, visible dans le fil** (1.3.112, #15) : l'aperçu réel — les octets
+ * descendus par la route authentifiée des fichiers, décodés bornés — posé dans le message,
+ * à la largeur du fil (un portrait ne prend qu'une part de la largeur, pour ne pas devenir
+ * un mur). L'appui ouvre l'image entière par le flux existant. Tant que l'aperçu n'est pas
+ * là, la pastille tient la place ; s'il échoue, la raison se lit **sous** la pastille — en
+ * mode « une clé », c'est l'avis véridique de la session Dashboard, pas un silence.
+ */
+@Composable
+private fun DeliveredInlineImage(
+    server: com.onyx.app.data.model.ServerConfig,
+    file: com.onyx.app.data.model.serve.DeliveredFile,
+    onOpen: () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val theme = LocalOnyxTheme.current
+    val preview = com.onyx.app.ui.chat.DeliveredFiles.rememberPreview(context, server, file)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        when (preview) {
+            is com.onyx.app.ui.chat.DeliveredFiles.Preview.Thumbnail -> {
+                val bitmap = preview.bitmap
+                val ratio = if (bitmap.height > 0) {
+                    bitmap.width.toFloat() / bitmap.height.toFloat()
+                } else {
+                    1f
+                }
+                androidx.compose.foundation.Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = file.name,
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillWidth,
+                    modifier = Modifier
+                        .fillMaxWidth(if (ratio >= 1f) 1f else 0.62f)
+                        .aspectRatio(ratio.coerceIn(0.35f, 2.5f))
+                        .clip(RoundedCornerShape(OnyxSpace.ControlCorner))
+                        .onyxClickable(pressedScale = 0.98f, onClick = onOpen),
+                )
+                BasicText(
+                    text = file.name,
+                    localize = false,
+                    style = theme.caption.copy(color = theme.secondaryText),
+                    // Two lines, not one: the name under a picture is data the person may
+                    // need whole (its extension says what it is), and the one-line data-cut
+                    // budget (TextTruncationPolicyTest) belongs to the rows.
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            is com.onyx.app.ui.chat.DeliveredFiles.Preview.Failure -> {
+                DeliveredPill(file = file, onOpen = onOpen)
+                SelectableText(
+                    text = preview.text,
+                    localize = false,
+                    style = theme.caption.copy(color = theme.secondaryText),
+                )
+            }
+
+            else -> DeliveredPill(file = file, onOpen = onOpen)
         }
     }
 }
