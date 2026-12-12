@@ -32,11 +32,13 @@ import com.onyx.app.ui.chat.BoundedImages
 import com.onyx.app.ui.conversations.GroupChat
 import com.onyx.app.ui.conversations.GroupCreation
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * The face chosen for each bot, kept on the phone.
@@ -244,6 +246,13 @@ class BotsViewModel(
     private val serverKey: String get() = config.rosterScope
 
     private val _state = MutableStateFlow(BotsUiState())
+
+    /**
+     * One roster reread at a time: back-to-back refreshes share the in-flight
+     * one (1.3.119, #22). Declared before the init block below — `refresh()`
+     * runs from it, and a gate declared later would still be null there.
+     */
+    private val reloadGate = Mutex()
     val state: StateFlow<BotsUiState> = _state.asStateFlow()
 
     /**
@@ -306,6 +315,22 @@ class BotsViewModel(
     fun dismissProblem() = _state.update { it.copy(problem = null) }
 
     private suspend fun reload() {
+        // **Coalesced (1.3.119, #22).** Creating a bot ends in a refresh, and
+        // the screen it lands on refreshes again on appearing: the roster —
+        // profiles, rooms, activity — was read twice back to back, and the
+        // second read's work is part of the heaviness felt right after a
+        // creation. A refresh asked while one is already running now waits
+        // for nothing and starts nothing: the running one publishes fresh
+        // state for everyone.
+        if (!reloadGate.tryLock()) return
+        try {
+            reloadOnce()
+        } finally {
+            reloadGate.unlock()
+        }
+    }
+
+    private suspend fun reloadOnce() {
         _state.update { it.copy(loading = true, problem = null) }
         try {
             // A single `ServeRpc` WebSocket to read the profiles, the rooms and the
@@ -822,6 +847,36 @@ class BotsViewModel(
      * `null`: it is done. Otherwise: what prevented it, ready to be shown.
      */
     suspend fun createBot(
+        title: String,
+        about: String,
+        soul: String,
+        faceCode: String?,
+        hidden: Boolean = false,
+    ): String? {
+        // **One creation at a time (1.3.119, #23).** A second call while one
+        // is in flight — the second tap the slow server copy invites — does
+        // not reach the server at all: it awaits the in-flight creation and
+        // shares its answer. The "already exists" the second tap used to
+        // meet was its own first tap, answered as an error.
+        pendingCreate?.let { return it.await() }
+        val deferred = CompletableDeferred<String?>()
+        pendingCreate = deferred
+        try {
+            val result = createBotOnce(title, about, soul, faceCode, hidden)
+            deferred.complete(result)
+            return result
+        } catch (error: CancellationException) {
+            deferred.cancel()
+            throw error
+        } finally {
+            if (pendingCreate === deferred) pendingCreate = null
+        }
+    }
+
+    /** The creation in flight, shared by every caller until it lands (1.3.119, #23). */
+    private var pendingCreate: CompletableDeferred<String?>? = null
+
+    private suspend fun createBotOnce(
         title: String,
         about: String,
         soul: String,

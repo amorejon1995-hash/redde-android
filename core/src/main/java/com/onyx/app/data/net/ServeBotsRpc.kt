@@ -136,6 +136,27 @@ class ServeBotsRpc(private val rpc: RpcChannel) {
         cloneFrom: String? = null,
         hidden: Boolean = false,
     ): String {
+        // **"Already exists" in the person's words (1.3.119, #23).** The
+        // server's refusal carries its CLI text ("Switch to it with
+        // `hermes profile use writer`…") — meaningless on a phone, and
+        // most often the echo of the person's own first tap on a slow
+        // creation. It is answered as what it is: the bot exists.
+        return try {
+            createBotInner(profile, title, about, soul, faceCode, cloneFrom, hidden)
+        } catch (error: TransportError.Rpc) {
+            throw alreadyExists(error) ?: error
+        }
+    }
+
+    private suspend fun createBotInner(
+        profile: String,
+        title: String,
+        about: String,
+        soul: String,
+        faceCode: String?,
+        cloneFrom: String? = null,
+        hidden: Boolean = false,
+    ): String {
         val created = rpc.call(
             "profiles.create",
             buildJsonObject {
@@ -282,6 +303,29 @@ class ServeBotsRpc(private val rpc: RpcChannel) {
         const val CALL_TIMEOUT = 60_000L
 
         fun from(base: ServeRpc): ServeBotsRpc = ServeBotsRpc(base)
+
+        /**
+         * The create refusal that means "that bot is already there", in the
+         * person's words — or null when the refusal is about something else
+         * (1.3.119, #23). The server's own text is a CLI sentence; what the
+         * person needs to know is that the bot exists, most likely because
+         * their first tap on the slow creation already made it.
+         */
+        fun alreadyExists(refusal: TransportError.Rpc): TransportError? {
+            val text = refusal.message ?: return null
+            if (!text.contains("already exists", ignoreCase = true)) return null
+            val name = Regex("""named ['"]([^'"]+)['"]""").find(text)?.groupValues?.get(1)
+            return TransportError.Malformed(
+                if (name != null) {
+                    OnyxLocalization.format(
+                        "A bot named %1\$s already exists — it may have been made by your first tap. It's in your bots list.",
+                        name,
+                    )
+                } else {
+                    OnyxLocalization["That bot already exists — it may have been made by your first tap. It's in your bots list."]
+                },
+            )
+        }
     }
 }
 

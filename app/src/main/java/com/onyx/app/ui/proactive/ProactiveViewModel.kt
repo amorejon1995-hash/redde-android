@@ -34,6 +34,8 @@ class ProactiveViewModel(
         val dial: ProactiveLevel? = null,
         val dialRead: DialRead = DialRead.LOADING,
         val dialSaving: Boolean = false,
+        /** Why the last dial change did not take, in words; null when it did (1.3.119, #20). */
+        val dialProblem: String? = null,
         val follow: FollowThrough? = null,
         val followLoaded: Boolean = false,
         val followProblem: String? = null,
@@ -58,11 +60,16 @@ class ProactiveViewModel(
     fun chooseDial(level: ProactiveLevel) {
         val before = _state.value
         if (before.dial == level || before.dialSaving) return
-        _state.value = before.copy(dial = level, dialRead = DialRead.LEVEL, dialSaving = true)
+        _state.value = before.copy(dial = level, dialRead = DialRead.LEVEL, dialSaving = true, dialProblem = null)
         viewModelScope.launch {
             val answered = readDial(_state.value, ProactiveLevel.setLine(level))
             _state.value = if (answered.dialRead == DialRead.UNREACHABLE) {
-                before.copy(dialSaving = false)
+                // **The failure is said, not just undone (1.3.119, #20).** The
+                // dial used to snap back to the old level in silence — the
+                // person tapped "More Often", watched it return to "Normal",
+                // and learned nothing. The level still restores (nothing was
+                // written), but the row now says why.
+                before.copy(dialSaving = false, dialProblem = DIAL_UNREACHABLE)
             } else {
                 answered.copy(dialSaving = false)
             }
@@ -78,6 +85,7 @@ class ProactiveViewModel(
             }
             PluginReply.Missing -> state.copy(dialRead = DialRead.TOO_OLD)
             is PluginReply.Failed -> state.copy(dialRead = DialRead.UNREACHABLE)
+            is PluginReply.Refused -> state.copy(dialRead = DialRead.UNREACHABLE)
         }
 
     // -- Follow-Through ------------------------------------------------------------
@@ -97,6 +105,9 @@ class ProactiveViewModel(
                     followLoaded = true, followProblem = FOLLOW_TOO_OLD,
                 )
                 is PluginReply.Failed -> _state.value = _state.value.copy(
+                    followLoaded = true, followProblem = UNREACHABLE,
+                )
+                is PluginReply.Refused -> _state.value = _state.value.copy(
                     followLoaded = true, followProblem = UNREACHABLE,
                 )
             }
@@ -126,6 +137,10 @@ class ProactiveViewModel(
                     _state.value = _state.value.copy(followProblem = UNREACHABLE)
                     loadFollow()
                 }
+                is PluginReply.Refused -> {
+                    _state.value = _state.value.copy(followProblem = UNREACHABLE)
+                    loadFollow()
+                }
             }
         }
     }
@@ -152,6 +167,7 @@ class ProactiveViewModel(
                 )
                 PluginReply.Missing -> _state.value = _state.value.copy(factsLoaded = true)
                 is PluginReply.Failed -> _state.value = _state.value.copy(factsLoaded = true)
+                is PluginReply.Refused -> _state.value = _state.value.copy(factsLoaded = true)
             }
         }
     }
@@ -185,10 +201,13 @@ class ProactiveViewModel(
             is PluginReply.Output -> KeptFacts.changeProblem(reply.output, verb)
             PluginReply.Missing -> FACTS_TOO_OLD
             is PluginReply.Failed -> UNREACHABLE
+            is PluginReply.Refused -> UNREACHABLE
         }
 
     companion object {
         const val UNREACHABLE = "Couldn't reach your Hermes. Try again in a moment."
+        const val DIAL_UNREACHABLE =
+            "That didn't reach your Hermes, so the dial is unchanged. Try again in a moment."
         const val FOLLOW_TOO_OLD =
             "Your Hermes can't say. Follow-Through takes the Redde plugin 1.40: update it in Settings › Redde Plugin."
         const val FACTS_TOO_OLD =

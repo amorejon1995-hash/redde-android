@@ -56,6 +56,7 @@ class ForgetTopicViewModel(
                 }
                 PluginReply.Missing -> _state.value = _state.value.copy(searching = false, tooOld = true)
                 is PluginReply.Failed -> _state.value = _state.value.copy(searching = false, unreachable = true)
+                is PluginReply.Refused -> _state.value = _state.value.copy(searching = false, unreachable = true)
             }
         }
     }

@@ -78,6 +78,7 @@ class ListsViewModel(
                 }
                 is PluginReply.Missing -> _state.update { it.copy(loading = false, problem = NEWER_PLUGIN) }
                 is PluginReply.Failed -> _state.update { it.copy(loading = false, problem = reply.message) }
+                is PluginReply.Refused -> _state.update { it.copy(loading = false, problem = reply.reason) }
             }
         }
     }
@@ -263,6 +264,10 @@ class ListsViewModel(
                 }
                 is PluginReply.Failed -> {
                     _state.update { it.copy(lists = before, problem = reply.message) }
+                    refresh()
+                }
+                is PluginReply.Refused -> {
+                    _state.update { it.copy(lists = before, problem = reply.reason) }
                     refresh()
                 }
             }

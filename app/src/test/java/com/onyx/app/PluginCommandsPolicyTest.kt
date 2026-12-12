@@ -83,7 +83,27 @@ class PluginCommandsPolicyTest {
         val source = File("src/main/java/com/onyx/app/push/PluginCommands.kt").readText()
         assertTrue(
             "le garde est dans dispatchAuto, avant le second essai",
-            source.contains("if (!isRead(arg)) return first"),
+            source.contains("if (!crossesOver(first, isWrite = !isRead(arg))) return first"),
         )
+    }
+
+    @Test
+    fun `un refus prouve que rien n a tourne, meme pour une ecriture`() {
+        // 1.3.119, #20/#27: the gateway refused the dispatch while validating
+        // it — the command provably never ran, so the other route may serve
+        // it, writes included. That is the dial's fix.
+        assertTrue(PluginCommands.crossesOver(com.onyx.app.push.PluginReply.Refused("not_found"), isWrite = true))
+        assertTrue(PluginCommands.crossesOver(com.onyx.app.push.PluginReply.Missing, isWrite = true))
+        assertTrue(PluginCommands.crossesOver(com.onyx.app.push.PluginReply.Refused("not_found"), isWrite = false))
+    }
+
+    @Test
+    fun `un echec au sort inconnu ne se rejoue jamais en ecriture`() {
+        // The 1.3.113 rule, kept: a timeout may have executed — a write is
+        // never sent twice. A read may cross on any failure.
+        assertFalse(PluginCommands.crossesOver(com.onyx.app.push.PluginReply.Failed("timeout"), isWrite = true))
+        assertTrue(PluginCommands.crossesOver(com.onyx.app.push.PluginReply.Failed("timeout"), isWrite = false))
+        assertFalse(PluginCommands.crossesOver(com.onyx.app.push.PluginReply.Output("ok"), isWrite = false))
+        assertFalse(PluginCommands.crossesOver(com.onyx.app.push.PluginReply.Output("ok"), isWrite = true))
     }
 }

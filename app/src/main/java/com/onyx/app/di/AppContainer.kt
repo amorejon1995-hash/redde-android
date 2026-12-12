@@ -214,6 +214,14 @@ object AppContainer {
         )
         push.startHereLoop()
         push.refreshRegistrations()
+        // **Pair on open (1.3.119, #27):** as soon as the loaded active server
+        // is known, a phone no pairing covers is paired with it — the device
+        // registration an agent call needs can no longer be missing in
+        // silence. `ensurePaired` itself decides (credentials, coverage, one
+        // attempt per launch) and says any refusal in the push status.
+        scope.launch {
+            servers.activeServer.collect { server -> push.ensurePaired(server) }
+        }
         // The Computer screen: the companion bridge lives on the desktop, the app attaches to it by its address.
         computer = com.onyx.app.data.local.ComputerBridgeStore(applicationContext)
         computerSession = com.onyx.app.ui.computer.ComputerSession(computer)

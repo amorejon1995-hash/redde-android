@@ -165,6 +165,14 @@ data class CronJob(
      * with again (a daily job's time is read from it, `DailyJob.timeOf`).
      */
     val scheduleExpr: String = "",
+    /**
+     * The zone the expression's wall time lives in, as the server reports it
+     * ("America/New_York"). `null` when the job carries none: Hermes's scheduler
+     * then reads the expression in **UTC** — the root of the 1.3.119 time family
+     * (#20's sister, #26): rows painted "2:00 AM" for a 21:00 job. [CronTime]
+     * does every conversion; nothing reads the raw fields without it.
+     */
+    val timezone: String? = null,
 ) {
     /** Le nom sans le préfixe `[bot:profil]` posé par Hermes Desktop. */
     val untaggedTitle: String

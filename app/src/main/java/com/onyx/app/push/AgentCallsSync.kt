@@ -57,6 +57,7 @@ class AgentCallsSync(
                 }
             PluginReply.Missing -> Status.Missing
             is PluginReply.Failed -> Status.Failed(reply.message)
+            is PluginReply.Refused -> Status.Failed(reply.reason)
         }
     }
 }

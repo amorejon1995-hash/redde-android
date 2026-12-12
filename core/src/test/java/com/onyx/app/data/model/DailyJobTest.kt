@@ -21,16 +21,16 @@ class DailyJobTest {
     private class FakeHermes(var jobs: List<CronJob> = emptyList()) : CronJobsBackend {
         val said = mutableListOf<String>()
         override suspend fun list(): List<CronJob> = jobs
-        override suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?) {
-            said += "create $name $schedule"
-            jobs = jobs + CronJob(id = "new-${jobs.size}", title = name, prompt = prompt, scheduleExpr = schedule)
+        override suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String?) {
+            said += "create $name $schedule tz=$timezone"
+            jobs = jobs + CronJob(id = "new-${jobs.size}", title = name, prompt = prompt, scheduleExpr = schedule, timezone = timezone)
         }
-        override suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?) {
-            said += "update $id $name $schedule"
-            jobs = jobs.map { if (it.id == id) it.copy(title = name, prompt = prompt, scheduleExpr = schedule) else it }
+        override suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String?) {
+            said += "update $id $name $schedule tz=$timezone"
+            jobs = jobs.map { if (it.id == id) it.copy(title = name, prompt = prompt, scheduleExpr = schedule, timezone = timezone) else it }
         }
-        override suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?) {
-            said += "edit $id $schedule $prompt"
+        override suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?, timezone: String?) {
+            said += "edit $id $schedule $prompt tz=$timezone"
         }
         override suspend fun setPaused(id: String, paused: Boolean, profile: String?) {
             said += "pause $id $paused"
@@ -76,7 +76,7 @@ class DailyJobTest {
     fun `set creates the job on a Hermes that had none, with its note folded in`() = runBlocking {
         val hermes = FakeHermes()
         EveningWrapUp.job.set(hermes, 21, 0, 0, feedbackNote = "## What landed\n\nThe evening wrap-up landed.", replacing = null)
-        assertEquals(listOf("create [redde-notify] Evening wrap-up 0 21 * * *"), hermes.said)
+        assertEquals(listOf("create [redde-notify] Evening wrap-up 0 21 * * * tz=${CronTime.localZoneId()}"), hermes.said)
         val job = hermes.jobs.single()
         assertTrue(job.prompt.contains("The evening wrap-up landed."))
         assertEquals(21 to 0, DailyJob.timeOf(job))
@@ -93,7 +93,7 @@ class DailyJobTest {
         val hermes = FakeHermes(listOf(marked))
         WeekAhead.job.set(hermes, 18, 30, 0, replacing = marked)
         assertEquals(
-            listOf("update w1 [redde-notify] Week ahead [redde-model:opus|anthropic] 30 18 * * 0"),
+            listOf("update w1 [redde-notify] Week ahead [redde-model:opus|anthropic] 30 18 * * 0 tz=${CronTime.localZoneId()}"),
             hermes.said,
         )
     }
@@ -109,7 +109,7 @@ class DailyJobTest {
         assertTrue(GoneQuiet.job.fullPrompt(48).contains("[redde-quiet:48h]"))
         val hermes = FakeHermes()
         GoneQuiet.job.set(hermes, 7, 7, 72, replacing = null)
-        assertEquals(listOf("create [redde-notify] When you've gone quiet 7 * * * *"), hermes.said)
+        assertEquals(listOf("create [redde-notify] When you've gone quiet 7 * * * * tz=${CronTime.localZoneId()}"), hermes.said)
     }
 
     @Test

@@ -57,11 +57,11 @@ class ThreadPagingTest {
     fun `le fil s ouvre borne et le reste se demande au serveur`() {
         assertTrue(
             "l'ouverture demande une page, pas la route nue",
-            viewModel.contains("rows(sessionId, conversation.botProfile, limit = THREAD_PAGE)"),
+            viewModel.contains(".newestPage(sessionId, conversation.botProfile, limit = THREAD_PAGE)"),
         )
         assertTrue(
             "et la page d'avant se demande par offset",
-            viewModel.contains("limit = THREAD_PAGE, offset = offset"),
+            viewModel.contains(".newestPage(sessionId, conversation.botProfile, limit = THREAD_PAGE, offset = offset)"),
         )
         assertTrue(
             "la ligne du haut dit quand il reste plus ancien",

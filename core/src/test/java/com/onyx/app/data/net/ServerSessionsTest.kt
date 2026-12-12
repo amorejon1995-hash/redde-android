@@ -193,4 +193,41 @@ class ServerSessionsTest {
 
         assertEquals(mapOf("a" to "coder", "b" to "kilo"), imported.associate { it.serverSessionId to it.botProfile })
     }
+
+    private fun routineSummary(id: String) = SessionSummary(
+        id = id,
+        title = "[redde-notify] When you've gone quiet · Dec 12 12:26",
+        startedAt = 1_765_542_360.0,
+        source = "cron",
+    )
+
+    @Test
+    fun `une routine sans note n entre pas dans la liste, celle avec note y reste`() {
+        // 1.3.119, #26: the hourly gone-quiet runs that end in [SILENT] leave
+        // no note and must not flood the main Chats list; a run the phone
+        // holds a briefing for keeps its row.
+        val imported = ServerSessions.conversations(
+            server = server(),
+            summaries = listOf(routineSummary("quiet-1"), routineSummary("quiet-2"), summary("s9")),
+            known = emptyList(),
+            notedSessions = setOf("quiet-2"),
+        )
+        assertEquals(listOf("quiet-2", "s9"), imported.map { it.serverSessionId })
+        assertTrue(ServerSessions.isRoutineRun(routineSummary("quiet-1")))
+        assertFalse(ServerSessions.isRoutineRun(summary("s9")))
+    }
+
+    @Test
+    fun `le titre d une routine lit son heure dans le fuseau du telephone`() {
+        // 1.3.119, #26: the title's stamp is the server's UTC; the list must
+        // read it in this phone's zone.
+        val local = ServerSessions.localTitle(routineSummary("quiet-1"))
+        val expected = java.time.LocalDateTime.of(2025, 12, 12, 12, 26)
+            .atZone(java.time.ZoneOffset.UTC)
+            .withZoneSameInstant(java.time.ZoneId.systemDefault())
+        val stamp = java.time.format.DateTimeFormatter.ofPattern("MMM d HH:mm", java.util.Locale.US).format(expected)
+        assertEquals("[redde-notify] When you've gone quiet · $stamp", local)
+        // A non-cron title passes through untouched.
+        assertEquals("Un titre", ServerSessions.localTitle(summary("s1")))
+    }
 }

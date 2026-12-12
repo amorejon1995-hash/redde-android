@@ -94,11 +94,16 @@ class DailyJob(
             ?: emptyList()
         val prompt = fullPrompt(option, picked, feedbackNote)
         val schedule = if (hourly) "$minute * * * *" else "$minute $hour * * $days"
+        // **The zone is stamped with the time (1.3.119).** The hour and minute
+        // arrive as this phone's wall time (the pickers speak local); without a
+        // zone the server reads the expression in UTC and the job fires hours
+        // away from the time picked — the "2:00 AM" family (#20's sister, #26).
+        val zone = CronTime.localZoneId()
         if (replacing != null) {
             val named = runOnMark(replacing.title)?.let { mark -> "$name $mark" } ?: name
-            backend.update(replacing.id, named, schedule, prompt, "local", replacing.botName)
+            backend.update(replacing.id, named, schedule, prompt, "local", replacing.botName, zone)
         } else {
-            backend.create(name, schedule, prompt, "local", null)
+            backend.create(name, schedule, prompt, "local", null, zone)
         }
     }
 
@@ -141,14 +146,12 @@ class DailyJob(
                 "only the arguments its description lists. Call each tool on its own, never several batched in one tool_call, " +
                 "and don't use manage_connections: if the calendar can't be read, go on without it."
 
-        /** A job's time from its schedule ("30 7 * * *"), or null when it isn't one. */
-        fun timeOf(job: CronJob): Pair<Int, Int>? {
-            val parts = job.scheduleExpr.split(" ")
-            if (parts.size != 5) return null
-            val minute = parts[0].toIntOrNull() ?: return null
-            val hour = parts[1].toIntOrNull() ?: return null
-            return hour to minute
-        }
+        /**
+         * A job's time from its schedule ("30 7 * * *"), in **this phone's**
+         * wall time — the expression lives in the job's zone ([CronTime]: its
+         * own `timezone`, else UTC), never read raw (1.3.119).
+         */
+        fun timeOf(job: CronJob): Pair<Int, Int>? = CronTime.localTimeOf(job)
 
         /** A job name's Run On mark ("[redde-model:<model>|<provider>]"), kept when the job is set again. */
         fun runOnMark(name: String): String? =

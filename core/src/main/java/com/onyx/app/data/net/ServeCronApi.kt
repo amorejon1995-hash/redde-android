@@ -40,7 +40,7 @@ class ServeCronApi(private val client: ServeClient) {
     }
 
     /** `POST api/cron/jobs`. */
-    suspend fun create(title: String, schedule: String, prompt: String, deliverTo: String?, profile: String? = null) {
+    suspend fun create(title: String, schedule: String, prompt: String, deliverTo: String?, profile: String? = null, timezone: String? = null) {
         client.request(
             path = "api/cron/jobs",
             method = "POST",
@@ -51,6 +51,7 @@ class ServeCronApi(private val client: ServeClient) {
                 put("schedule", schedule)
                 put("prompt", prompt)
                 if (!deliverTo.isNullOrEmpty()) put("deliver", deliverTo)
+                if (!timezone.isNullOrBlank()) put("timezone", timezone)
             },
         )
     }
@@ -63,12 +64,14 @@ class ServeCronApi(private val client: ServeClient) {
         prompt: String,
         deliverTo: String?,
         profile: String? = null,
+        timezone: String? = null,
     ) {
         val updates = buildJsonObject {
             put("name", title)
             put("schedule", schedule)
             put("prompt", prompt)
             if (!deliverTo.isNullOrEmpty()) put("deliver", deliverTo)
+            if (!timezone.isNullOrBlank()) put("timezone", timezone)
         }
         client.request(
             path = "api/cron/jobs/$id",
@@ -81,13 +84,15 @@ class ServeCronApi(private val client: ServeClient) {
     /**
      * `PUT api/cron/jobs/{id}` with only the changed fields under `updates` — a
      * briefing's Edit Job sends the schedule or the prompt it changed, never the rest,
-     * so the job's name (with its marks) and its delivery stay as they are.
+     * so the job's name (with its marks) and its delivery stay as they are. A
+     * schedule change carries its [timezone] with it (1.3.119).
      */
-    suspend fun editPartial(id: String, schedule: String? = null, prompt: String? = null, profile: String? = null) {
+    suspend fun editPartial(id: String, schedule: String? = null, prompt: String? = null, profile: String? = null, timezone: String? = null) {
         if (schedule == null && prompt == null) return
         val updates = buildJsonObject {
             if (schedule != null) put("schedule", schedule)
             if (prompt != null) put("prompt", prompt)
+            if (schedule != null && !timezone.isNullOrBlank()) put("timezone", timezone)
         }
         client.request(
             path = "api/cron/jobs/$id",
@@ -153,11 +158,12 @@ class ServeCronApi(private val client: ServeClient) {
     }
 
     /** Un corps de brouillon, prêt à être repris par l'éditeur. */
-    fun draft(title: String, schedule: String, prompt: String, deliverTo: String?): JsonObject = buildJsonObject {
+    fun draft(title: String, schedule: String, prompt: String, deliverTo: String?, timezone: String? = null): JsonObject = buildJsonObject {
         put("name", title)
         put("schedule", schedule)
         put("prompt", prompt)
         if (!deliverTo.isNullOrEmpty()) put("deliver", deliverTo)
+        if (!timezone.isNullOrBlank()) put("timezone", timezone)
     }
 }
 
@@ -202,6 +208,7 @@ internal fun parseCronJobs(payload: JsonElement): List<CronJob> {
                     val fields = candidate.trim().split(Regex("\\s+"))
                     fields.size == 5 || candidate.trim().startsWith("every ")
                 }.orEmpty(),
+            timezone = obj.strOrNull("timezone"),
         )
     }
 }

@@ -269,6 +269,20 @@ fun PushSettingsScreen(
                     "can be answered from the notification itself. A pairing counts once its first notification " +
                     "has arrived and opened.",
             ) {
+                // **The unpaired state, said plainly (1.3.119, #27).** An empty
+                // list used to read as nothing at all — the person could not
+                // tell "paired" from "never registered", and an agent's call
+                // had nowhere to ring. Now the section says it, and pairing is
+                // also attempted on its own when the app opens.
+                if (pairings.isEmpty()) {
+                    OnyxRow {
+                        BasicText(
+                            "Not paired — this Hermes can't call or message this phone while the app is closed. Redde tries to pair when it opens; you can also pair now below.",
+                            style = theme.body.copy(color = theme.secondaryText),
+                        )
+                    }
+                    OnyxRowDivider()
+                }
                 pairings.forEachIndexed { index, pairing ->
                     if (index > 0) OnyxRowDivider()
                     OnyxValueRow(

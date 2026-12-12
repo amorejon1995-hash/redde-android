@@ -262,6 +262,42 @@ data: {"tool":"redde_show","label":"Showing places","toolCallId":"call-66","stat
     }
 
     @Test
+    fun `les lignes de controle d une routine ne sont jamais peintes`() {
+        // 1.3.119, #24: a cron run's stored thread opens with the scheduler's
+        // wrapper as its "user" row and may close with the literal [SILENT].
+        // Neither is conversation; the run's real words and tool steps stay.
+        val rows = listOf(
+            SessionTranscript.StoredRow(
+                id = "w",
+                role = "user",
+                text = "[IMPORTANT: You are running as a scheduled cron job. DELIVERY: …]\n\nThe prompt.",
+            ),
+            SessionTranscript.StoredRow(
+                id = "a1",
+                role = "assistant",
+                text = "",
+                toolCalls = listOf(SessionTranscript.StoredCall("terminal", null)),
+            ),
+            SessionTranscript.StoredRow(id = "t1", role = "tool", text = "{\"output\": \"ok\"}", toolName = "terminal"),
+            SessionTranscript.StoredRow(id = "a2", role = "assistant", text = "[SILENT]"),
+            SessionTranscript.StoredRow(id = "a3", role = "assistant", text = "The real answer."),
+        )
+        val painted = SessionTranscript.mapStored(rows)
+        assertTrue(painted.none { it.text.contains("IMPORTANT: You are running") })
+        assertTrue(painted.none { it.text.trim() == "[SILENT]" })
+        assertTrue(painted.any { it.text == "The real answer." })
+        // A silent run alone paints nothing at all.
+        assertTrue(
+            SessionTranscript.mapStored(
+                listOf(
+                    SessionTranscript.StoredRow(id = "w", role = "user", text = "[IMPORTANT: You are running as a scheduled cron job…"),
+                    SessionTranscript.StoredRow(id = "a", role = "assistant", text = "[SILENT]"),
+                ),
+            ).isEmpty(),
+        )
+    }
+
+    @Test
     fun `une lecture refusee ou vide reste silencieuse`() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setResponseCode(500))

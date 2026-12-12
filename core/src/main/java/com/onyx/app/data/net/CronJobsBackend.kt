@@ -24,13 +24,17 @@ import okhttp3.RequestBody.Companion.toRequestBody
 interface CronJobsBackend {
     suspend fun list(): List<CronJob>
 
-    suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?)
+    suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String? = null)
 
     /** A whole job said again: name, schedule, prompt and delivery (a daily job set again). */
-    suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?)
+    suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String? = null)
 
-    /** Only what changed (a briefing's Edit Job): the schedule, the prompt, or both. */
-    suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?)
+    /**
+     * Only what changed (a briefing's Edit Job): the schedule, the prompt, or both.
+     * [timezone] rides with a schedule change: the new expression is a wall time
+     * in that zone (1.3.119 — a schedule written without its zone is read in UTC).
+     */
+    suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?, timezone: String? = null)
 
     suspend fun setPaused(id: String, paused: Boolean, profile: String?)
 
@@ -43,14 +47,14 @@ interface CronJobsBackend {
 class ServeCronJobs(private val api: ServeCronApi) : CronJobsBackend {
     override suspend fun list(): List<CronJob> = api.jobs()
 
-    override suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?) =
-        api.create(name, schedule, prompt, deliver, profile)
+    override suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String?) =
+        api.create(name, schedule, prompt, deliver, profile, timezone)
 
-    override suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?) =
-        api.update(id, name, schedule, prompt, deliver, profile)
+    override suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String?) =
+        api.update(id, name, schedule, prompt, deliver, profile, timezone)
 
-    override suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?) =
-        api.editPartial(id, schedule, prompt, profile)
+    override suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?, timezone: String?) =
+        api.editPartial(id, schedule, prompt, profile, timezone)
 
     override suspend fun setPaused(id: String, paused: Boolean, profile: String?) {
         if (paused) api.pause(id, profile) else api.resume(id, profile)
@@ -81,7 +85,7 @@ class ApiCronApi(
         return parseCronJobs(payload)
     }
 
-    override suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?) {
+    override suspend fun create(name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String?) {
         request(
             "POST", "api/jobs",
             buildJsonObject {
@@ -89,11 +93,12 @@ class ApiCronApi(
                 put("schedule", schedule)
                 put("prompt", prompt)
                 put("deliver", deliver ?: "local")
+                if (!timezone.isNullOrBlank()) put("timezone", timezone)
             },
         )
     }
 
-    override suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?) {
+    override suspend fun update(id: String, name: String, schedule: String, prompt: String, deliver: String?, profile: String?, timezone: String?) {
         request(
             "PATCH", "api/jobs/$id",
             buildJsonObject {
@@ -101,17 +106,19 @@ class ApiCronApi(
                 put("schedule", schedule)
                 put("prompt", prompt)
                 put("deliver", deliver ?: "local")
+                if (!timezone.isNullOrBlank()) put("timezone", timezone)
             },
         )
     }
 
-    override suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?) {
+    override suspend fun editPartial(id: String, schedule: String?, prompt: String?, profile: String?, timezone: String?) {
         if (schedule == null && prompt == null) return
         request(
             "PATCH", "api/jobs/$id",
             buildJsonObject {
                 if (schedule != null) put("schedule", schedule)
                 if (prompt != null) put("prompt", prompt)
+                if (schedule != null && !timezone.isNullOrBlank()) put("timezone", timezone)
             },
         )
     }

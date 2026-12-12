@@ -24,7 +24,16 @@ sealed interface PluginReply {
     /** The plugin is not on that Hermes (the gateway's 4018, or no plugin output at all). */
     data object Missing : PluginReply
 
-    /** The dispatch itself failed (the server is away, the session was refused…). */
+    /**
+     * The gateway **refused** the dispatch, with its reason (`not_found`,
+     * `invalid_params`, `permission_denied`, `profile_mismatch`…): its 4001
+     * wire error, raised while validating — **the command provably never
+     * executed** (1.3.119, errors #20/#27). That proof is what makes the
+     * other route safe for writes too: nothing ran, so nothing can run twice.
+     */
+    data class Refused(val reason: String) : PluginReply
+
+    /** The dispatch itself failed (the server is away, the answer was lost…). */
     data class Failed(val message: String) : PluginReply
 }
 
@@ -60,8 +69,14 @@ class PluginCommands(private val server: ServerConfig) {
                 else -> PluginReply.Failed(output ?: "the server did not answer the plugin command")
             }
         } catch (error: Exception) {
-            if (isPluginMissing(error)) PluginReply.Missing
-            else PluginReply.Failed("the plugin command did not go through")
+            when {
+                isPluginMissing(error) -> PluginReply.Missing
+                // A gateway refusal (4001) is not a transport failure: it is the
+                // server answering "no, and nothing ran" — kept apart so
+                // [dispatchAuto] may cross routes on it even for a write.
+                refusalReason(error) != null -> PluginReply.Refused(refusalReason(error)!!)
+                else -> PluginReply.Failed("the plugin command did not go through")
+            }
         } finally {
             rpc.close()
         }
@@ -87,10 +102,24 @@ class PluginCommands(private val server: ServerConfig) {
         val dashboardFirst = server.hasServePassword
         val first = if (dashboardFirst) dispatch(arg, sessionId) else dispatchOverApi(arg)
         if (first is PluginReply.Output) return first
-        if (!isRead(arg)) return first
+        // **A refusal crosses routes too — even for a write (1.3.119, #20/#27).**
+        //
+        // The 1.3.113 rule stands for everything else: a first attempt whose
+        // outcome is unknown (a timeout, a lost answer) may have executed, so a
+        // write is never sent twice. But a [PluginReply.Refused] or
+        // [PluginReply.Missing] is the server proving nothing ran — the
+        // gateway refused the dispatch while validating it, before any plugin
+        // code. That was the dial's whole failure: on the person's phone the
+        // Dashboard's gateway holds session authority and refuses
+        // `command.dispatch` with an empty session id (`not_found`), while the
+        // plugin's own API route needs no session and serves the same command.
+        // Crossing over on a refusal executes the command exactly once, on the
+        // route that can serve it.
+        val provablyNotRun = first is PluginReply.Refused || first is PluginReply.Missing
+        if (!crossesOver(first, isWrite = !isRead(arg))) return first
         val second = if (dashboardFirst) dispatchOverApi(arg) else dispatch(arg, sessionId)
         if (second is PluginReply.Output) return second
-        // Neither served it: a plugin missing on both is missing; else the first failure speaks.
+        // Neither served it: a plugin missing on both is missing; else the first answer speaks.
         if (first is PluginReply.Missing && second is PluginReply.Missing) return PluginReply.Missing
         return if (first is PluginReply.Missing) second else first
     }
@@ -145,8 +174,41 @@ class PluginCommands(private val server: ServerConfig) {
         return text.contains("4018") || text.contains("unknown command", ignoreCase = true)
     }
 
+    /**
+     * The gateway's refusal reason in an RPC error, or null when the error is
+     * not a refusal. The gateway frames every authority/contract refusal as
+     * wire code **4001** with the bounded reason as the message (`not_found`,
+     * `invalid_params`, `permission_denied`, `profile_mismatch`,
+     * `unsupported_command`…) — raised while validating, before the handler
+     * runs a thing. Any other code, and any transport error, is not a refusal:
+     * the command's fate is unknown and a write must not be retried.
+     */
+    internal fun refusalReason(cause: Exception): String? {
+        val rpc = cause as? com.onyx.app.data.net.TransportError.Rpc ?: return null
+        if (rpc.code != REFUSAL_CODE) return null
+        return rpc.message?.trim()?.takeIf { it.isNotEmpty() } ?: "refused"
+    }
+
     companion object {
         const val PLUGIN_NAME = "redde-push"
+
+        /** The gateway's wire code for a refusal raised while validating (nothing ran). */
+        const val REFUSAL_CODE = 4001
+
+        /**
+         * Whether a first route's answer lets [dispatchAuto] try the other
+         * route (1.3.119, #20/#27). A success never crosses. A read crosses on
+         * any failure — it changes nothing. A write crosses ONLY on a refusal
+         * or a missing plugin: both prove nothing ran, so the other route
+         * executes it exactly once. Any other failure (a timeout, a lost
+         * answer) may have executed, and a write is never sent twice — the
+         * 1.3.113 rule, kept.
+         */
+        fun crossesOver(reply: PluginReply, isWrite: Boolean): Boolean = when (reply) {
+            is PluginReply.Output -> false
+            is PluginReply.Refused, is PluginReply.Missing -> true
+            is PluginReply.Failed -> !isWrite
+        }
 
         /**
          * The plugin commands that only **read**: the list dumps (`goals list`,

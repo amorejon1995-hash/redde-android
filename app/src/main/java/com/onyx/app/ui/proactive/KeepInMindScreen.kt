@@ -197,5 +197,13 @@ fun AgentsBringUpSection(viewModel: ProactiveViewModel) {
             },
             style = TextStyle(fontSize = 12.sp, color = theme.tertiaryText),
         )
+        // A change that did not take says so here, in words (1.3.119, #20) —
+        // the dial no longer just snaps back.
+        state.dialProblem?.let { problem ->
+            BasicText(
+                OnyxLocalization[problem],
+                style = TextStyle(fontSize = 12.sp, color = theme.warning),
+            )
+        }
     }
 }

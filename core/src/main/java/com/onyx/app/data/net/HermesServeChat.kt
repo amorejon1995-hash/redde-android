@@ -29,7 +29,8 @@ import kotlinx.serialization.json.put
  * branche le tour de conversation sur le même canal JSON-RPC que le RPC, comme
  * `HermesServeTransport` côté référence :
  *
- * 1. `session.resume` (session connue) ou `session.create` (`source = desktop`) ;
+ * 1. `session.resume` (session connue) ou `session.create` (`source = gui`, la forme
+ *    canonique du contrat du gateway — 1.3.119, erreur #25) ;
  * 2. `prompt.submit { session_id, text }` ;
  * 3. les notifications `method == "event"` du socket alimentent les [TurnEvent] — `message.delta`
  *    pour le texte, `message.complete` pour la fin et la consommation, `session.info` pour la
@@ -237,12 +238,21 @@ class HermesServeChat(
                 // a fini pendant la coupure. Le tour normal ne le demande pas — il est déjà connu.
                 put("omit_messages", !reattaching)
             } else {
-                // « desktop », pas « mobile » : le hint plateforme du prompt système (comme référence).
-                put("source", "desktop")
-                put("close_on_disconnect", false)
+                // **La forme canonique du `session.create` (1.3.119, erreur #25).** Le gateway
+                // valide les paramètres contre son contrat AVANT le handler (modèles
+                // `extra="forbid"`) et refusait `invalid_params` — sans écrire dans aucun
+                // journal — tout `session.create` d'un bot de profil, parce que cette forme-ci
+                // était celle d'un ancien compagnon : `source` ne prend que les étiquettes
+                // canoniques ({cli, tui, gui, acp, tool, oneshot} — « desktop » est
+                // l'étiquette STOCKÉE de `gui`, jamais une valeur acceptée), il n'existe pas
+                // de `close_on_disconnect`, et le champ est `reasoning`, pas
+                // `reasoning_effort`. Le @default passait parce qu'en mode mot de passe
+                // `ProfileInForce` ne le bascule pas sur ce transport : seuls les bots de
+                // profil nommés prenaient ce chemin, et eux seuls tombaient.
+                put("source", "gui")
                 request.model?.takeIf { it.isNotBlank() }?.let { put("model", it) }
                 request.provider?.takeIf { it.isNotBlank() }?.let { put("provider", it) }
-                request.reasoningEffort?.takeIf { it.isNotBlank() }?.let { put("reasoning_effort", it) }
+                request.reasoningEffort?.takeIf { it.isNotBlank() }?.let { put("reasoning", it) }
             }
         }
         val method = if (stored != null) "session.resume" else "session.create"

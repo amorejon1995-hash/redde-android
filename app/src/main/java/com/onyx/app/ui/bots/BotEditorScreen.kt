@@ -312,6 +312,12 @@ fun BotEditorScreen(
      * it to it).
      */
     onCreate: (title: String, about: String, soul: String, shown: Boolean, faceCode: String?) -> Unit = { _, _, _, _, _ -> },
+    /**
+     * A creation is in flight (1.3.119, #23): the server copy takes real
+     * seconds, and the Create word must say so — and refuse the second tap
+     * the silent wait used to invite — until the server confirms.
+     */
+    creating: Boolean = false,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
     // The toolsets the server offers, those this bot has chosen (`null`: the main one's),
@@ -440,12 +446,14 @@ fun BotEditorScreen(
                         )
                     }
                     BasicText(
-                        text = if (isNew) "Create" else "Save",
-                        style = socleBodyStyle(theme).copy(color = theme.accent),
+                        text = if (isNew && creating) "Creating…" else if (isNew) "Create" else "Save",
+                        style = socleBodyStyle(theme).copy(
+                            color = if (isNew && creating) theme.secondaryText else theme.accent,
+                        ),
                         maxLines = 1,
                         modifier = Modifier
                             .defaultMinSize(minHeight = OnyxBase.TouchTarget)
-                            .onyxClickable {
+                            .onyxClickable(enabled = !creating) {
                                 if (isNew) {
                                     val spec = BotTemplateSpec.all.firstOrNull { it.id == template }
                                     onCreate(title, about, spec?.soul.orEmpty(), shown, pickedFace?.code())

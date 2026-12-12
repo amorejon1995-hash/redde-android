@@ -197,6 +197,8 @@ class ChatViewModel(
     private val autoRetriedTurns = mutableSetOf<String>()
     /** The older page of the open thread (see [loadEarlier]): only one fetch at a time. */
     private var earlierJob: Job? = null
+    /** Stored rows read so far for the open remote thread: the paging offset (1.3.119, #24). */
+    private var remoteRowsRead = 0
     private var retryAttempt = 0
     private val retryDelaysMs = longArrayOf(2_000, 5_000, 15_000, 30_000, 60_000)
     /** Initial age of the turns taken out of the queue, per reply bubble. */
@@ -554,6 +556,19 @@ class ChatViewModel(
             if (stale.isNotEmpty()) conversations.deleteAll(stale.toSet())
         }
 
+        // **Routine runs without a note leave the list (1.3.119, #26).** The
+        // sessions a briefing on this phone names are the runs that produced
+        // something; every other `[redde-notify]` run an older import wrote
+        // into the registry is taken back out here, like the bot chats above.
+        val notedSessions = runCatching {
+            com.onyx.app.data.local.BriefingStore(getApplication<android.app.Application>())
+                .briefings(server.id)
+                .mapNotNull { briefing -> briefing.runSession?.takeIf { it.isNotBlank() } }
+                .toSet()
+        }.getOrDefault(emptySet())
+        val staleRuns = ServerSessions.staleRoutineRuns(known, notedSessions)
+        if (staleRuns.isNotEmpty()) conversations.deleteAll(staleRuns.toSet())
+
         // **Already imported conversations get their profile back.** Those written by a previous
         // version have no `botProfile`: without this catch-up, the fix would
         // only hold for the following imports, and the list would stay on Onyx's face until the
@@ -563,12 +578,26 @@ class ChatViewModel(
             conversations.save(conversation.copy(botProfile = profile))
         }
 
+        // **Already imported cron rows get their local title back (1.3.119, #26).**
+        // Their stored titles carry the server's UTC stamp ("Dec 12 12:26" for
+        // 07:26 here); the import above only writes NEW conversations, so the
+        // kept ones are re-titled from their summaries here.
+        val summaryById = summaries.associateBy { it.id }
+        known.filter { it.remote && it.serverSessionId != null }.forEach { conversation ->
+            val summary = summaryById[conversation.serverSessionId] ?: return@forEach
+            val retitled = ServerSessions.localTitle(summary) ?: return@forEach
+            if (retitled != conversation.title) {
+                conversations.save(conversation.copy(title = retitled))
+            }
+        }
+
         val imported = ServerSessions.conversations(
             server = server,
             summaries = summaries,
             known = known,
             botChats = botChats,
             profileOf = { summary -> profileById[summary.id] },
+            notedSessions = notedSessions,
         )
         imported.forEach { conversation -> conversations.save(conversation) }
         // **What the read actually found, said on screen.**
@@ -1302,18 +1331,25 @@ class ChatViewModel(
         val sessionId = conversation.serverSessionId?.takeIf { it.isNotBlank() } ?: return
         val server = com.onyx.app.ui.design.ProfileInForce.appliedTo(_state.value.server, _state.value.botProfile)
         viewModelScope.launch {
-            val rows = runCatching {
-                com.onyx.app.data.net.ServeSessionMessages(server)
-                    .rows(sessionId, conversation.botProfile, limit = THREAD_PAGE)
+            // **The transcript mapping, not the flat rows (1.3.119, #24).** This
+            // loader used to read role+text rows and paint every non-user row
+            // as an assistant bubble — a cron run's thread showed its tool
+            // results as raw JSON and its `[SILENT]` as a message. The mapped
+            // transcript folds calls and results into their compact steps,
+            // exactly as a live chat renders them.
+            val page = runCatching {
+                SessionTranscript(server)
+                    .newestPage(sessionId, conversation.botProfile, limit = THREAD_PAGE)
             }.getOrElse { return@launch }
-            if (rows.isEmpty()) return@launch
+            if (page.rowsRead == 0) return@launch
             if (conversationId != conversation.id) return@launch
+            remoteRowsRead = page.rowsRead
             _state.update { state ->
                 state.copy(
-                    messages = state.messages + rows.mapIndexed { index, row -> row.toMessage(conversation.createdAt, index) },
+                    messages = state.messages + scanCardNotes(page.messages),
                     // A full page suggests there is older content: that is said, and the next tap
                     // checks it with the server (an empty page turns the row off).
-                    earlierAvailable = rows.size >= THREAD_PAGE,
+                    earlierAvailable = page.rowsRead >= THREAD_PAGE,
                 )
             }
         }
@@ -1332,47 +1368,31 @@ class ChatViewModel(
         if (state.loadingEarlier || !state.earlierAvailable) return
         val conversation = conversations.find(state.conversationId ?: return) ?: return
         val sessionId = state.serverSessionId?.takeIf { it.isNotBlank() } ?: return
-        val offset = state.messages.size
+        // The offset counts stored **rows**, not painted messages (1.3.119,
+        // #24): a page of tool calls maps to few messages, and counting
+        // messages would re-read the same rows forever.
+        val offset = remoteRowsRead
         _state.update { it.copy(loadingEarlier = true) }
         earlierJob?.cancel()
         earlierJob = viewModelScope.launch {
-            val rows = runCatching {
-                com.onyx.app.data.net.ServeSessionMessages(state.server)
-                    .rows(sessionId, conversation.botProfile, limit = THREAD_PAGE, offset = offset)
+            val page = runCatching {
+                SessionTranscript(state.server)
+                    .newestPage(sessionId, conversation.botProfile, limit = THREAD_PAGE, offset = offset)
             }.getOrElse { null }
             if (conversationId != conversation.id) return@launch
+            if (page != null && page.rowsRead > 0) remoteRowsRead += page.rowsRead
             _state.update { current ->
                 when {
-                    rows == null -> current.copy(loadingEarlier = false)
-                    rows.isEmpty() -> current.copy(loadingEarlier = false, earlierAvailable = false)
+                    page == null -> current.copy(loadingEarlier = false)
+                    page.rowsRead == 0 -> current.copy(loadingEarlier = false, earlierAvailable = false)
                     else -> current.copy(
-                        messages = rows.mapIndexed { index, row -> row.toMessage(conversation.createdAt, index) } +
-                            current.messages,
+                        messages = scanCardNotes(page.messages) + current.messages,
                         loadingEarlier = false,
-                        earlierAvailable = rows.size >= THREAD_PAGE,
+                        earlierAvailable = page.rowsRead >= THREAD_PAGE,
                     )
                 }
             }
         }
-    }
-
-    /** A server row → a thread message (the same mapping as on opening). */
-    private fun com.onyx.app.data.net.ServeSessionMessages.Row.toMessage(
-        conversationCreatedAt: Long,
-        index: Int,
-    ): com.onyx.app.data.model.ChatMessage {
-        // Une réponse à une carte relue du serveur : sa note réenregistre la réponse, et la
-        // question de la carte se montre au-dessus de la bulle (`scanCardNotes`, pour le fil local).
-        val found = if (role == "user") com.onyx.app.data.model.CardNote.find(text) else null
-        if (found != null) com.onyx.app.data.local.CardAnswers.recordFromHistory(found.first, found.second)
-        return com.onyx.app.data.model.ChatMessage(
-            id = java.util.UUID.randomUUID().toString(),
-            role = if (role == "user") com.onyx.app.data.model.Role.USER
-            else com.onyx.app.data.model.Role.ASSISTANT,
-            text = text,
-            createdAt = conversationCreatedAt + index,
-            answering = found?.let { com.onyx.app.data.local.CardAnswers.questionForKey(it.first) },
-        )
     }
 
     /**

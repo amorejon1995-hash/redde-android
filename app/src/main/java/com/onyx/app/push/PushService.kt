@@ -66,6 +66,29 @@ class PushService(
     /** Whether any pairing covers this server — the reply watcher's reason to stand down. */
     fun covers(serverId: String): Boolean = _pairings.value.any { it.serverId == serverId }
 
+    /** Servers this process has already tried to pair on its own (1.3.119, #27). */
+    private val autoPairAttempted = mutableSetOf<String>()
+
+    /**
+     * **Pair on open, without being asked (1.3.119, error #27).**
+     *
+     * The registration used to exist only behind the "Pair with your server"
+     * button, and in password mode even that path was refused by the gateway
+     * — so a phone used daily since R5 never landed in the plugin's device
+     * store, and no agent call could ever ring: there was no device to ring.
+     * Now, opening the app with a working connection pairs this phone with
+     * the active server when nothing covers it yet. Once per server per
+     * launch: a refusal is said in [status] (the Push settings screen shows
+     * it), never retried in a loop, and the manual button stays for a retry
+     * on purpose. The settings screen also says plainly when a server is
+     * **not paired**, so the state is never a guess again.
+     */
+    fun ensurePaired(server: ServerConfig) {
+        if (!shouldAutoPair(server.hasServeCredentials, covers(server.id), server.id in autoPairAttempted)) return
+        autoPairAttempted += server.id
+        pairWithServer(server)
+    }
+
     // -- Pairing --------------------------------------------------------------------
 
     /**
@@ -87,13 +110,23 @@ class PushService(
                     return@launch
                 }
                 val commands = PluginCommands(server)
-                val offer = when (val reply = commands.dispatch("offer")) {
+                // **Over whichever route can serve it (1.3.119, #27).** Pairing
+                // used to speak only to the Dashboard's `command.dispatch`,
+                // which the real gateway refuses in password mode (session
+                // authority, empty session id) — the registration never landed
+                // and the failure was a shrug. `dispatchAuto` crosses to the
+                // plugin's own route on a proven refusal, exactly once.
+                val offer = when (val reply = commands.dispatchAuto("offer")) {
                     is PluginReply.Output -> PluginOffer.parse(reply.output) ?: run {
                         _status.value = "The plugin's offer could not be read: ${reply.output}"
                         return@launch
                     }
                     PluginReply.Missing -> {
                         _status.value = "That Hermes does not have the redde-push plugin."
+                        return@launch
+                    }
+                    is PluginReply.Refused -> {
+                        _status.value = "The server refused the pairing (${reply.reason})."
                         return@launch
                     }
                     is PluginReply.Failed -> {
@@ -111,7 +144,7 @@ class PushService(
                         PushCrypto.sharedSecret(mine, offered), offered, myPublic,
                     )
                     val box = sealBox(boxKey, deviceId, secret)
-                    val answer = commands.dispatch(
+                    val answer = commands.dispatchAuto(
                         "accept ${offer.publicKeyB64u} ${PushCrypto.b64uEncode(myPublic)} ${PushCrypto.b64uEncode(box)}",
                     )
                     when (answer) {
@@ -144,6 +177,10 @@ class PushService(
                                     _status.value = "The plugin answered: ${answer.output}"
                                 }
                             }
+                        }
+                        is PluginReply.Refused -> {
+                            relay.unregister(offer.relay, deviceId, secret)
+                            _status.value = "The server refused the pairing (${answer.reason})."
                         }
                         else -> {
                             relay.unregister(offer.relay, deviceId, secret)
@@ -317,7 +354,7 @@ class PushService(
             if (stored.isEmpty()) return@launch
             val mark = "${server.id}|$stored"
             if (!watched.add(mark)) return@launch
-            PluginCommands(server).dispatch("watch $stored ${mine.joinToString(",") { it.id }}")
+            PluginCommands(server).dispatchAuto("watch $stored ${mine.joinToString(",") { it.id }}")
         }
     }
 
@@ -348,7 +385,7 @@ class PushService(
                 ?: servers.activeServer.value.takeIf { it.id == serverId }
                 ?: continue
             if (!server.hasServeCredentials) continue
-            PluginCommands(server).dispatch("here ${mine.joinToString(",") { it.id }} $until")
+            PluginCommands(server).dispatchAuto("here ${mine.joinToString(",") { it.id }} $until")
         }
     }
 
@@ -450,6 +487,14 @@ class PushService(
         )
     }
 }
+
+/**
+ * Whether opening the app should pair this phone with a server on its own
+ * (1.3.119, #27): the connection can pair (Dashboard credentials), nothing
+ * covers the server yet, and this launch has not already tried.
+ */
+internal fun shouldAutoPair(hasCredentials: Boolean, covered: Boolean, attempted: Boolean): Boolean =
+    hasCredentials && !covered && !attempted
 
 /** The phone's current FCM token, or null when Firebase cannot give one (no Play services…). */
 suspend fun fetchFcmToken(): String? = try {

@@ -51,6 +51,7 @@ class WorkViewModel(
                 }
                 PluginReply.Missing -> _state.value = _state.value.copy(loading = false, tooOld = true)
                 is PluginReply.Failed -> _state.value = _state.value.copy(loading = false, unreachable = true)
+                is PluginReply.Refused -> _state.value = _state.value.copy(loading = false, unreachable = true)
             }
         }
     }

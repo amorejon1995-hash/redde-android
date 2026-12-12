@@ -98,6 +98,7 @@ class GoalsViewModel(
                 }
                 is PluginReply.Missing -> _state.update { it.copy(loading = false, problem = NEWER_PLUGIN) }
                 is PluginReply.Failed -> _state.update { it.copy(loading = false, problem = reply.message) }
+                is PluginReply.Refused -> _state.update { it.copy(loading = false, problem = reply.reason) }
             }
         }
     }
@@ -354,6 +355,7 @@ class GoalsViewModel(
         val words = when (reply) {
             is PluginReply.Missing -> NEWER_PLUGIN
             is PluginReply.Failed -> reply.message
+            is PluginReply.Refused -> reply.reason
             is PluginReply.Output -> null
         }
         if (words != null) _state.update { it.copy(notice = words) }

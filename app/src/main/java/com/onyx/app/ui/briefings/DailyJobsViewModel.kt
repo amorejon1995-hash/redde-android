@@ -232,7 +232,11 @@ class DailyJobsViewModel(
             if (daily.hourly) return "After ${daily.optionIn(job)} hours"
             val time = DailyJob.timeOf(job) ?: return "On"
             val words = timeWords(time.first, time.second)
-            val days = job.scheduleExpr.trim().split(Regex("\\s+")).lastOrNull() ?: daily.days
+            // The weekday in the phone's zone too (1.3.119): the raw field is
+            // the job's zone's weekday, which a zone shift can move a day.
+            val days = com.onyx.app.data.model.CronTime.localSchedule(job)?.third
+                ?: job.scheduleExpr.trim().split(Regex("\\s+")).lastOrNull()
+                ?: daily.days
             return if (days == "0") "Sundays, $words" else words
         }
 

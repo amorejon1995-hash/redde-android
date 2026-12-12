@@ -268,5 +268,8 @@ private suspend fun fetchEntry(server: ServerConfig, id: String): Fetch =
         is PluginReply.Failed -> Fetch.Failed(
             OnyxLocalization.format("The Redde Push plugin isn't answering: %1\$s", reply.message),
         )
+        is PluginReply.Refused -> Fetch.Failed(
+            OnyxLocalization.format("The server refused: %1\$s", reply.reason),
+        )
         PluginReply.Missing -> Fetch.Failed(OnyxLocalization.translate("The Redde Push plugin isn't answering."))
     }

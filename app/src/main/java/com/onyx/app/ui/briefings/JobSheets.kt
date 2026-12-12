@@ -171,7 +171,10 @@ fun JobTimeSheet(
     onSave: (RoutineWhen) -> Unit,
 ) {
     val theme = LocalOnyxTheme.current
-    val parsed = remember(job.id) { RoutineWhen.parse(job.scheduleExpr.ifEmpty { job.schedule }) }
+    val parsed = remember(job.id) {
+        RoutineWhen.parse(job.scheduleExpr.ifEmpty { job.schedule })
+            ?.let { com.onyx.app.data.model.CronTime.localWhen(job, it) }
+    }
     var when_ by remember(job.id) { mutableStateOf(parsed ?: RoutineWhen()) }
     val custom = if (parsed == null) job.scheduleExpr.ifEmpty { job.schedule } else null
     HouseSheet(onDismiss = onDismiss, title = job.title) {
@@ -214,7 +217,10 @@ fun JobEditSheet(
     onDelete: () -> Unit,
 ) {
     val theme = LocalOnyxTheme.current
-    val parsed = remember(job.id) { RoutineWhen.parse(job.scheduleExpr.ifEmpty { job.schedule }) }
+    val parsed = remember(job.id) {
+        RoutineWhen.parse(job.scheduleExpr.ifEmpty { job.schedule })
+            ?.let { com.onyx.app.data.model.CronTime.localWhen(job, it) }
+    }
     var when_ by remember(job.id) { mutableStateOf(parsed ?: RoutineWhen()) }
     val custom = if (parsed == null) job.scheduleExpr.ifEmpty { job.schedule } else null
     var prompt by remember(job.id) { mutableStateOf(job.prompt) }

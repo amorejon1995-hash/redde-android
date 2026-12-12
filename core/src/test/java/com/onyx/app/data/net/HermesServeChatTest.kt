@@ -77,14 +77,21 @@ class HermesServeChatTest {
             events,
         )
         val create = channel.calls.first { it.first == "session.create" }.second
-        assertEquals("desktop", create["source"].asString())
+        // The canonical contract (1.3.119, #25): the gateway validates
+        // `session.create` against it and refuses anything else with
+        // `invalid_params` — `gui` is the accepted source (stored as
+        // "desktop"), and the forbidden fields must not ride along.
+        assertEquals("gui", create["source"].asString())
+        assertFalse(create.containsKey("close_on_disconnect"))
+        assertFalse(create.containsKey("reasoning_effort"))
         assertEquals("hermes-kilo", create["model"].asString())
     }
 
     @Test
     fun `le niveau de reflexion choisi part vraiment avec la session`() = runBlocking {
         // « Réflexion » **agit** : le cran retenu dans la feuille de modèle est écrit sur la session
-        // que le serveur ouvre — c'est la valeur `reasoning_effort` que le tour emporte.
+        // que le serveur ouvre — c'est la valeur `reasoning` que le tour emporte (le contrat
+        // canonique du gateway, 1.3.119 #25 ; `reasoning_effort` est refusé).
         val channel = FakeChannel { method, _ ->
             when (method) {
                 "session.create" -> Reply(buildJsonObject { put("session_id", "runtime-1") })
@@ -96,7 +103,7 @@ class HermesServeChatTest {
         withTimeout(5_000) { HermesServeChat(config, channel).stream(asked).toList() }
 
         val create = channel.calls.first { it.first == "session.create" }.second
-        assertEquals("xhigh", create["reasoning_effort"].asString())
+        assertEquals("xhigh", create["reasoning"].asString())
     }
 
     @Test
@@ -111,7 +118,7 @@ class HermesServeChatTest {
         withTimeout(5_000) { HermesServeChat(config, channel).stream(request()).toList() }
 
         val create = channel.calls.first { it.first == "session.create" }.second
-        assertFalse("aucun cran ne s'invente", create.containsKey("reasoning_effort"))
+        assertFalse("aucun cran ne s'invente", create.containsKey("reasoning"))
     }
 
     @Test

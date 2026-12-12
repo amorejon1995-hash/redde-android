@@ -72,9 +72,26 @@ class SessionTranscript(
         sessionId: String,
         profile: String? = null,
         limit: Int = SETTLE_WINDOW,
-    ): List<ChatMessage> = withContext(Dispatchers.IO) {
+        offset: Int = 0,
+    ): List<ChatMessage> = newestPage(sessionId, profile, limit, offset).messages
+
+    /** One read page: the mapped messages, and how many stored rows the page held. */
+    data class Page(val messages: List<ChatMessage>, val rowsRead: Int)
+
+    /**
+     * The same read as [newestMessages], with the raw row count kept: the
+     * thread's paging decides "there is more" from the **rows** read (a page
+     * full of tool calls maps to few messages, and must still offer the
+     * earlier page — 1.3.119, #24).
+     */
+    suspend fun newestPage(
+        sessionId: String,
+        profile: String? = null,
+        limit: Int = SETTLE_WINDOW,
+        offset: Int = 0,
+    ): Page = withContext(Dispatchers.IO) {
         val base = config.apiBaseUrl.trim().trimEnd('/')
-        if (base.isEmpty() || sessionId.isBlank()) return@withContext emptyList()
+        if (base.isEmpty() || sessionId.isBlank()) return@withContext Page(emptyList(), 0)
         val effective = profile?.trim()?.takeIf { it.isNotEmpty() } ?: config.effectiveProfile
         val url = (base + "/api/sessions/").toHttpUrlOrNull()?.newBuilder()
             ?.addPathSegment(sessionId.trim())
@@ -84,10 +101,11 @@ class SessionTranscript(
                 if (limit > 0) {
                     addQueryParameter("limit", limit.toString())
                     addQueryParameter("order", "latest")
+                    if (offset > 0) addQueryParameter("offset", offset.toString())
                 }
             }
             ?.build()
-            ?: return@withContext emptyList()
+            ?: return@withContext Page(emptyList(), 0)
         val request = Request.Builder()
             .url(url)
             .get()
@@ -109,13 +127,14 @@ class SessionTranscript(
             .build()
         try {
             ServeClient(config, httpClient).executeAuthenticated(request).use { response ->
-                if (!response.isSuccessful) return@withContext emptyList()
-                mapStored(parseRows(response.body?.string().orEmpty()))
+                if (!response.isSuccessful) return@withContext Page(emptyList(), 0)
+                val rows = parseRows(response.body?.string().orEmpty())
+                Page(mapStored(rows), rows.size)
             }
         } catch (error: IOException) {
-            emptyList()
+            Page(emptyList(), 0)
         } catch (error: TransportError) {
-            emptyList()
+            Page(emptyList(), 0)
         }
     }
 
@@ -147,6 +166,12 @@ class SessionTranscript(
          * chaque réponse qui touche aux cartes.
          */
         const val SETTLE_WINDOW = 60
+
+        /** The opening of the scheduler's own wrapper around a cron run's prompt (1.3.119, #24). */
+        const val CRON_PROMPT_PREFIX = "[IMPORTANT: You are running as a scheduled cron job"
+
+        /** A cron run's silence marker: a delivery instruction, never a message (1.3.119, #24). */
+        const val SILENT_MARKER = "[SILENT]"
 
         /**
          * Lit le corps de la route : `{"messages":[…]}`, `{"data":[…]}` ou le tableau nu.
@@ -195,8 +220,20 @@ class SessionTranscript(
          *  - une réponse restée sans texte ni étapes (tour interrompu) est laissée aussi.
          */
         fun mapStored(rows: List<StoredRow>): List<ChatMessage> {
+            // **Cron control rows are never painted (1.3.119, #24).** A cron
+            // run's stored thread opens with the scheduler's own wrapper as
+            // its "user" row and, when the run stayed silent, closes with the
+            // literal `[SILENT]` as its answer. Neither is conversation: the
+            // wrapper is Hermes talking to itself, and the marker is a
+            // delivery instruction. Both are left out here, the one mapping
+            // every transcript read goes through, so a run's thread shows
+            // only what the run actually said and did.
+            val visible = rows.filterNot { row ->
+                (row.role == "user" && row.text.startsWith(CRON_PROMPT_PREFIX)) ||
+                    (row.role == "assistant" && row.text.trim() == SILENT_MARKER && row.toolCalls.isEmpty())
+            }
             val out = mutableListOf<ChatMessage>()
-            rows.forEachIndexed { index, row ->
+            visible.forEachIndexed { index, row ->
                 if (row.displayKind == "hidden") return@forEachIndexed
                 when (row.role) {
                     "user" -> out += ChatMessage(

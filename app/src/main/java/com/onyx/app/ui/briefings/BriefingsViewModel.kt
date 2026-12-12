@@ -208,7 +208,9 @@ class BriefingsViewModel(
 
     /** Change Time's save: when it runs, nothing else about the job changed. */
     suspend fun saveJobTime(job: CronJob, when_: RoutineWhen) {
-        backend().editPartial(job.id, when_.schedule, null, job.botName)
+        // The picked time is this phone's wall time: its zone is stamped with
+        // it, or the server reads the expression in UTC (1.3.119).
+        backend().editPartial(job.id, when_.schedule, null, job.botName, com.onyx.app.data.model.CronTime.localZoneId())
     }
 
     /** What Edit Job's Save sends, each only if it changed (the reference's own reckoning). */
@@ -216,7 +218,10 @@ class BriefingsViewModel(
 
     fun editsOf(job: CronJob, when_: RoutineWhen, custom: String?, prompt: String, paused: Boolean): JobEdits {
         var edits = JobEdits()
+        // Both sides of the comparison in the phone's wall time (1.3.119):
+        // the stored expression lives in the job's zone, the sheet's in local.
         val current = RoutineWhen.parse(job.scheduleExpr.ifEmpty { job.schedule })
+            ?.let { com.onyx.app.data.model.CronTime.localWhen(job, it) }
         if (custom == null && current?.schedule != when_.schedule) edits = edits.copy(schedule = when_.schedule)
         val asks = prompt.trim()
         if (JobDescribe.asksEditable(job) && asks.isNotEmpty() && asks != job.prompt.trim()) {
@@ -230,7 +235,10 @@ class BriefingsViewModel(
 
     suspend fun saveJobEdits(job: CronJob, edits: JobEdits) {
         if (edits.schedule != null || edits.prompt != null) {
-            backend().editPartial(job.id, edits.schedule, edits.prompt, job.botName)
+            backend().editPartial(
+                job.id, edits.schedule, edits.prompt, job.botName,
+                if (edits.schedule != null) com.onyx.app.data.model.CronTime.localZoneId() else null,
+            )
         }
         if (edits.paused != null) backend().setPaused(job.id, edits.paused, job.botName)
     }
@@ -286,6 +294,7 @@ class BriefingsViewModel(
                     return
                 }
                 is PluginReply.Failed -> return // not reached now: said when Redde next comes forward
+                is PluginReply.Refused -> return // refused before running: kept for next time too
             }
         }
     }
@@ -356,6 +365,7 @@ class BriefingsViewModel(
                 store.savePendingClears(scope, store.pendingClears(scope).filter { it !in ids })
             }
             is PluginReply.Failed -> Unit // kept for when Redde next comes forward
+            is PluginReply.Refused -> Unit // refused before running: kept too
         }
     }
 

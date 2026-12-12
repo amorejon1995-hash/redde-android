@@ -4535,6 +4535,7 @@ fun OnyxApp() {
                 )
                 val editorState by editorViewModel.state.collectAsStateWithLifecycle()
                 var deleteProblem by remember(bot?.name) { mutableStateOf<String?>(null) }
+                var creatingBot by remember(bot?.name) { mutableStateOf(false) }
                 BotEditorScreen(
                     bot = bot,
                     // The preview shows the face that will apply: the **thread's** when one
@@ -4632,22 +4633,34 @@ fun OnyxApp() {
                         // keep his settings. `saveEdit` writes the profile (server + local copy)
                         // and reads the roster again; the screen has no reason left to leave.
                     },
+                    creating = creatingBot,
                     onCreate = { title, about, soul, shown, faceCode ->
                         // The profile is born on the server with its template's face: the screen does not
                         // close until it has taken, and a refusal is read here.
-                        scope.launch {
-                            val failure = botsViewModel.createBot(
-                                title = title,
-                                about = about,
-                                soul = soul,
-                                faceCode = faceCode,
-                                hidden = !shown,
-                            )
-                            if (failure == null) {
-                                selectedBot = null
-                                navTo(Route.BOTS.name)
-                            } else {
-                                deleteProblem = failure
+                        // **The wait is painted (1.3.119, #23):** `creatingBot`
+                        // turns the Create word into "Creating…" and disables
+                        // it for the whole server copy, so there is no silent
+                        // window inviting a second tap.
+                        if (!creatingBot) {
+                            creatingBot = true
+                            scope.launch {
+                                try {
+                                    val failure = botsViewModel.createBot(
+                                        title = title,
+                                        about = about,
+                                        soul = soul,
+                                        faceCode = faceCode,
+                                        hidden = !shown,
+                                    )
+                                    if (failure == null) {
+                                        selectedBot = null
+                                        navTo(Route.BOTS.name)
+                                    } else {
+                                        deleteProblem = failure
+                                    }
+                                } finally {
+                                    creatingBot = false
+                                }
                             }
                         }
                     },

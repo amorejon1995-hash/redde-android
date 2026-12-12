@@ -2,6 +2,12 @@ package com.onyx.app.data.net
 
 import com.onyx.app.data.model.Conversation
 import com.onyx.app.data.model.ServerConfig
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Les conversations du **serveur**, lues dans le registre des sessions, et traduites en
@@ -17,6 +23,9 @@ import com.onyx.app.data.model.ServerConfig
  * commencée sans en charger tout l'historique dans la liste.
  */
 object ServerSessions {
+
+    /** The tag every Redde routine's job name carries; its run sessions carry it too. */
+    const val NOTIFY_TAG = "[redde-notify]"
 
     /** L'identifiant local d'une conversation distante : stable, et lié à la session. */
     fun localId(serverId: String, sessionId: String): String = "srv-$serverId-$sessionId"
@@ -45,14 +54,47 @@ object ServerSessions {
         known: List<Conversation>,
         botChats: Set<String> = emptySet(),
         profileOf: (SessionSummary) -> String? = { null },
+        notedSessions: Set<String> = emptySet(),
     ): List<Conversation> {
         val already = known.mapNotNull { serverIdOf(it) }.toSet()
         return summaries
             .filterNot { it.id in already }
             .filterNot { it.id in botChats }
+            // **A routine run that produced no note is not a conversation**
+            // (1.3.119, #26): the hourly `[redde-notify]` checks end in
+            // `[SILENT]` most hours, and each one used to land in the main
+            // Chats list as its own row. A run that DID leave a note keeps
+            // its row — its chat opens from the briefing sheet — and the
+            // phone knows those sessions: they are the briefings it holds.
+            .filterNot { summary -> isRoutineRun(summary) && summary.id !in notedSessions }
             .map { summary -> conversation(server, summary, profileOf(summary)) }
             .sortedByDescending { it.updatedAt }
     }
+
+    /**
+     * A `[redde-notify]` routine's run session, as the server names it: its
+     * source is `cron` and its title carries the tag ("[redde-notify] When
+     * you've gone quiet · Dec 12 21:47"). Other cron sessions (the person's
+     * own jobs) are not routines and keep their rows.
+     */
+    fun isRoutineRun(summary: SessionSummary): Boolean =
+        summary.source == "cron" && summary.title?.startsWith(NOTIFY_TAG) == true
+
+    /** The same, for a conversation already in the local registry (by its kept title). */
+    fun isRoutineRun(conversation: Conversation): Boolean =
+        conversation.title.startsWith(NOTIFY_TAG)
+
+    /**
+     * The imported routine runs that no longer belong in the list: remote,
+     * a `[redde-notify]` run, and no briefing on this phone names its
+     * session. Mirrors [staleBotChats]: rows an older import wrote stay
+     * forever unless a later import takes them back out.
+     */
+    fun staleRoutineRuns(known: List<Conversation>, notedSessions: Set<String>): List<String> =
+        known.filter {
+            it.remote && it.serverSessionId != null &&
+                it.serverSessionId !in notedSessions && isRoutineRun(it)
+        }.map { it.id }
 
     /**
      * Les conversations **distantes** qui ne sont que le chat d'un bot — celles que l'ancien
@@ -72,13 +114,43 @@ object ServerSessions {
      * reste entre une conversation réimportée et son bot. Sans lui, une réinstallation rendait
      * toutes les conversations au visage d'Onyx.
      */
+    /**
+     * A session's title with its server-stamped time read in **this phone's**
+     * zone (1.3.119, #26's date family). Hermes names a cron run's session
+     * "… · Dec 12 21:47" in the server's zone (UTC): painted raw, the list
+     * showed "Dec 12 12:26" for a 07:26 run. Only that trailing stamp is
+     * converted; any other title passes through untouched.
+     */
+    fun localTitle(summary: SessionSummary): String? {
+        val title = summary.title?.takeIf { it.isNotBlank() } ?: return null
+        if (summary.source != "cron") return title
+        val match = TITLE_STAMP.find(title) ?: return title
+        val (prefix, monthName, dayText, hourText, minuteText) = match.destructured
+        val month = MONTHS[monthName] ?: return title
+        val year = summary.startedAt?.let { seconds ->
+            Instant.ofEpochSecond(seconds.toLong()).atZone(ZoneOffset.UTC).year
+        } ?: LocalDateTime.now(ZoneOffset.UTC).year
+        val utc = runCatching {
+            LocalDateTime.of(year, month, dayText.toInt(), hourText.toInt(), minuteText.toInt())
+        }.getOrNull() ?: return title
+        val local = utc.atZone(ZoneOffset.UTC).withZoneSameInstant(ZoneId.systemDefault())
+        return prefix + TITLE_FORMAT.format(local)
+    }
+
+    private val TITLE_STAMP = Regex("""^(.*· )([A-Z][a-z]{2}) (\d{1,2}) (\d{2}):(\d{2})$""")
+    private val TITLE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d HH:mm", Locale.US)
+    private val MONTHS = mapOf(
+        "Jan" to 1, "Feb" to 2, "Mar" to 3, "Apr" to 4, "May" to 5, "Jun" to 6,
+        "Jul" to 7, "Aug" to 8, "Sep" to 9, "Oct" to 10, "Nov" to 11, "Dec" to 12,
+    )
+
     fun conversation(server: ServerConfig, summary: SessionSummary, profile: String? = null): Conversation {
         val started = summary.startedAt?.let { (it * 1000).toLong() }
         val touched = summary.lastActive?.let { (it * 1000).toLong() }
         val created = started ?: touched ?: 0L
         return Conversation(
             id = localId(server.id, summary.id),
-            title = summary.title?.takeIf { it.isNotBlank() } ?: summary.preview?.takeIf { it.isNotBlank() }
+            title = localTitle(summary) ?: summary.preview?.takeIf { it.isNotBlank() }
                 ?: Conversation.DefaultTitle,
             createdAt = created,
             updatedAt = touched ?: created,

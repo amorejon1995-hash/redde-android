@@ -206,6 +206,7 @@ class IdeasViewModel(
                 briefingStore.savePendingClears(scope, briefingStore.pendingClears(scope).filter { it !in ids })
             }
             is PluginReply.Failed -> Unit // kept for when Redde next comes forward
+            is PluginReply.Refused -> Unit // refused before running: kept too
         }
     }
 }
