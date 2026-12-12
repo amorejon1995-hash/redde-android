@@ -705,6 +705,14 @@ object TableDesRetours {
             declaration = "onBack = { if (!navBack()) navTo(Route.CHAT.name) }",
             repli = "CHAT",
             support = SUPPORT_BRANCHE,
+        ),
+        RetourRoute(
+            route = "AGENT_CALLS",
+            ecran = "Calls from Agents — qui des agents peut appeler (R7)",
+            nature = NatureRetour.PILE,
+            declaration = "onBack = { if (!navBack()) navTo(Route.SETTINGS.name) }",
+            repli = "SETTINGS",
+            support = SUPPORT_BRANCHE,
         ),    )
 
     /** The row of a destination, or `null` if the table does not carry it (which the lock refuses). */

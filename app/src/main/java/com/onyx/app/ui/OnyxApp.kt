@@ -292,6 +292,9 @@ private enum class Route {
     // indexes, Work) and Waiting on You, as panes of the sidebar and as routes,
     // like R3's and R4's pages; and Forget a Topic, a page of Memory.
     TODAY, LISTS, GOALS_INDEX, WORK, WAITING, FORGET_TOPIC,
+    // **R7 — Calls from Agents**: who of the agents may ring this phone, and
+    // «Talk While Locked» — a page of Settings → Phone, next to Calls.
+    AGENT_CALLS,
 }
 
 /** The sidebar's **tiles**: the app's screens, two per row. Each label opens a
@@ -1471,6 +1474,32 @@ fun OnyxApp() {
         // left seven perfectly flat dots under "LISTENING".
         val listenLevel by voice.listenLevel.collectAsStateWithLifecycle()
 
+        // — **R7: the call this voice session is, when it is one.** An agent's call
+        // answered (filed in `AgentCallInbox`) turns the session into a call: it can be
+        // put away into its bar over the chat, and the bar is its face while away.
+        // An ordinary voice mode is never a call, and none of this draws.
+        var voiceIsCall by remember { mutableStateOf(false) }
+        var callPutAway by remember { mutableStateOf(false) }
+        var callName by remember { mutableStateOf("") }
+        var callStartedAtMs by remember { mutableLongStateOf(0L) }
+        val micMuted by voice.micMuted.collectAsStateWithLifecycle()
+        val voiceMode by settingsRepo.voiceMode.collectAsStateWithLifecycle()
+
+        // The push intake asks this flag before ringing a new call (`VoiceBusy`):
+        // a live session — listening, thinking or speaking — is a call already.
+        LaunchedEffect(phase) {
+            com.onyx.app.notifications.VoiceBusy.active = phase != VoicePhase.IDLE
+        }
+
+        // The call ended wherever it ended (the stop word, the screen's hang-up):
+        // once the session is at rest and the voice screen is gone, so is the call.
+        LaunchedEffect(phase, route) {
+            if (voiceIsCall && phase == VoicePhase.IDLE && route != Route.VOICE.name) {
+                voiceIsCall = false
+                callPutAway = false
+            }
+        }
+
         // **definitive** failure (listening is then already closed). Both are shown on
         // screen with an action — never a screen that claims to listen without saying anything.
         // screen with an action — never a screen that claims to listen without saying anything.
@@ -1526,6 +1555,77 @@ fun OnyxApp() {
             }
         }
 
+        // **R7 — an agent's call, answered or its missed call tapped** (filed by the
+        // intake / by MainActivity in `AgentCallInbox`): its conversation opens — the
+        // one it called from, else that bot's own chat — and an answer goes on in
+        // voice, the agent's line said first, with the call marked so the person's
+        // first words carry the call's note (`ChatViewModel.markAnsweringCall`).
+        val agentCallOpenRequest by com.onyx.app.push.AgentCallInbox.requested.collectAsStateWithLifecycle()
+        LaunchedEffect(agentCallOpenRequest) {
+            val request = agentCallOpenRequest ?: return@LaunchedEffect
+            com.onyx.app.push.AgentCallInbox.consume()
+            val call = request.call
+            val bySession = call.session?.let { wanted ->
+                history.firstOrNull { it.serverSessionId == wanted }
+            }
+            val bot = bots.firstOrNull { com.onyx.app.ui.bots.botProfileName(it) == call.profile }
+                ?: bots.firstOrNull { it.isDefault }
+            val conversation = bySession ?: bot?.let { b ->
+                history.firstOrNull {
+                    botOfConversation(it, bots, state.server.displayName)?.name == b.name
+                }
+            }
+            if (conversation != null) {
+                chatViewModel.open(conversation)
+                if (request.voice) chatViewModel.markAnsweringCall(call.line)
+            } else if (bot != null) {
+                com.onyx.app.shortcuts.BotShortcutInbox.request(
+                    com.onyx.app.shortcuts.BotShortcutRequest(
+                        bot = bot.name,
+                        label = bot.label(state.server.displayName),
+                        chatId = bot.chatId,
+                        isDefault = bot.isDefault,
+                    ),
+                )
+                if (request.voice) {
+                    // The bot's conversation opens inside the view model, a beat
+                    // later: the mark waits for it to land (`open` spends a mark
+                    // set too early — it belongs to its own conversation).
+                    scope.launch {
+                        val before = chatState.value.conversationId
+                        var waited = 0
+                        while (chatState.value.conversationId == before && waited < 3000) {
+                            delay(100)
+                            waited += 100
+                        }
+                        chatViewModel.markAnsweringCall(call.line)
+                    }
+                }
+            }
+            navTo(Route.CHAT.name)
+            if (request.voice) {
+                callName = call.name
+                callStartedAtMs = System.currentTimeMillis()
+                callPutAway = false
+                voiceIsCall = true
+                if (!voice.handsFree.value) voice.toggleHandsFree()
+                navTo(Route.VOICE.name)
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    if (call.line.isNotBlank()) {
+                        voice.speak(call.line, speaker = bot?.name)
+                    } else {
+                        voice.startListening()
+                    }
+                } else {
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+        }
+
         /**
          * The microphone permission is missing and nothing will be fixed from the app: the banner's
          * action opens the system settings for Onyx, never a button that retries in the void.
@@ -1551,16 +1651,59 @@ fun OnyxApp() {
             }
         }
 
+        // **R7 — the local call reads the reply as it is written.** In Local mode, a
+        // voice turn's reply is fed to the session sentence by sentence
+        // (`VoiceSession.beginStreamedReply`): the reading starts while the agent is
+        // still writing, instead of waiting for the whole turn. The stream's state
+        // lives here because its end is settled by the effect below, beside the
+        // whole-reply reading it replaces.
+        var localStreamOpen by remember { mutableStateOf(false) }
+        var localOffered by remember { mutableStateOf(0) }
+        LaunchedEffect(state.isStreaming, phase, voiceMode) {
+            if (voiceMode != com.onyx.app.voice.VoiceMode.LOCAL) return@LaunchedEffect
+            if (route == Route.GROUP_VOICE.name) return@LaunchedEffect
+            if (state.isStreaming && phase == VoicePhase.THINKING && !localStreamOpen) {
+                localStreamOpen = true
+                localOffered = 0
+                voice.beginStreamedReply(speaker = openConversationBot?.name)
+            }
+            if (localStreamOpen && state.isStreaming) {
+                while (true) {
+                    val text = chatState.value.messages.lastOrNull { it.role == Role.ASSISTANT }?.text.orEmpty()
+                    val sentences = com.onyx.app.voice.StreamedSentences.complete(text)
+                    if (sentences.size > localOffered) {
+                        voice.offerStreamedReply(sentences.drop(localOffered))
+                        localOffered = sentences.size
+                    }
+                    delay(150)
+                }
+            }
+        }
+
         // The turn is over: the agent reads its reply, then goes back to listening in hands-free.
         LaunchedEffect(state.isStreaming, route) {
-            if (route != Route.GROUP_VOICE.name && !state.isStreaming && voice.phase.value == VoicePhase.THINKING) {
+            if (route != Route.GROUP_VOICE.name && !state.isStreaming) {
                 // Read **at the moment of the effect**: the text must not enter the shell's
                 // projection, which must not change at every token.
                 val reply = chatState.value.messages.lastOrNull { it.role == Role.ASSISTANT }?.text
-                // template's `readAloud(_, speaker: conversation.bot?.profile)`. Without this profile, the
-                // bot's "Voice" setting was ignored in voice mode.
-                // bot's "Voice" setting was ignored in voice mode.
-                voice.finishTurn(reply, speaker = openConversationBot?.name)
+                if (localStreamOpen) {
+                    // The local call's stream closes instead (R7): whatever complete
+                    // sentences the feed had not reached yet, then the tail.
+                    localStreamOpen = false
+                    val sentences = com.onyx.app.voice.StreamedSentences.complete(reply.orEmpty())
+                    if (sentences.size > localOffered) {
+                        voice.offerStreamedReply(sentences.drop(localOffered))
+                        localOffered = sentences.size
+                    }
+                    voice.endStreamedReply(
+                        com.onyx.app.voice.StreamedSentences.tail(reply.orEmpty()).ifEmpty { null },
+                    )
+                } else if (voice.phase.value == VoicePhase.THINKING) {
+                    // template's `readAloud(_, speaker: conversation.bot?.profile)`. Without this profile, the
+                    // bot's "Voice" setting was ignored in voice mode.
+                    // bot's "Voice" setting was ignored in voice mode.
+                    voice.finishTurn(reply, speaker = openConversationBot?.name)
+                }
             }
         }
 
@@ -2344,6 +2487,33 @@ fun OnyxApp() {
 
             ChatScreen(
                 stateFlow = chatState,
+                // **R7 — the call bar over the chat**: while a call is put away, the
+                // conversation wears its bar (the session underneath is untouched);
+                // the bar reopens the call, mutes its microphone, or hangs it up.
+                callBar = if (voiceIsCall && callPutAway && phase != VoicePhase.IDLE) {
+                    {
+                        com.onyx.app.ui.voice.CallBar(
+                            name = callName.ifEmpty { threadName },
+                            phase = phase,
+                            level = listenLevel,
+                            micMuted = micMuted,
+                            startedAtMs = callStartedAtMs,
+                            onOpen = {
+                                callPutAway = false
+                                navTo(Route.VOICE.name)
+                            },
+                            onToggleMic = { voice.setMicMuted(!voice.micMuted.value) },
+                            onHangUp = {
+                                voice.stop()
+                                if (state.isStreaming) chatViewModel.stop()
+                                voiceIsCall = false
+                                callPutAway = false
+                            },
+                        )
+                    }
+                } else {
+                    null
+                },
                 startCards = startCards,
                 // A "/" menu line chosen: the text enters the field and the menu closes
                 // again, instead of staying open on the command just taken.
@@ -3570,6 +3740,7 @@ fun OnyxApp() {
                     onOpenLogs = { paneLeave(Route.LOGS.name) },
                     onOpenPhoneTools = { paneLeave(Route.PHONE_TOOLS.name) },
                     onOpenCalls = { paneLeave(Route.CALLS.name) },
+                    onOpenAgentCalls = { paneLeave(Route.AGENT_CALLS.name) },
                     onOpenBots = { paneLeave(Route.BOTS.name) },
                     onOpenServers = { paneLeave(Route.SERVERS.name) },
                     onOpenProfile = { paneLeave(Route.PROFILES.name) },
@@ -4170,6 +4341,16 @@ fun OnyxApp() {
                     voice.stop()
                     if (!navBack()) navTo(Route.CHAT.name)
                 },
+                // **R7 — put the call away**: only a call wears the chevron; the
+                // session keeps running under its bar over the chat.
+                onPutAway = if (voiceIsCall) {
+                    {
+                        callPutAway = true
+                        navTo(Route.CHAT.name)
+                    }
+                } else {
+                    null
+                },
                 onOpenSettings = { navTo(Route.VOICE_SETTINGS.name) },
                 isPaused = voice.isPaused.collectAsStateWithLifecycle().value,
                 onPauseResume = { if (voice.isPaused.value) voice.resumeSpeaking() else voice.pauseSpeaking() },
@@ -4229,6 +4410,7 @@ fun OnyxApp() {
                 onOpenKanban = { navTo(Route.KANBAN.name) },
                 onOpenPhoneTools = { navTo(Route.PHONE_TOOLS.name) },
                 onOpenCalls = { navTo(Route.CALLS.name) },
+                onOpenAgentCalls = { navTo(Route.AGENT_CALLS.name) },
                 onOpenBots = { navTo(Route.BOTS.name) },
                 onOpenServers = { navTo(Route.SERVERS.name) },
                 onOpenProfile = { navTo(Route.PROFILES.name) },
@@ -5056,6 +5238,11 @@ fun OnyxApp() {
             Route.PHONE_TOOLS -> PhoneToolsScreen(onBack = { if (!navBack()) navTo(Route.SETTINGS.name) })
 
             Route.CALLS -> CallsScreen(onBack = { if (!navBack()) navTo(Route.SETTINGS.name) })
+
+            Route.AGENT_CALLS -> com.onyx.app.ui.settings.AgentCallsScreen(
+                bots = bots,
+                onBack = { if (!navBack()) navTo(Route.SETTINGS.name) },
+            )
 
             Route.COMPUTER -> ComputerScreen(
                 session = AppContainer.computerSession,

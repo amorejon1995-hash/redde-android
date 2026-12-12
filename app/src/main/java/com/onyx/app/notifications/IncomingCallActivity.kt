@@ -82,6 +82,13 @@ class IncomingCallActivity : ComponentActivity() {
 
     /** Answer: the unlock comes first (the approval is valid for whoever holds the phone). */
     private fun answer(call: CallRinger.Ringing) {
+        // "Talk While Locked" (R7), and only for an agent's call: the person said a call
+        // they answer on a locked phone may listen straight away. A local ring (an
+        // approval, a question) always asks for the unlock first, whatever the setting.
+        if (call.agentCall != null && AppContainer.settings.callsWhileLocked.value) {
+            talk(call)
+            return
+        }
         val keyguard = getSystemService(KeyguardManager::class.java)
         if (keyguard?.isKeyguardLocked != true) {
             talk(call)

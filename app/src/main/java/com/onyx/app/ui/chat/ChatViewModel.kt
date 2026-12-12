@@ -124,6 +124,29 @@ class ChatViewModel(
     private var conversationId: String = UUID.randomUUID().toString()
 
     /**
+     * An agent's call just answered in this conversation (R7; the reference's
+     * `answeringCall`): its opening line, told to the agent with the first thing the
+     * person says after it (`CallNote`), within ten minutes. Spent by the first turn
+     * that leaves; gone when another conversation opens (this state is the
+     * conversation's own).
+     */
+    private var answeringCallLine: String? = null
+    private var answeringCallAt: Long = 0L
+
+    /** An agent's call was answered into this conversation: remember its line for the next turn. */
+    fun markAnsweringCall(line: String) {
+        answeringCallLine = line
+        answeringCallAt = now()
+    }
+
+    /** The answered call's line for the turn now leaving, spent as it is taken. */
+    private fun takeAnsweringCall(): String? {
+        val line = answeringCallLine ?: return null
+        answeringCallLine = null
+        return line.takeIf { now() - answeringCallAt <= ANSWERING_CALL_WINDOW_MS }
+    }
+
+    /**
      * The roster kept on this phone, read by the server session import to know
      * which sessions are **a bot's chat** — and not conversations to import.
      */
@@ -1193,6 +1216,9 @@ class ChatViewModel(
      * writing: it is found whole on return.
      */
     fun open(conversation: Conversation) {
+        // An answered call's line belongs to its own conversation (R7): opening
+        // another one spends it, as `markAnsweringCall` documents.
+        answeringCallLine = null
         conversationId = conversation.id
         serverSessionId = conversation.serverSessionId
         // A title that is not the one the first question would have given is a chosen name:
@@ -2186,11 +2212,30 @@ class ChatViewModel(
                 }
                 val images = parts.first
                 val fileNotes = parts.second
-                val fullText = if (fileNotes.isEmpty()) text else text + "\n\n" + fileNotes.joinToString("\n\n")
+                // An answered call's first turn (R7): the agent is told this is the
+                // answer to its call — among the turn's instructions where the
+                // transport takes them (the API, the sessions), and on the message
+                // itself, last, over the Dashboard, where the thread hides it when
+                // read back (`CallNote`).
+                val callLine = takeAnsweringCall()
+                val onDashboard = server.transport == Transport.HERMES_SERVE
+                val fullText = (if (fileNotes.isEmpty()) text else text + "\n\n" + fileNotes.joinToString("\n\n")) +
+                    if (callLine != null && onDashboard) {
+                        com.onyx.app.data.model.CallNote.note(callLine)
+                    } else {
+                        ""
+                    }
 
                 val request = ChatRequest(
                     history = history + ChatTurn(role = Role.USER, text = fullText, images = images),
-                    instructions = SettingsRepository.replyInstruction(settings.replyLanguage.value),
+                    instructions = listOfNotNull(
+                        SettingsRepository.replyInstruction(settings.replyLanguage.value),
+                        if (callLine != null && !onDashboard) {
+                            com.onyx.app.data.model.CallNote.instruction(callLine)
+                        } else {
+                            null
+                        },
+                    ).joinToString("\n\n").ifEmpty { null },
                     model = modelOverride ?: state.modelInForce,
                     provider = server.effectiveProvider,
                     reasoningEffort = settings.reasoningEffort.value.takeIf { it.isNotEmpty() },
@@ -2585,6 +2630,8 @@ class ChatViewModel(
     private fun now(): Long = System.currentTimeMillis()
 
     private companion object {
+        /** An answered call's line rides the first turn within ten minutes of the answer (R7). */
+        const val ANSWERING_CALL_WINDOW_MS = 10 * 60_000L
         /** Silence toléré avant la première relecture de la session : en deçà, un tour écrit. */
         const val RESCUE_AFTER_SECONDS = 25.0
         /** Une relecture toutes les dix secondes — le rythme d'un humain qui vérifie. */

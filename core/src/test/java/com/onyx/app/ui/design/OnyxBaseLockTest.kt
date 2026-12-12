@@ -622,6 +622,7 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/tools/ToolsScreen.kt",
             ),
             "Réglages" to listOf(
+                "app/src/main/java/com/onyx/app/ui/settings/AgentCallsScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/settings/AndroidAutoSettings.kt",
                 "app/src/main/java/com/onyx/app/ui/settings/AppIconSettings.kt",
                 "app/src/main/java/com/onyx/app/ui/settings/AppearanceRows.kt",
@@ -690,6 +691,7 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/lock/LockScreen.kt",
             ),
             "Voix" to listOf(
+                "app/src/main/java/com/onyx/app/ui/voice/CallBar.kt",
                 "app/src/main/java/com/onyx/app/ui/voice/RisingCaption.kt",
                 "app/src/main/java/com/onyx/app/ui/voice/VoiceScreen.kt",
             ),

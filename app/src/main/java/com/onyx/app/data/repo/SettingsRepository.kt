@@ -234,6 +234,31 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     private val _phoneRingsTalk = MutableStateFlow(true)
     val phoneRingsTalk: StateFlow<Boolean> = _phoneRingsTalk.asStateFlow()
 
+    /**
+     * "Calls from Agents" (Redde 1.3.118, R7; `Settings.agentCalls` de la referencia): un
+     * agente al que la persona deja llamar timbra el teléfono como una llamada cuando algo
+     * no puede esperar (la herramienta `call_user` del plugin redde-push). **False by
+     * default**: quién puede llamar se guarda por conexión (`AgentCallersStore`), y es el
+     * plugin quien lo hace cumplir — la app se lo dice con el comando `calls`.
+     */
+    private val _agentCalls = MutableStateFlow(false)
+    val agentCalls: StateFlow<Boolean> = _agentCalls.asStateFlow()
+
+    /**
+     * "Talk While Locked" (`Settings.callsWhileLocked`): una llamada descolgada en un
+     * teléfono bloqueado escucha enseguida. Sin él (el defecto), descolgar pide primero el
+     * desbloqueo — nadie que coja el teléfono puede hablar con el agente.
+     */
+    private val _callsWhileLocked = MutableStateFlow(false)
+    val callsWhileLocked: StateFlow<Boolean> = _callsWhileLocked.asStateFlow()
+
+    /**
+     * El modo de voz (Réglages → Voix → Mode vocal): Redde, o la llamada local que lee la
+     * respuesta frase a frase mientras se escribe (`VoiceMode`).
+     */
+    private val _voiceMode = MutableStateFlow(com.onyx.app.voice.VoiceMode.REDDE)
+    val voiceMode: StateFlow<com.onyx.app.voice.VoiceMode> = _voiceMode.asStateFlow()
+
     /** Quiet hours: nothing rings during the window ([quietFrom] → [quietUntil]). */
     private val _quietHours = MutableStateFlow(false)
     val quietHours: StateFlow<Boolean> = _quietHours.asStateFlow()
@@ -444,6 +469,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         // "Calls for a reply" and quiet hours: the four keys of the call batch.
         _phoneRings.value = preferences[Keys.PHONE_RINGS] ?: false
         _phoneRingsTalk.value = preferences[Keys.PHONE_RINGS_TALK] ?: true
+        // "Calls from Agents" and the voice mode (R7): off and Redde until said otherwise.
+        _agentCalls.value = preferences[Keys.AGENT_CALLS] ?: false
+        _callsWhileLocked.value = preferences[Keys.CALLS_WHILE_LOCKED] ?: false
+        _voiceMode.value = com.onyx.app.voice.VoiceMode.fromId(preferences[Keys.VOICE_MODE])
         _quietHours.value = preferences[Keys.QUIET_HOURS] ?: false
         _quietFrom.value = (preferences[Keys.QUIET_FROM] ?: QuietHours.DEFAULT_FROM)
             .coerceIn(0, QuietHours.MINUTES_A_DAY - 1)
@@ -742,6 +771,24 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.PHONE_RINGS_TALK] = value }
     }
 
+    /** "Calls from Agents": an agent the person lets call rings this phone like a call. */
+    suspend fun setAgentCalls(value: Boolean) {
+        _agentCalls.value = value
+        store.edit { it[Keys.AGENT_CALLS] = value }
+    }
+
+    /** "Talk While Locked": an answered call on a locked phone listens straight away. */
+    suspend fun setCallsWhileLocked(value: Boolean) {
+        _callsWhileLocked.value = value
+        store.edit { it[Keys.CALLS_WHILE_LOCKED] = value }
+    }
+
+    /** The voice mode: Redde, or the local call that reads as the reply is written. */
+    suspend fun setVoiceMode(value: com.onyx.app.voice.VoiceMode) {
+        _voiceMode.value = value
+        store.edit { it[Keys.VOICE_MODE] = value.id }
+    }
+
     /** Quiet hours: nothing rings during the window. */
     suspend fun setQuietHours(value: Boolean) {
         _quietHours.value = value
@@ -929,6 +976,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         /** "Calls for a reply" and its suite: the keys of the call batch. */
         val PHONE_RINGS = booleanPreferencesKey("phoneRings")
         val PHONE_RINGS_TALK = booleanPreferencesKey("phoneRingsTalk")
+        /** "Calls from Agents", "Talk While Locked" and the voice mode (R7). */
+        val AGENT_CALLS = booleanPreferencesKey("agentCalls")
+        val CALLS_WHILE_LOCKED = booleanPreferencesKey("callsWhileLocked")
+        val VOICE_MODE = stringPreferencesKey("voiceMode")
         val QUIET_HOURS = booleanPreferencesKey("quietHours")
         val QUIET_FROM = intPreferencesKey("quietFrom")
         val QUIET_UNTIL = intPreferencesKey("quietUntil")

@@ -201,6 +201,16 @@ object AppContainer {
             context = applicationContext,
             servers = servers,
             scope = scope,
+            // "Calls from Agents" (R7): the switch and the quiet hours, read live from
+            // the settings as each call note lands.
+            agentCallsEnabled = { settings.agentCalls.value },
+            inQuietHours = {
+                settings.quietHours.value && com.onyx.app.calls.QuietHours.inWindow(
+                    settings.quietFrom.value,
+                    settings.quietUntil.value,
+                    java.time.LocalTime.now().let { it.hour * 60 + it.minute },
+                )
+            },
         )
         push.startHereLoop()
         push.refreshRegistrations()

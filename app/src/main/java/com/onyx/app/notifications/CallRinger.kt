@@ -78,6 +78,12 @@ object CallRinger {
         val conversationId: String? = null,
         val onMiss: (() -> Unit)? = null,
         val onOutcome: ((com.onyx.app.calls.CallOutcome) -> Unit)? = null,
+        /** How long this call rings before it falls back; an agent's call rings 30 s (R7). */
+        val ringMs: Long = RING_MS,
+        /** The agent's call this ring is, when it is one (`call_user`'s, R7); null for a local ring. */
+        val agentCall: com.onyx.app.calls.AgentCall? = null,
+        /** The connection an agent's call belongs to, for the word back to its plugin. */
+        val serverId: String? = null,
     )
 
     private val _ringing = MutableStateFlow<Map<String, Ringing>>(emptyMap())
@@ -131,7 +137,7 @@ object CallRinger {
         ensureChannel(context)
         _ringing.update { it + (call.id to call) }
         runCatching { NotificationManagerCompat.from(context).notify(notificationId(call.id), notification(context, call)) }
-        main.postDelayed({ rangOut(context, call.id) }, call.id, RING_MS)
+        main.postDelayed({ rangOut(context, call.id) }, call.id, call.ringMs)
         return true
     }
 
@@ -174,7 +180,11 @@ object CallRinger {
     fun answerIntent(context: Context, call: Ringing): Intent {
         val base = Intent(context, MainActivity::class.java)
         // Voice mode listens on open: it is the "live voice" of an answered call.
-        if (call.talk) base.action = ACTION_VOICE
+        // An agent's call (R7) is the exception: its answer is filed in
+        // `AgentCallInbox` by the outcome, and the app opens the call's own
+        // conversation in voice, its line said first — the generic voice opening
+        // would listen in whatever conversation happens to be open, over the line.
+        if (call.talk && call.agentCall == null) base.action = ACTION_VOICE
         base.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return base
     }

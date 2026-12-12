@@ -87,9 +87,10 @@ class BotVoiceReadPathsTest {
     fun `le bot de la conversation ouverte est celui que la lecture nomme`() {
         val bot = File(root, "bots/BotChat.kt")
         assertTrue("le bot de la conversation", bot.exists())
-        // Le fil, le mode vocal (tour et relance) et la maquette de QA nomment le bot de la
-        // conversation **ouverte**, comme `conversation.bot?.profile` du modèle.
-        assertEquals(4, Regex("speaker = open(ed)?ConversationBot\\?\\.name").findAll(app).count())
+        // Le fil, le mode vocal (tour et relance), la maquette de QA et — depuis R7 —
+        // la lecture phrase à phrase de l'appel local (`beginStreamedReply`) nomment le
+        // bot de la conversation **ouverte**, comme `conversation.bot?.profile` du modèle.
+        assertEquals(5, Regex("speaker = open(ed)?ConversationBot\\?\\.name").findAll(app).count())
         assertFalse(
             "plus de lecture du fil sans locuteur",
             app.contains("voice.speak(message.text, listenAfterSpeech = false)"),

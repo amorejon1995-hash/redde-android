@@ -238,6 +238,38 @@ class VoiceSession(
     /** Vrai quand la réponse est mise en pause, la phase restant [VoicePhase.SPEAKING]. */
     val isPaused: StateFlow<Boolean> = _isPaused.asStateFlow()
 
+    private val _micMuted = MutableStateFlow(false)
+
+    /**
+     * Le micro est-il fermé par la personne pendant l'appel (R7, la barre d'appel) ? La
+     * session reste en vie — la conversation, la lecture — mais rien n'écoute et rien ne
+     * rouvre le micro tant qu'il tient. Remis à faux par [stop].
+     */
+    val micMuted: StateFlow<Boolean> = _micMuted.asStateFlow()
+
+    /**
+     * Ferme ou rouvre le micro sans toucher au reste de la session. Fermé pendant une
+     * écoute, le moteur s'arrête et la phase retombe au repos : les gardes d'honnêteté
+     * (aucun son, aucune trame) ne jugent qu'une écoute ouverte, elles se taisent donc
+     * d'elles-mêmes. Rouvert au repos en mains libres, l'écoute repart.
+     */
+    fun setMicMuted(muted: Boolean) {
+        if (_micMuted.value == muted) return
+        _micMuted.value = muted
+        if (muted) {
+            reopenMicJob?.cancel()
+            reopenMicJob = null
+            if (_phase.value == VoicePhase.LISTENING) {
+                engine.stop()
+                _phase.value = VoicePhase.IDLE
+                _heard.value = ""
+                _listenLevel.value = 0f
+            }
+        } else if (_phase.value == VoicePhase.IDLE && _handsFree.value) {
+            beginListening(fresh = false, resetSilence = true)
+        }
+    }
+
     /** Appelé avec une phrase terminée : c'est à l'écran de l'envoyer à l'agent. */
     var onQuestion: ((String) -> Unit)? = null
 
@@ -340,6 +372,19 @@ class VoiceSession(
     var autoRelisten: Boolean = false
 
     /** La dernière réponse lue à voix haute : c'est elle qu'on ne veut pas voir revenir du micro. */
+    // — La lecture phrase à phrase d'une réponse qui s'écrit encore (R7, l'appel
+    // local) : une file de phrases complètes, lues l'une après l'autre par la voix
+    // de lecture habituelle, sans jamais s'interrompre ([speak] coupe la lecture en
+    // cours — c'est pour cela que la file attend la fin de chaque phrase).
+    /** Les phrases complètes en attente de lecture, dans l'ordre. */
+    private val streamedQueue = ArrayDeque<String>()
+    /** La phrase en cours de lecture, ou rien. */
+    private var streamedReading: String? = null
+    /** Le flux est-il encore ouvert (la réponse s'écrit encore) ? */
+    private var streamedOpen = false
+    /** La voix de lecture du flux : celle du bot, comme pour une réponse entière. */
+    private var streamedSpeaker: String? = null
+
     private var lastReplyText: String = ""
 
     /** La dernière transcription vue, et quand elle a bougé — pour l'endpointing. */
@@ -361,7 +406,7 @@ class VoiceSession(
 
     init {
         engine.onFinished = { /* l'état suffit : tout est observé ci-dessous */ }
-        reply.onFinished = { if (_phase.value == VoicePhase.SPEAKING) finishSpeaking() }
+        reply.onFinished = { onReplyAudioFinished() }
         reply.setLanguage(replyLanguageTag)
         // Le téléphone levé à l'oreille : la lecture prend les attributs d'un appel et sort par
         // l'écouteur ; reposé, elle revient au haut-parleur.
@@ -495,6 +540,9 @@ class VoiceSession(
      * session au silence : ce n'est pas une raison pour effacer une alerte que le micro est muet).
      */
     private fun beginListening(fresh: Boolean, resetSilence: Boolean) {
+        // Le micro fermé par la personne (R7) : aucune écoute ne s'ouvre, ni un geste,
+        // ni une reprise automatique, ni la fin d'une lecture.
+        if (_micMuted.value) return
         _heard.value = ""
         lastAsked = ""
         // Le jugement « le moteur a-t-il un niveau exploitable ? » se rouvre à chaque écoute, et le
@@ -715,6 +763,13 @@ class VoiceSession(
         engine.stop()
         meter.stop()
         reply.stop()
+        // Rien d'un appel ne survit à l'arrêt (R7) : ni le micro fermé, ni une phrase
+        // de l'appel local restée en file.
+        _micMuted.value = false
+        streamedQueue.clear()
+        streamedReading = null
+        streamedOpen = false
+        streamedSpeaker = null
         _phase.value = VoicePhase.IDLE
         _isPaused.value = false
         _heard.value = ""
@@ -782,7 +837,7 @@ class VoiceSession(
             // **Demi-duplex par défaut** : le micro ne se rouvre pendant la lecture que si le
             // barge-in est demandé (Réglages → Voix). Sinon la voix de synthèse ne peut pas
             // revenir par le micro, et c'est ce qui casse la boucle.
-            if (shouldReopenMicForSpeech(_phase.value, engine.state.value.isListening, listenAfterSpeech, micBehindReply)) {
+            if (!_micMuted.value && shouldReopenMicForSpeech(_phase.value, engine.state.value.isListening, listenAfterSpeech, micBehindReply)) {
                 engine.start(true)
             }
         }
@@ -815,6 +870,70 @@ class VoiceSession(
         } else {
             speak(replyText, speaker = speaker)
         }
+    }
+
+    /**
+     * **L'appel local (R7)** : une réponse qui s'écrit encore se lit phrase à phrase,
+     * dès qu'une phrase est complète, sans attendre la fin du tour. [beginStreamedReply]
+     * ouvre le flux (la voix est celle de [speaker], comme pour une réponse entière),
+     * [offerStreamedReply] y dépose les phrases complètes au fil de l'eau, et
+     * [endStreamedReply] le ferme avec le reste. Les phrases partent dans l'ordre, une
+     * à la fois : la sortie de lecture coupe ce qu'elle lit quand on lui reparle, donc
+     * la file n'avance qu'à la fin de chaque phrase ([onReplyAudioFinished]).
+     */
+    fun beginStreamedReply(speaker: String? = null) {
+        streamedQueue.clear()
+        streamedReading = null
+        streamedOpen = true
+        streamedSpeaker = speaker
+    }
+
+    /** Dépose des phrases complètes dans le flux ouvert ; celles déjà déposées ne se répètent pas. */
+    fun offerStreamedReply(sentences: List<String>) {
+        if (!streamedOpen) return
+        sentences.filter { it.isNotBlank() }.forEach { streamedQueue.addLast(it) }
+        pumpStreamedReply()
+    }
+
+    /** Ferme le flux : [tail] (le reste sans ponctuation finale) se lit après les phrases en file. */
+    fun endStreamedReply(tail: String? = null) {
+        if (!streamedOpen) return
+        streamedOpen = false
+        if (!tail.isNullOrBlank()) streamedQueue.addLast(tail)
+        pumpStreamedReply()
+        // Rien à lire du tout : le tour se referme comme un tour sans réponse.
+        if (streamedReading == null && streamedQueue.isEmpty() && _phase.value != VoicePhase.SPEAKING) {
+            finishSpeaking()
+        }
+    }
+
+    /** La phrase suivante part, si rien ne se lit et que la file n'est pas vide. */
+    private fun pumpStreamedReply() {
+        if (streamedReading != null) return
+        val next = streamedQueue.removeFirstOrNull() ?: return
+        streamedReading = next
+        speak(next, speaker = streamedSpeaker)
+    }
+
+    /**
+     * La sortie de lecture vient de se taire. Pendant un flux (l'appel local), la file
+     * avance au lieu de refermer le tour ; le flux fermé et la file vide, le tour se
+     * referme comme toujours. Hors flux, c'est la fin ordinaire d'une lecture.
+     */
+    private fun onReplyAudioFinished() {
+        if (_phase.value != VoicePhase.SPEAKING) return
+        if (streamedReading != null || streamedOpen || streamedQueue.isNotEmpty()) {
+            streamedReading = null
+            if (streamedQueue.isNotEmpty()) {
+                pumpStreamedReply()
+                return
+            }
+            if (streamedOpen) return // d'autres phrases peuvent encore arriver
+            streamedSpeaker = null
+            finishSpeaking()
+            return
+        }
+        finishSpeaking()
     }
 
     fun release() {

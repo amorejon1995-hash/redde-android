@@ -123,6 +123,8 @@ fun SettingsScreen(
     onOpenPhoneTools: (() -> Unit)? = null,
     /** Ouvre les réglages d'appel (sonnerie pour une décision, heures de tranquillité). */
     onOpenCalls: (() -> Unit)? = null,
+    /** « Calls from Agents » (R7) : qui des agents peut faire sonner ce téléphone. */
+    onOpenAgentCalls: (() -> Unit)? = null,
     /**
      * **Le Coffre de secrets** — sa propre entrée, à sa propre page, à part de « Capacités ».
      *
@@ -245,6 +247,7 @@ fun SettingsScreen(
         hit("Account", "Insights", "cost, tokens, usage", onOpenInsights)
         hit("Phone", "Phone Tools", "phone, device", onOpenPhoneTools)
         hit("Phone", "Calls", "ring, quiet hours, incoming", onOpenCalls)
+        hit("Phone", "Calls from Agents", "agents, call me, incoming, ring", onOpenAgentCalls)
         hit("Secrets", "The Vault", "secrets, keys, passwords", onOpenVault)
         hit("Your Day", "Your Day", "briefings, daily, morning", onOpenYourDay)
         hit("Your Day", "Briefings", "your day, daily", onOpenYourDay)
@@ -552,7 +555,7 @@ fun SettingsScreen(
             }
 
             // La section Téléphone de la référence : les outils du téléphone, et les appels.
-            if (onOpenPhoneTools != null || onOpenCalls != null) {
+            if (onOpenPhoneTools != null || onOpenCalls != null || onOpenAgentCalls != null) {
                 OnyxFormSection(header = "Phone") {
                     onOpenPhoneTools?.let { openPhoneTools ->
                         AgentRow("Phone tools", Symbols.Phone, true, openPhoneTools)
@@ -561,6 +564,10 @@ fun SettingsScreen(
                         // Le filet **en retrait** de l'anatomie des Réglages, pas le filet bord à bord.
                         if (onOpenPhoneTools != null) OnyxAnatomyDivider()
                         AgentRow("Calls", Symbols.PhoneOutline, true, openCalls)
+                    }
+                    onOpenAgentCalls?.let { openAgentCalls ->
+                        if (onOpenPhoneTools != null || onOpenCalls != null) OnyxAnatomyDivider()
+                        AgentRow("Calls from Agents", Symbols.PhoneOutline, true, openAgentCalls)
                     }
                 }
             }

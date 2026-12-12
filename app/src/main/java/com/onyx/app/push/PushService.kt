@@ -29,6 +29,10 @@ class PushService(
     private val scope: CoroutineScope,
     private val tokenProvider: suspend () -> String? = ::fetchFcmToken,
     private val relay: RelayClient = RelayClient(),
+    /** "Calls from Agents" is on (R7): an agent's `call` note rings. Read live, per note. */
+    private val agentCallsEnabled: () -> Boolean = { false },
+    /** The person's quiet hours hold now (R7): an agent's call lands as its missed call. */
+    private val inQuietHours: () -> Boolean = { false },
 ) {
     private val vault = PushVault(context)
 
@@ -376,7 +380,20 @@ class PushService(
                             // here (the same clear, by the cards' own clear ids).
                             ideaStore.removeCleared(pairing.serverId, note.clearedIds.toSet())
                         }
-                        note.kind == "call" -> PushNotifier.postCall(context, pairing, note)
+                        note.kind == "call" -> AgentCallIntake.onNote(
+                            context = context,
+                            server = servers.servers.value.firstOrNull { it.id == pairing.serverId }
+                                ?: servers.activeServer.value.takeIf { it.id == pairing.serverId },
+                            pairing = pairing,
+                            note = note,
+                            scope = scope,
+                            callsOn = agentCallsEnabled(),
+                            quiet = inQuietHours(),
+                            // The name shown is the one the plugin sealed (`d`): the
+                            // agent's name on that Hermes. The phone's own name for a
+                            // profile would win if the roster were held here; it is not.
+                            localName = { null },
+                        )
                         else -> {
                             // An agent's ideas are kept first (the deck is their
                             // surface), then posted quietly, as the reference posts

@@ -386,8 +386,11 @@ fun MessageRow(
         // fichier qu'elles nomment est montré à leur place (1.3.112, erreur #15).
         val shownText = if (message.isUser) {
             // La note de routine (R6) se retire comme celle de carte : jamais lue.
+            // La de una llamada descolgada (R7) también: el agente la lee, la persona no.
             com.onyx.app.data.model.RoutineNote.strip(
-                com.onyx.app.data.model.CardNote.strip(message.text),
+                com.onyx.app.data.model.CallNote.strip(
+                    com.onyx.app.data.model.CardNote.strip(message.text),
+                ),
             )
         } else {
             com.onyx.app.ui.chat.DeliveredFiles.displayText(message.text)

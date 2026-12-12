@@ -158,6 +158,12 @@ fun ChatScreen(
      * written.
      */
     stateFlow: androidx.compose.runtime.State<ChatUiState>,
+    /**
+     * **The call bar** (R7): a call put away from the voice screen, drawn at the head
+     * of the thread while it lasts. `null` — nearly always — draws nothing: the bar
+     * is the call's, and the session underneath is not the screen's to touch.
+     */
+    callBar: (@androidx.compose.runtime.Composable () -> Unit)? = null,
     startCards: List<StartCard>,
     onInputChange: (String) -> Unit,
     /**
@@ -1128,6 +1134,9 @@ fun ChatScreen(
             val stacked = !state.server.isUsable || state.searchOpen || state.prefill != null ||
                 state.providerStatus != null || state.steerStatus != null || state.error != null
             if (stacked || state.isEmpty) Spacer(Modifier.height(glassTopInset))
+
+            // A put-away call's bar (R7): the head of the thread while the call lasts.
+            callBar?.invoke()
 
             // No server configured: the app stays usable (configuration was skipped),
             // but the thread says what is missing and where to place it.

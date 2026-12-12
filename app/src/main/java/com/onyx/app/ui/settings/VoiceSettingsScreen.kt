@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -22,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onyx.app.data.model.ServerConfig
 import com.onyx.app.data.repo.SettingsRepository
+import com.onyx.app.di.AppContainer
+import com.onyx.app.voice.VoiceMode
+import kotlinx.coroutines.launch
 import com.onyx.app.ui.design.OnyxFieldRow
 import com.onyx.app.ui.design.OnyxFormSection
 import com.onyx.app.ui.design.OnyxPageHeader
@@ -64,6 +68,9 @@ fun VoiceSettingsScreen(
     val kokoroToken by viewModel.kokoroToken.collectAsStateWithLifecycle()
     val kokoroVoice by viewModel.kokoroVoice.collectAsStateWithLifecycle()
     val handsFree by viewModel.handsFreeByDefault.collectAsStateWithLifecycle()
+    // El modo de voz (R7): vive en el repositorio de ajustes, como las llamadas de agente.
+    val voiceMode by AppContainer.settings.voiceMode.collectAsStateWithLifecycle()
+    val settingsScope = rememberCoroutineScope()
     val offlineRecognition by viewModel.offlineRecognition.collectAsStateWithLifecycle()
     val talkOver by viewModel.talkOver.collectAsStateWithLifecycle()
     val earpieceAtEar by viewModel.earpieceAtEar.collectAsStateWithLifecycle()
@@ -99,6 +106,26 @@ fun VoiceSettingsScreen(
                 .navigationBarsPadding()
                 .padding(bottom = 40.dp),
         ) {
+            // « Mode vocal » de la referencia, reducido a lo que este teléfono sirve sin
+            // llave de un tercero (R7): Redde lee la respuesta al terminar; la llamada
+            // local la lee frase a frase mientras se escribe, todo en el dispositivo.
+            OnyxFormSection(
+                header = "Voice mode",
+                footer = "Redde: your agent answers, and the reply is read once it's written. " +
+                    "Local call: the reply is read sentence by sentence while it's written, " +
+                    "with the reading voice — no voice service and no key.",
+            ) {
+                OnyxRow {
+                    OnyxSegmented(
+                        options = VoiceMode.entries.map { it.label },
+                        selectedIndex = VoiceMode.entries.indexOf(voiceMode).coerceAtLeast(0),
+                        onSelect = { index ->
+                            settingsScope.launch { AppContainer.settings.setVoiceMode(VoiceMode.entries[index]) }
+                        },
+                    )
+                }
+            }
+
             OnyxFormSection(header = "Voice", footer = voiceFooter) {
                 OnyxRow {
                     BasicText("Voice", style = theme.body.copy(color = theme.primaryText), modifier = Modifier.weight(1f))

@@ -143,7 +143,37 @@ class MainActivity : FragmentActivity() {
         if (intent.getBooleanExtra(EXTRA_IDEA_NOTE, false)) {
             takeIdeaNote()
         }
+        // QA seam (R7): `am start -e onyx.agentCallNote true` rings the call waiting
+        // in `call-note.json` (the app's external files) through the very intake a
+        // push takes — decide, ring, answer, missed. The bench's emulator has no
+        // Play services, so no FCM and no pairing: this is how a real call note,
+        // composed by the person's own Hermes, is carried the last step. The note's
+        // server is the active one; absent the extra, nothing.
+        if (intent.getBooleanExtra(EXTRA_AGENT_CALL_NOTE, false)) {
+            takeAgentCallNote()
+        }
         when (intent.action) {
+            com.onyx.app.push.PushNotifier.ACTION_CALL -> {
+                // A missed agent call, tapped: open that agent's chat (filed for the
+                // app to open once, like a briefing's).
+                com.onyx.app.push.AgentCallInbox.request(
+                    com.onyx.app.push.AgentCallOpenRequest(
+                        call = com.onyx.app.calls.AgentCall(
+                            profile = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_CALL_PROFILE)
+                                ?.ifEmpty { null } ?: "default",
+                            name = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_CALL_NAME)
+                                ?.ifEmpty { null } ?: "Your agent",
+                            line = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_CALL_LINE).orEmpty(),
+                            session = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_CALL_SESSION)
+                                ?.ifEmpty { null },
+                            callId = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_CALL_ID)
+                                ?.ifEmpty { null },
+                        ),
+                        serverId = intent.getStringExtra(com.onyx.app.push.PushNotifier.EXTRA_CALL_SCOPE).orEmpty(),
+                        voice = false,
+                    ),
+                )
+            }
             com.onyx.app.push.PushNotifier.ACTION_BRIEFING -> {
                 // A briefing's notification, tapped: that briefing (or its run's chat,
                 // where Your Day's setting asked for it), filed for the app to open once.
@@ -253,6 +283,52 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
+     * The agent-call QA seam's other half (`onyx.agentCallNote`, R7): read
+     * `call-note.json` from the app's external files, parse it as the push note it
+     * is, and ring it through the same intake (`AgentCallIntake`) a real push
+     * takes, under the active server — with a stand-in pairing, since the bench
+     * has none: the intake needs it only for the note's scope and its missed
+     * call's identity. The file is removed either way.
+     */
+    private fun takeAgentCallNote() {
+        val file = java.io.File(getExternalFilesDir(null), "call-note.json")
+        com.onyx.app.di.AppContainer.processScope.launch {
+            try {
+                if (!file.exists()) return@launch
+                val text = file.readText()
+                file.delete()
+                val note = com.onyx.app.push.PushNote.parse(text) ?: return@launch
+                if (note.kind != "call") return@launch
+                val server = com.onyx.app.di.AppContainer.servers.activeServer.value
+                val settings = com.onyx.app.di.AppContainer.settings
+                val pairing = com.onyx.app.push.PushPairing(
+                    id = "bench",
+                    send = "",
+                    noteKey = "",
+                    relay = "",
+                    serverId = server.id,
+                )
+                com.onyx.app.push.AgentCallIntake.onNote(
+                    context = applicationContext,
+                    server = server,
+                    pairing = pairing,
+                    note = note,
+                    scope = com.onyx.app.di.AppContainer.processScope,
+                    callsOn = settings.agentCalls.value,
+                    quiet = settings.quietHours.value && com.onyx.app.calls.QuietHours.inWindow(
+                        settings.quietFrom.value,
+                        settings.quietUntil.value,
+                        java.time.LocalTime.now().let { it.hour * 60 + it.minute },
+                    ),
+                    localName = { null },
+                )
+            } catch (error: Exception) {
+                // The seam is a bench lever: a bad file rings nothing, and says nothing.
+            }
+        }
+    }
+
+    /**
      * The ideas QA seam's other half (`onyx.ideaNote`): read `idea-note.json` from
      * the app's external files, parse it as the push note it is, and file it
      * through the same intake (`IdeasIntake` + the store's `take`) a real push
@@ -342,6 +418,9 @@ class MainActivity : FragmentActivity() {
 
         /** The ideas QA seam's extra (`onyx.ideaNote`); see `takeIdeaNote`. */
         const val EXTRA_IDEA_NOTE = "onyx.ideaNote"
+
+        /** The agent-call QA seam's extra (`onyx.agentCallNote`); see `takeAgentCallNote`. */
+        const val EXTRA_AGENT_CALL_NOTE = "onyx.agentCallNote"
 
         /** The "take a note" shortcut (French UI string « prendre une note ») (quick capture). */
         const val ACTION_CAPTURE = "com.onyx.app.action.CAPTURE"

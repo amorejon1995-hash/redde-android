@@ -186,6 +186,12 @@ fun VoiceScreen(
     onRestart: () -> Unit,
     onStop: () -> Unit,
     onBackToKeyboard: () -> Unit,
+    /**
+     * **Put the call away** (R7): the chevron that folds the call into its bar over the
+     * chat — the session keeps running; only the full screen goes. `null`: no chevron
+     * (an ordinary voice mode is left with the keyboard button, as before).
+     */
+    onPutAway: (() -> Unit)? = null,
     /** `VoiceView.group` : la salle, ses visages et son round, plutôt que la scène solo. */
     group: GroupVoiceScene? = null,
     /** Pause/Play pendant la lecture du bot courant. */
@@ -293,6 +299,7 @@ fun VoiceScreen(
                 handsFree = handsFree,
                 onToggleHandsFree = onToggleHandsFree,
                 onOpenSettings = onOpenSettings,
+                onPutAway = onPutAway,
             )
         }
 
@@ -1370,6 +1377,7 @@ private fun VoiceHeader(
     handsFree: Boolean,
     onToggleHandsFree: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
+    onPutAway: (() -> Unit)? = null,
 ) {
     val theme = LocalOnyxTheme.current
     Row(
@@ -1404,6 +1412,17 @@ private fun VoiceHeader(
                 iconSize = 16.dp,
                 tint = theme.secondaryText,
                 onClick = onOpenSettings,
+            )
+        }
+        if (onPutAway != null) {
+            Spacer(Modifier.width(8.dp))
+            GlassCircleButton(
+                symbol = Symbols.ChevronDown,
+                label = "Put the call away",
+                size = 36.dp,
+                iconSize = 16.dp,
+                tint = theme.secondaryText,
+                onClick = onPutAway,
             )
         }
     }

@@ -128,33 +128,47 @@ object PushNotifier {
     }
 
     /**
-     * A call note: the agent's line, at call urgency, with a full-screen intent that opens
-     * the app. The dedicated incoming-call screen belongs to the other call protocol (the
-     * plugin's `phone_call_me` over the Dashboard); a push call arrives with no live channel
-     * to answer on, so it rings as a notification rather than as that screen.
+     * A **missed** agent call (Redde 1.3.118, R7): the call rang and was not answered, or
+     * was declined, or the quiet hours kept it from ringing — what is left is a plain
+     * notification with the agent's line, which opens its chat. Declined, it names itself
+     * a call the person saw («Call from …»), as the reference's does. The call itself
+     * rings through `CallRinger` from [AgentCallIntake]; this is only its remainder.
      */
-    fun postCall(context: Context, pairing: PushPairing, note: PushNote) {
-        CallRinger.ensureChannel(context)
+    fun postMissedCall(
+        context: Context,
+        pairing: PushPairing,
+        note: PushNote,
+        call: com.onyx.app.calls.AgentCall,
+        declined: Boolean,
+    ) {
+        com.onyx.app.notifications.TurnNotification.ensureChannel(context)
         val key = pairing.keyBytes() ?: return
         val id = PushNote.notificationId(PushNote.collapseId(key, note))
-        val fullScreen = PendingIntent.getActivity(
+        val title = if (declined) "Call from ${call.name}" else "Missed call from ${call.name}"
+        val body = call.line.ifEmpty { "Open Redde to see what it was about." }
+        val open = PendingIntent.getActivity(
             context,
             id,
             Intent(context, MainActivity::class.java)
-                .setAction(Intent.ACTION_MAIN)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                .setAction(ACTION_CALL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_CALL_SESSION, call.session)
+                .putExtra(EXTRA_CALL_PROFILE, call.profile)
+                .putExtra(EXTRA_CALL_NAME, call.name)
+                .putExtra(EXTRA_CALL_LINE, call.line)
+                .putExtra(EXTRA_CALL_ID, call.callId)
+                .putExtra(EXTRA_CALL_SCOPE, pairing.serverId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, CallRinger.CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, TurnService.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(note.title.ifEmpty { "Redde" })
-            .setContentText(note.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(note.body))
-            .setContentIntent(fullScreen)
-            .setFullScreenIntent(fullScreen, true)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(open)
             .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         manager(context).notify(pairing.id, id, notification)
         note.id?.let { PushVault(context).noteNotification(it, pairing.id, id) }
@@ -315,4 +329,13 @@ object PushNotifier {
     const val EXTRA_BRIEFING_ID = "onyx.briefingId"
     const val EXTRA_BRIEFING_SCOPE = "onyx.briefingScope"
     const val EXTRA_BRIEFING_RUN = "onyx.briefingRun"
+
+    /** A missed agent call, tapped: open that agent's chat (R7). */
+    const val ACTION_CALL = "com.onyx.app.action.CALL"
+    const val EXTRA_CALL_SESSION = "onyx.callSession"
+    const val EXTRA_CALL_PROFILE = "onyx.callProfile"
+    const val EXTRA_CALL_NAME = "onyx.callName"
+    const val EXTRA_CALL_LINE = "onyx.callLine"
+    const val EXTRA_CALL_ID = "onyx.callId"
+    const val EXTRA_CALL_SCOPE = "onyx.callScope"
 }

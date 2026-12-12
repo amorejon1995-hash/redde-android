@@ -2,6 +2,11 @@ package com.onyx.app.localization
 
 /** Traductions des réglages, de la confidentialité, du gateway et des outils du téléphone. */
 internal val onyxSettingsFrench: Map<String, String> = linkedMapOf(
+    // R7 (2026-12-12) : les appels des agents et le mode vocal de l'appel local.
+    "Calls from Agents" to "Appels des agents",
+    "When something can't wait, an agent you allow here rings this phone like a call and says its line. Off, no agent can ring it — whatever it asks." to "Quand quelque chose ne peut pas attendre, un agent autorisé ici fait sonner ce téléphone comme un appel et dit sa phrase. Désactivé, aucun agent ne peut le faire sonner — quoi qu’il demande.",
+    "On: a call you answer on a locked phone starts listening straight away. Off: answering asks for your unlock first, so nobody who picks the phone up can talk to your agent." to "Activé : un appel auquel vous répondez sur un téléphone verrouillé commence à écouter aussitôt. Désactivé : répondre demande d’abord votre déverrouillage, pour que personne qui prend le téléphone ne puisse parler à votre agent.",
+    "Redde: your agent answers, and the reply is read once it's written. Local call: the reply is read sentence by sentence while it's written, with the reading voice — no voice service and no key." to "Redde : votre agent répond, et la réponse est lue une fois écrite. Appel local : la réponse est lue phrase par phrase pendant qu’elle s’écrit, avec la voix de lecture — aucun service vocal, aucune clé.",
     // R6 (2026-12-11) : le fond du fil, le bot par défaut, et « How Notifications Come ».
     "A picture from this phone, behind the conversation. The theme's page colour stays over it, so replies stay readable; it never leaves the device." to "Une photo de ce téléphone, derrière la conversation. La couleur de page du thème reste par-dessus, si bien que les réponses restent lisibles ; elle ne quitte jamais l’appareil.",
     "How Notifications Come" to "Comment les notifications arrivent",
