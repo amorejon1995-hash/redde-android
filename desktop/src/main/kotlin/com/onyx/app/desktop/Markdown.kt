@@ -158,7 +158,7 @@ fun parseMarkdown(text: String): List<MdBlock> {
                 }
             }
             inCode -> code.appendLine(line)
-            trimmed.startsWith("|") && trimmed.contains("|", 1) -> {
+            trimmed.startsWith("|") && trimmed.count { it == '|' } >= 2 -> {
                 flushParagraph()
                 val cells = trimmed.trim().trim('|').split('|').map { it.trim() }
                 // La fila separadora |---|---| no se pinta.

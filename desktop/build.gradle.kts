@@ -40,6 +40,7 @@ val extractCorePure = tasks.register<Sync>("extractCorePure") {
             "ChatRequest.kt",
             "Conversation.kt",
             "Interrupt.kt",
+            "OutboxItem.kt",
             "ReplyCards.kt",
             "ReplyCardsMore.kt",
             "ServerConfig.kt",
@@ -55,6 +56,7 @@ val extractCorePure = tasks.register<Sync>("extractCorePure") {
     from("../core/src/main/java/com/onyx/app/data/net") {
         include(
             "ChatCompletionsClient.kt",
+            "ChatProjects.kt",
             "ChatWire.kt",
             "DashboardAuthState.kt",
             "HermesServeChat.kt",
