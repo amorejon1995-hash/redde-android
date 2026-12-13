@@ -20,7 +20,6 @@ import com.onyx.app.data.net.ServeCronApi
 import com.onyx.app.data.net.ServeFilesApi
 import com.onyx.app.data.net.ServeGatewayApi
 import com.onyx.app.data.net.ServeKanbanApi
-import com.onyx.app.data.net.ServeSessionMessages
 import com.onyx.app.data.net.ServeSessionsApi
 import com.onyx.app.data.net.SessionSummary
 import com.onyx.app.data.net.ServeSkillsApi
@@ -42,11 +41,41 @@ import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/** Un mensaje del hilo, tal como la UI de escritorio lo pinta. */
-data class UiMessage(val role: String, val text: String)
+/** Una llamada a herramienta de una respuesta, para su línea «Used N tools · X sec». */
+data class UiTool(val name: String, val seconds: Double? = null, val failed: Boolean = false)
+
+/**
+ * Un mensaje del hilo, tal como la UI de escritorio lo pinta. [wire] es el texto que
+ * va al servidor cuando difiere del mostrado (una respuesta a tarjeta lleva su nota
+ * `CardNote` pegada, invisible en el hilo). [cards] son las tarjetas de la respuesta
+ * (el plan, con su «Do These», entre ellas) y [tools] su actividad, como en la app
+ * original.
+ */
+data class UiMessage(
+    val role: String,
+    val text: String,
+    val wire: String? = null,
+    val cards: List<com.onyx.app.data.model.ReplyCard> = emptyList(),
+    val tools: List<UiTool> = emptyList(),
+    val durationSec: Double? = null,
+)
 
 /** Una conversación del servidor (Dashboard) o un hilo local (API). */
 data class UiConversation(val id: String, val title: String, val preview: String = "")
+
+/** Una fila del registro del Dashboard con los campos que la lista del cajón pinta. */
+data class SessionRow(
+    val summary: SessionSummary,
+    val pinned: Boolean = false,
+    val unread: Boolean = false,
+    val profile: String? = null,
+)
+
+/** El historial abierto de una sesión y las respuestas a tarjetas que ya lleva. */
+data class SessionHistory(
+    val messages: List<UiMessage>,
+    val answers: Map<String, String> = emptyMap(),
+)
 
 /**
  * Cliente de chat por el transporte API (`/v1/chat/completions`), reutilizando el
@@ -69,11 +98,20 @@ class ApiChatClient(
     private val client = ChatCompletionsClient(config)
 
     /** El texto de la respuesta, delta a delta. Cancelar la colecta cancela el HTTP (Stop). */
-    fun streamReply(history: List<UiMessage>, modelOverride: String? = null): Flow<String> {
+    fun streamReply(history: List<UiMessage>, modelOverride: String? = null): Flow<String> =
+        streamEvents(history, modelOverride).mapNotNull { event ->
+            when (event) {
+                is TurnEvent.TextDelta -> event.text
+                else -> null
+            }
+        }
+
+    /** El turno entero, con sus eventos (texto, herramientas, tarjetas en las args…). */
+    fun streamEvents(history: List<UiMessage>, modelOverride: String? = null): Flow<TurnEvent> {
         val turns = history.map { message ->
             ChatTurn(
                 role = if (message.role.equals("user", true)) Role.USER else Role.ASSISTANT,
-                text = message.text,
+                text = message.wire ?: message.text,
             )
         }
         val request = ChatRequest(
@@ -82,12 +120,7 @@ class ApiChatClient(
                 ?: server.model.trim().takeIf { it.isNotEmpty() },
             conversationKey = conversationKey,
         )
-        return client.stream(request).mapNotNull { event ->
-            when (event) {
-                is TurnEvent.TextDelta -> event.text
-                else -> null
-            }
-        }
+        return client.stream(request)
     }
 
     suspend fun models(): List<String> = withContext(Dispatchers.IO) {
@@ -135,7 +168,10 @@ class DashboardGateway(
 
     val client = ServeClient(config)
     private val sessionsApi = ServeSessionsApi(client)
-    private val messagesApi = ServeSessionMessages(config)
+    private val transcript = com.onyx.app.data.net.SessionTranscript(config)
+    private val rpc by lazy { com.onyx.app.data.net.ServeRpc(config) }
+    private val profilesApi = com.onyx.app.data.net.ServeProfilesApi(client)
+    private val activityRpc by lazy { com.onyx.app.data.net.ServeActivityRpc(rpc) }
     private val kanbanApi = ServeKanbanApi(client)
     private val cronApi = ServeCronApi(client)
     private val skillsApi = ServeSkillsApi(client)
@@ -149,8 +185,132 @@ class DashboardGateway(
 
     suspend fun sessions(limit: Int = 100): List<SessionSummary> = sessionsApi.summaries(limit)
 
+    /**
+     * Las filas del registro con lo que `SessionSummary` no lleva: fijada, no leída y
+     * el perfil dueño — los mismos campos que la app original lee de `GET api/sessions`
+     * (su `SessionSummary` decodifica `pinned` y `unread`, y marca leído con el PATCH).
+     */
+    suspend fun sessionRows(limit: Int = 100): List<SessionRow> {
+        val payload = client.request(
+            "api/sessions",
+            query = mapOf(
+                "limit" to limit.toString(),
+                "offset" to "0",
+                "order" to "recent",
+            ),
+        )
+        val obj = payload as? JsonObject
+        val rows = (obj?.get("sessions") as? JsonArray) ?: (obj?.get("data") as? JsonArray)
+            ?: (payload as? JsonArray) ?: return emptyList()
+        return rows.mapNotNull { element ->
+            val row = element as? JsonObject ?: return@mapNotNull null
+            val summary = com.onyx.app.data.net.sessionSummaryFromRow(row) ?: return@mapNotNull null
+            fun bool(key: String): Boolean {
+                val value = row[key] as? kotlinx.serialization.json.JsonPrimitive ?: return false
+                return value.contentOrNull?.toBooleanStrictOrNull()
+                    ?: (value.toString() == "1")
+            }
+            SessionRow(
+                summary = summary,
+                pinned = bool("pinned"),
+                unread = bool("unread"),
+                profile = (row["profile"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+                    ?.takeIf { it.isNotBlank() },
+            )
+        }
+    }
+
+    /** Los perfiles (bots) del servidor, para la fila TEAM del cajón (`GET api/profiles`). */
+    suspend fun profiles(): List<com.onyx.app.data.model.serve.BotProfile> = profilesApi.profiles()
+
+    /**
+     * La foto de un perfil, si el servidor la tiene (`profiles.get_asset` por el RPC del
+     * Dashboard). El `ServeBotsRpc` de `:core` decodifica con `android.util.Base64` y no
+     * es portable a JVM de escritorio; aquí se decodifica con `java.util.Base64`.
+     */
+    suspend fun botPicture(profile: String): ByteArray? {
+        val params = buildJsonObject {
+            put("name", profile)
+            put("asset", "avatar")
+        }
+        val result = rpc.call("profiles.get_asset", params, timeoutMillis = 30_000) as? JsonObject
+            ?: return null
+        val found = (result["found"] as? kotlinx.serialization.json.JsonPrimitive)
+            ?.contentOrNull?.toBooleanStrictOrNull() == true
+        if (!found) return null
+        val url = (result["data"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
+            ?: return null
+        val marker = url.indexOf(";base64,")
+        if (marker < 0) return null
+        return runCatching {
+            java.util.Base64.getDecoder().decode(url.substring(marker + ";base64,".length))
+        }.getOrNull()
+    }
+
+    /** Quién trabaja y quién te espera ahora mismo (`session.active_list`). */
+    suspend fun activityKinds(): com.onyx.app.data.net.ActivityKinds = activityRpc.activeKinds()
+
+    /** Marcar una sesión leída (`PATCH … {unread:false}` con la cerca de mutación). */
+    suspend fun markRead(id: String) {
+        val fence = sessionFence(id)
+        client.request(
+            "api/sessions/$id", method = "PATCH",
+            body = buildJsonObject {
+                putFence(fence)
+                put("unread", false)
+            },
+        )
+    }
+
+    /**
+     * El historial de una sesión con todo lo que la app original pinta: las tarjetas
+     * resueltas de cada respuesta (`ReplyCards.resolve` sobre la transcripción, como
+     * en Android), su actividad de herramientas y su duración; y las respuestas a
+     * tarjetas que el hilo ya lleva (la nota `CardNote` de cada mensaje del usuario),
+     * para que un plan contestado se pinte contestado.
+     */
+    suspend fun sessionHistory(sessionId: String, profile: String? = null): SessionHistory {
+        val raw = transcript.newestMessages(sessionId, profile, limit = 500)
+        val resolved = com.onyx.app.data.model.ReplyCards.resolve(raw)
+        val answers = mutableMapOf<String, String>()
+        val messages = resolved.mapNotNull { message ->
+            if (message.role == com.onyx.app.data.model.Role.SYSTEM) return@mapNotNull null
+            com.onyx.app.data.model.CardNote.find(message.text)?.let { (key, said) ->
+                answers[key] = said
+            }
+            UiMessage(
+                role = message.role.wire,
+                text = com.onyx.app.data.model.CardNote.strip(message.text),
+                cards = message.cards.orEmpty(),
+                tools = message.tools
+                    .filter { it.status != com.onyx.app.data.model.ToolStatus.RUNNING }
+                    .map { tool ->
+                        UiTool(
+                            name = tool.name,
+                            seconds = tool.endedAt?.let { end ->
+                                (end - tool.startedAt).toDouble() / 1000.0
+                            }?.takeIf { it >= 0 },
+                            failed = tool.status == com.onyx.app.data.model.ToolStatus.FAILED,
+                        )
+                    },
+                durationSec = message.metrics?.total,
+            )
+        }
+        return SessionHistory(messages, answers)
+    }
+
     suspend fun sessionMessages(sessionId: String): List<UiMessage> =
-        messagesApi.rows(sessionId).map { UiMessage(it.role, it.text) }
+        sessionHistory(sessionId).messages
+
+    /**
+     * Las tarjetas con las que el último turno de la sesión se asienta al cerrarse
+     * (la relectura de la transcripción de Android, `SettleCards`): el flujo en vivo
+     * no siempre las trae, y la respuesta no se queda sin su plan.
+     */
+    suspend fun settleCards(sessionId: String): List<com.onyx.app.data.model.ReplyCard>? {
+        val page = transcript.newestMessages(sessionId, limit = 60)
+        return com.onyx.app.data.net.SettleCards.cards(page)
+    }
 
     /**
      * Un turno de chat DENTRO de la sesión del servidor (WebSocket del Dashboard):
@@ -165,7 +325,7 @@ class DashboardGateway(
         val turns = history.map { message ->
             ChatTurn(
                 role = if (message.role.equals("user", true)) Role.USER else Role.ASSISTANT,
-                text = message.text,
+                text = message.wire ?: message.text,
             )
         }
         val request = ChatRequest(

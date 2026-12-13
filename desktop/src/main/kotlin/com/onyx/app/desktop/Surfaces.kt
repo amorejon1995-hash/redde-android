@@ -85,13 +85,13 @@ fun <T> SurfacePane(
         when {
             loading && data == null -> Text("Cargando…")
             error != null && data == null -> Column {
-                Text("No se pudo cargar: $error", color = Color(0xFFB00020))
+                Text("No se pudo cargar: $error", color = RP.Danger)
                 Spacer(Modifier.height(6.dp))
                 Button(onClick = { retry++ }) { Text("Reintentar") }
             }
             data != null -> {
                 if (error != null) {
-                    Text("Última recarga falló: $error", color = Color(0xFFB00020),
+                    Text("Última recarga falló: $error", color = RP.Danger,
                         style = MaterialTheme.typography.bodySmall)
                 }
                 content(data!!) { retry++ }
@@ -103,7 +103,7 @@ fun <T> SurfacePane(
 @Composable
 private fun ActionError(text: String?) {
     if (!text.isNullOrBlank()) {
-        Text(text, color = Color(0xFFB00020), style = MaterialTheme.typography.bodySmall,
+        Text(text, color = RP.Danger, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(vertical = 4.dp))
     }
 }
@@ -353,7 +353,7 @@ fun CronPage(gateway: DashboardGateway) {
                             style = MaterialTheme.typography.bodySmall,
                         )
                         job.lastError?.takeIf { it.isNotBlank() }?.let {
-                            Text("Error: ${it.take(140)}", color = Color(0xFFB00020),
+                            Text("Error: ${it.take(140)}", color = RP.Danger,
                                 style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -656,7 +656,7 @@ fun ServerPage(gateway: DashboardGateway) {
                         style = MaterialTheme.typography.bodySmall,
                     )
                     for (trouble in status.troubles) {
-                        Text("⚠ ${trouble.label}", color = Color(0xFFB00020),
+                        Text("⚠ ${trouble.label}", color = RP.Danger,
                             style = MaterialTheme.typography.bodySmall)
                     }
                     for (connection in status.connections) {
@@ -736,8 +736,8 @@ fun ServerPage(gateway: DashboardGateway) {
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodySmall,
                     color = when (line.level.name) {
-                        "ERROR" -> Color(0xFFB00020)
-                        "WARNING" -> Color(0xFF9A6A00)
+                        "ERROR" -> RP.Danger
+                        "WARNING" -> RP.Warning
                         else -> Color.Unspecified
                     },
                 )

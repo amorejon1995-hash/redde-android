@@ -36,6 +36,7 @@ kotlin {
 val extractCorePure = tasks.register<Sync>("extractCorePure") {
     from("../core/src/main/java/com/onyx/app/data/model") {
         include(
+            "CardNote.kt",
             "ChatMessage.kt",
             "ChatRequest.kt",
             "Conversation.kt",
@@ -49,6 +50,10 @@ val extractCorePure = tasks.register<Sync>("extractCorePure") {
         )
     }
     into(layout.buildDirectory.dir("generated/corePure/com/onyx/app/data/model"))
+    from("../core/src/main/java/com/onyx/app/data/model/serve") {
+        include("BotProfile.kt")
+    }
+    into(layout.buildDirectory.dir("generated/corePure/com/onyx/app/data/model/serve"))
     from("../core/src/main/java/com/onyx/app/data/model/serve") {
         include("ServeModels.kt")
     }
@@ -64,6 +69,7 @@ val extractCorePure = tasks.register<Sync>("extractCorePure") {
             "ProbeFailure.kt",
             "RpcChannel.kt",
             "ServeActivityRpc.kt",
+            "ServeProfilesApi.kt",
             "ServeClient.kt",
             "ServeCookieJar.kt",
             "ServeCronApi.kt",
@@ -109,9 +115,9 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 dependencies {
     implementation("org.jetbrains.compose.desktop:desktop-jvm-linux-x64:1.13.0")
-    implementation(compose.material3)
-    implementation(compose.foundation)
-    implementation(compose.ui)
+    implementation("org.jetbrains.compose.material3:material3:1.13.0")
+    implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+    implementation("org.jetbrains.compose.ui:ui:1.13.0")
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
@@ -129,8 +135,11 @@ compose.desktop {
         nativeDistributions {
             targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.AppImage)
             packageName = "Redde"
-            packageVersion = "1.0.0"
-            description = "Redde para Linux 1.0 — paridad con la app de Mac (compilación única)"
+            packageVersion = "1.1.0"
+            description = "Redde para Linux 1.1 — paridad idéntica con la app de Mac (diseño, gráficos y funciones)"
+            linux {
+                iconFile.set(project.file("src/main/resources/redde-icon.png"))
+            }
             vendor = "Goosehouse LLC / port de Alfredo"
         }
     }

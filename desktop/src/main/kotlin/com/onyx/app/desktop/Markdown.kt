@@ -42,14 +42,14 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
             when (block) {
                 is MdBlock.Code -> Column(
                     modifier = Modifier.fillMaxWidth()
-                        .background(Color(0x22000000))
+                        .background(RP.Surface2)
                         .padding(8.dp),
                 ) {
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = block.language.ifBlank { "code" },
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF888888),
+                            color = RP.Text5,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { clipboard.setText(AnnotatedString(block.text)) }) {
@@ -78,12 +78,12 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
                     text = inline("┃  " + block.text),
                     style = MaterialTheme.typography.bodyMedium,
                     fontStyle = FontStyle.Italic,
-                    color = Color(0xFF666666),
+                    color = RP.Text4,
                     modifier = Modifier.padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
                 )
                 is MdBlock.Table -> Column(
                     modifier = Modifier.fillMaxWidth()
-                        .background(Color(0x11000000))
+                        .background(RP.Surface)
                         .padding(6.dp),
                 ) {
                     for ((index, row) in block.rows.withIndex()) {
@@ -254,7 +254,7 @@ private fun inline(text: String): AnnotatedString = buildAnnotatedString {
                     pushStringAnnotation("url", url)
                     withStyle(
                         SpanStyle(
-                            color = Color(0xFF5B5BD6),
+                            color = RP.AccentText,
                             textDecoration = TextDecoration.Underline,
                         ),
                     ) { append(label) }

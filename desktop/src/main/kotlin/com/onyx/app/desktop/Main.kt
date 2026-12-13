@@ -262,6 +262,7 @@ fun main(args: Array<String>) {
             onCloseRequest = ::exitApplication,
             title = "Redde",
             state = windowState,
+            icon = appIcon()?.let { androidx.compose.ui.graphics.painter.BitmapPainter(it) },
         ) {
             // Mínimo de la app de Mac: 760×520 (mapa §1).
             window.minimumSize = Dimension(760, 520)
@@ -372,6 +373,7 @@ fun main(args: Array<String>) {
                 onCloseRequest = { showSettings = false },
                 title = "Redde — Settings",
                 state = settingsState,
+                icon = appIcon()?.let { androidx.compose.ui.graphics.painter.BitmapPainter(it) },
             ) {
                 SettingsContent(
                     store = store,
