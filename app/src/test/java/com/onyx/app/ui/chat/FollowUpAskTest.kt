@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -73,7 +74,11 @@ class FollowUpAskTest {
             flow<TurnEvent> { throw IllegalStateException("The server refused: invalid_params") },
         )
         assertTrue(outcome is FollowUpAsk.Outcome.Failed)
-        assertTrue((outcome as FollowUpAsk.Outcome.Failed).reason.contains("invalid_params"))
+        val reason = (outcome as FollowUpAsk.Outcome.Failed).reason
+        assertTrue("the failure is stated, in words", reason.isNotBlank())
+        // The house lock (AddressServerLockTest): the exception's own text is
+        // never the message — the reason is the translator's wording.
+        assertFalse("the raw refusal text never becomes the reason", reason.contains("invalid_params"))
     }
 
     @Test

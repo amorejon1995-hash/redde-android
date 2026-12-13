@@ -4,6 +4,7 @@ import com.onyx.app.data.model.ChatRequest
 import com.onyx.app.data.model.ChatTurn
 import com.onyx.app.data.model.Role
 import com.onyx.app.data.net.TurnEvent
+import com.onyx.app.data.net.humanFailure
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -84,7 +85,9 @@ object FollowUpAsk {
                 }
             }
         } catch (error: Exception) {
-            return Outcome.Failed(error.message ?: error.javaClass.simpleName)
+            // The reason is kept in state: it is worded by the house translator,
+            // never the exception's own text (AddressServerLockTest's lock).
+            return Outcome.Failed(humanFailure(error))
         }
         val lines = parseLines(builder.toString())
         return when {
