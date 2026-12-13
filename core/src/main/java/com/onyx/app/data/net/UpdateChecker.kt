@@ -48,15 +48,18 @@ class UpdateChecker(
 
     companion object {
         /**
-         * FORK «Redde para Android» (casa): el chequeo contra el repo de JemaOS queda
-         * desactivado a propósito. Apuntar al upstream ofrecería «actualizaciones» de Onyx
-         * firmadas con una llave ajena, no instalables sobre este fork; y las entregas de la
-         * casa llegan como APK directa firmada con la llave de Alfredo (mecanismo de Conduit),
-         * no por releases de GitHub. El dominio `.invalid` (RFC 2606) nunca resuelve:
-         * `latest()` devuelve `null` y la app no ofrece nada. Cuando el fork tenga repo
-         * propio de releases, re-apuntar esta constante a su `releases/latest`.
+         * FORK «Redde para Android» (casa): re-apuntado el 2026-12-13 (rebanada 1.3.124,
+         * Ruta A1 del bucle autónomo) al repo propio de releases,
+         * `amorejon1995-hash/redde-android` — el mismo repo al que se empuja cada rebanada.
+         * Hasta la 1.3.123 esta constante apuntaba a un dominio `.invalid` (RFC 2606) a
+         * propósito: apuntar al repo de JemaOS ofrecería «actualizaciones» de Onyx firmadas
+         * con una llave ajena, no instalables sobre este fork. El bucle publica aquí sus
+         * releases (tag `v<versionName>+<versionCode>`, asset `redde-<versionName>-release.apk`,
+         * firmado con la llave de Alfredo, instalable encima). Mientras no exista ninguna
+         * release publicada, la API responde 404 y `latest()` devuelve `null`: la app no
+         * ofrece nada.
          */
-        const val LATEST_RELEASE_URL = "https://api.github.invalid/redde-android/releases/latest"
+        const val LATEST_RELEASE_URL = "https://api.github.com/repos/amorejon1995-hash/redde-android/releases/latest"
 
         /**
          * Un client **court** : la réponse doit venir vite, et une attente de trente secondes

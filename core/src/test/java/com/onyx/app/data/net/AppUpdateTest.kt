@@ -106,4 +106,60 @@ class AppUpdateTest {
         assertFalse("la même version ne se propose pas", isUpdateAvailable(1135, "1.3.3", latest))
         assertFalse("une version plus ancienne ne se propose pas", isUpdateAvailable(1136, "1.3.4", latest))
     }
+
+    // — Les releases de la maison (Ruta A1, depuis la 1.3.124) ————————————————————————————
+    //
+    // Le fork publie dans son propre repo : tag `v<versionName>+<versionCode>` et paquet
+    // `redde-<versionName>-release.apk`. Le tag porte le numéro, donc la comparaison y est
+    // exacte — et les voisins `redde-auto-…` / `redde-wear-…` restent écartés comme les
+    // `onyx-…` correspondants.
+
+    private fun houseRelease(
+        tag: String = "v1.3.124+1256",
+        assets: String = """
+            [
+              {"name": "redde-1.3.124-release.apk", "browser_download_url": "https://ex/redde-1.3.124-release.apk"},
+              {"name": "redde-auto-1.3.124-release.apk", "browser_download_url": "https://ex/redde-auto-1.3.124-release.apk"},
+              {"name": "redde-wear-1.3.124-release.apk", "browser_download_url": "https://ex/redde-wear-1.3.124-release.apk"}
+            ]
+        """.trimIndent(),
+    ): String = """
+        {
+          "tag_name": "$tag",
+          "html_url": "https://github.com/amorejon1995-hash/redde-android/releases/tag/v1.3.124+1256",
+          "assets": $assets
+        }
+    """.trimIndent()
+
+    @Test
+    fun `la release de la maison est lue, avec son numero`() {
+        val update = parseLatestRelease(houseRelease())
+        assertEquals("1.3.124", update?.versionName)
+        assertEquals(1256, update?.versionCode)
+        assertEquals(
+            "le paquet du téléphone est le `redde-…`, pas l'Auto ni le Wear",
+            "https://ex/redde-1.3.124-release.apk",
+            update?.downloadUrl,
+        )
+    }
+
+    @Test
+    fun `une release de la maison sans APK de telephone ne propose rien`() {
+        val assets = """[{"name": "redde-wear-1.3.124-release.apk", "browser_download_url": "https://ex/wear.apk"}]"""
+        assertNull(parseLatestRelease(houseRelease(assets = assets)))
+    }
+
+    @Test
+    fun `la release de la maison se propose au dessus de la precedente, et pas a egalite`() {
+        val latest = parseLatestRelease(houseRelease())
+        assertTrue(latest != null)
+        assertTrue(
+            "1256 est plus récent que 1255 : la carte doit se proposer",
+            isUpdateAvailable(1255, "1.3.123", latest!!),
+        )
+        assertFalse(
+            "la même version (1256) ne se propose pas",
+            isUpdateAvailable(1256, "1.3.124", latest),
+        )
+    }
 }

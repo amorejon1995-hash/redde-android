@@ -6,12 +6,42 @@
      drafts and the Goals/Lists cache are shared preferences (`onyx_drafts.xml`,
      `onyx_goal_lists.xml`), and the app keeps no SQLite/Room database at all — the `database`
      exclude from the PR is kept as a guard for the day one appears, but on its own it would
-     have excluded nothing: the file and the two preference files are the operative lines. -->
+     have excluded nothing: the file and the two preference files are the operative lines.
+
+     Extended at 1.3.124 (#39, from Claude's counter-review of 1.3.122/1.3.123): the rest of
+     the preference files that hold AGENT data are excluded too — the briefings and ideas
+     caches, the waiting/asks surface, side chats, the bot roster and per-bot state (activity,
+     faces, presence), the group rooms kept on this phone, card answers, the deleted-
+     conversation tombstones, the reply watch, the per-conversation chat panels and the code
+     sessions. Deliberately NOT excluded (settings or credentials a restore should keep, or
+     too mixed to drop without thinking): `onyx_phone_tools` (policies + a small agent log),
+     `onyx_note_levels` (notification levels + notes held for the next summary),
+     `onyx_room_leads` and `onyx_agent_callers` (the person's choices about rooms/callers),
+     `onyx_agent_calls` (call identity), `onyx.push` (the sealed push pairings),
+     `onyx_computer` (the bridge address; its token lives in the Keystore),
+     `onyx_profile_renames` (the rename migration ledger), and the plain settings files
+     (`onyx_model_choices`, `onyx_list_layouts`, `onyx_mutes`, `onyx_lock`, `onyx-startup`,
+     `onyx-update`, `onyx_chat_controls`, `onyx_web_heights`, `onyx_r6_settings`,
+     `onyx_terminal_accounts`, `onyx_terminal_known_hosts`, `onyx_capture`). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="onyx_secure_prefs.xml" />
         <exclude domain="sharedpref" path="onyx_goal_lists.xml" />
         <exclude domain="sharedpref" path="onyx_drafts.xml" />
+        <exclude domain="sharedpref" path="onyx_briefings.xml" />
+        <exclude domain="sharedpref" path="onyx_ideas.xml" />
+        <exclude domain="sharedpref" path="onyx_waiting.xml" />
+        <exclude domain="sharedpref" path="onyx_sidechats.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_roster.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_activity.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_faces.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_presence.xml" />
+        <exclude domain="sharedpref" path="onyx_group_rooms.xml" />
+        <exclude domain="sharedpref" path="onyx_card_answers.xml" />
+        <exclude domain="sharedpref" path="onyx_deleted_conversations.xml" />
+        <exclude domain="sharedpref" path="onyx_reply_watch.xml" />
+        <exclude domain="sharedpref" path="onyx_chat_panels.xml" />
+        <exclude domain="sharedpref" path="onyx_code_sessions.xml" />
         <exclude domain="file" path="conversations.json" />
         <exclude domain="database" />
     </cloud-backup>
@@ -19,6 +49,20 @@
         <exclude domain="sharedpref" path="onyx_secure_prefs.xml" />
         <exclude domain="sharedpref" path="onyx_goal_lists.xml" />
         <exclude domain="sharedpref" path="onyx_drafts.xml" />
+        <exclude domain="sharedpref" path="onyx_briefings.xml" />
+        <exclude domain="sharedpref" path="onyx_ideas.xml" />
+        <exclude domain="sharedpref" path="onyx_waiting.xml" />
+        <exclude domain="sharedpref" path="onyx_sidechats.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_roster.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_activity.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_faces.xml" />
+        <exclude domain="sharedpref" path="onyx_bot_presence.xml" />
+        <exclude domain="sharedpref" path="onyx_group_rooms.xml" />
+        <exclude domain="sharedpref" path="onyx_card_answers.xml" />
+        <exclude domain="sharedpref" path="onyx_deleted_conversations.xml" />
+        <exclude domain="sharedpref" path="onyx_reply_watch.xml" />
+        <exclude domain="sharedpref" path="onyx_chat_panels.xml" />
+        <exclude domain="sharedpref" path="onyx_code_sessions.xml" />
         <exclude domain="file" path="conversations.json" />
         <exclude domain="database" />
     </device-transfer>

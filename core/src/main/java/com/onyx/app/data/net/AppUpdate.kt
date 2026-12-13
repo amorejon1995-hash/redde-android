@@ -17,6 +17,11 @@ import kotlinx.serialization.json.Json
  * publié. La comparaison se fait donc sur la version **lisible**, qui est dérivée du numéro
  * interne (`versionCode - versionBase`) — les deux ne peuvent pas diverger.
  *
+ * **Le fork «Redde» publie sous son propre préfixe** (depuis la 1.3.124, Ruta A1) :
+ * tag `v<versionName>+<versionCode>` et paquet `redde-<versionName>-release.apk`, dans les
+ * releases de son propre repo. Les deux préfixes sont donc acceptés — `redde-` est la forme
+ * de la maison, `onyx-` celle des releases d'origine.
+ *
  * Les noms et les tags **anciens** (`v1.3.1+1133`, `onyx-1133-release.apk`) restent acceptés :
  * une release déjà publiée doit rester lisible, et une release future peut encore porter le
  * numéro — l'app lit les deux formes.
@@ -44,8 +49,12 @@ data class AppUpdate(
  * et `onyx-1133-release.apk` (celle des releases déjà publiées). Un nom d'Auto ou de Wear porte
  * des lettres, donc ne peut pas entrer dans le groupe — impossible de proposer le Wear comme
  * mise à jour du téléphone.
+ *
+ * Le fork «Redde» publie les siens comme `redde-1.3.124-release.apk` (et ses voisins
+ * `redde-auto-…`, `redde-wear-…`, écartés par la même règle) : le préfixe de la maison est
+ * accepté au même titre que celui d'origine.
  */
-private val PHONE_ASSET = Regex("""^onyx-([\d.]+)-release\.apk$""")
+private val PHONE_ASSET = Regex("""^(?:onyx|redde)-([\d.]+)-release\.apk$""")
 
 /**
  * Le tag d'une release : `v1.3.3`, ou `v1.3.1+1133` pour les plus anciennes — le numéro après
