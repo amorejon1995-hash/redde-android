@@ -38,4 +38,16 @@ data class ChatRequest(
      * ouvre une proprement pour cette clé-là.
      */
     val conversationKey: String? = null,
+
+    /**
+     * **L'identité durable de cet envoi** (`submission_id` du `prompt.submit` Hermes).
+     *
+     * Le gateway l'exige non vide et s'en sert pour dédupliquer (« durable-admission-v1 ») :
+     * un message réexpédié après une coupure — reprise du transport ou renvoi depuis la file
+     * d'attente — doit porter **le même** identifiant, sinon le tour est admis deux fois.
+     * L'app y met l'identité du message de l'utilisateur : frappée à l'envoi, conservée avec
+     * le message dans la file locale, donc stable à travers tous les renvois de ce message-là.
+     * Les autres transports l'ignorent.
+     */
+    val submissionId: String? = null,
 )

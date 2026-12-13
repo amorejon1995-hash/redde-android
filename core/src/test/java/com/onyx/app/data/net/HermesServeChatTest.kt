@@ -145,6 +145,104 @@ class HermesServeChatTest {
     }
 
     @Test
+    fun `le prompt submit porte le submission_id du message`() = runBlocking {
+        // 1.3.123 (erreur #25) : le handler du gateway refuse `invalid_params` tout
+        // `prompt.submit` sans `submission_id` — la trame doit porter celui du message.
+        val channel = FakeChannel { method, _ ->
+            when (method) {
+                "session.create" -> Reply(buildJsonObject { put("session_id", "runtime-1") })
+                "prompt.submit" -> Reply(buildJsonObject { }, emit = listOf(complete("runtime-1")))
+                else -> Reply(buildJsonObject { })
+            }
+        }
+        val asked = request().copy(submissionId = "message-7")
+        withTimeout(5_000) { HermesServeChat(config, channel).stream(asked).toList() }
+
+        val submit = channel.calls.first { it.first == "prompt.submit" }.second
+        assertTrue("la trame doit porter un submission_id", submit.containsKey("submission_id"))
+        assertEquals("message-7", submit["submission_id"].asString())
+    }
+
+    @Test
+    fun `un submit perdu dans une coupure repart avec le meme submission_id`() = runBlocking {
+        // Le premier `prompt.submit` meurt dans la coupure **avant sa réponse** : l'hôte l'a
+        // peut-être admis. Le renvoi doit porter le même identifiant pour que le gateway
+        // déduplique (« durable-admission-v1 ») au lieu d'admettre le tour deux fois.
+        var submits = 0
+        val channel = FakeChannel { method, _ ->
+            when (method) {
+                "session.create" -> Reply(buildJsonObject {
+                    put("session_id", "runtime-1")
+                    put("stored_session_id", "stored-1")
+                })
+                "prompt.submit" -> {
+                    submits++
+                    if (submits == 1) {
+                        Reply(buildJsonObject { }, fail = TransportError.StreamLost("coupure"))
+                    } else {
+                        Reply(
+                            buildJsonObject { },
+                            emit = listOf(delta("runtime-1", "ok"), complete("runtime-1")),
+                        )
+                    }
+                }
+                else -> Reply(buildJsonObject { })
+            }
+        }
+        val asked = request().copy(submissionId = "message-42")
+        val events = withTimeout(5_000) { HermesServeChat(config, channel).stream(asked).toList() }
+
+        val frames = channel.calls.filter { it.first == "prompt.submit" }.map { it.second }
+        assertEquals("le submit perdu doit être réexpédié", 2, frames.size)
+        assertEquals("message-42", frames[0]["submission_id"].asString())
+        assertEquals(
+            "le renvoi après coupure réutilise le même identifiant",
+            frames[0]["submission_id"].asString(),
+            frames[1]["submission_id"].asString(),
+        )
+        assertEquals(TurnEvent.Done, events.last())
+
+        // Et le renvoi **depuis la file d'attente** — un tout nouveau `stream()` pour le même
+        // message — nomme le même identifiant : il vient du message, pas de la tentative.
+        val secondRun = FakeChannel { method, _ ->
+            when (method) {
+                "session.create" -> Reply(buildJsonObject { put("session_id", "runtime-2") })
+                "prompt.submit" -> Reply(buildJsonObject { }, emit = listOf(complete("runtime-2")))
+                else -> Reply(buildJsonObject { })
+            }
+        }
+        withTimeout(5_000) { HermesServeChat(config, secondRun).stream(asked).toList() }
+        val resent = secondRun.calls.first { it.first == "prompt.submit" }.second
+        assertEquals("message-42", resent["submission_id"].asString())
+    }
+
+    @Test
+    fun `deux messages distincts portent des submission_id distincts`() = runBlocking {
+        suspend fun submitIdFor(asked: ChatRequest): String {
+            val channel = FakeChannel { method, _ ->
+                when (method) {
+                    "session.create" -> Reply(buildJsonObject { put("session_id", "runtime-1") })
+                    "prompt.submit" -> Reply(buildJsonObject { }, emit = listOf(complete("runtime-1")))
+                    else -> Reply(buildJsonObject { })
+                }
+            }
+            withTimeout(5_000) { HermesServeChat(config, channel).stream(asked).toList() }
+            return channel.calls.first { it.first == "prompt.submit" }.second["submission_id"].asString().orEmpty()
+        }
+
+        assertEquals("message-a", submitIdFor(request().copy(submissionId = "message-a")))
+        assertEquals("message-b", submitIdFor(request().copy(submissionId = "message-b")))
+
+        // Sans identifiant fourni (les autres appelants du transport), le tour en frappe un :
+        // jamais vide — le gateway le refuserait — et jamais le même pour deux messages.
+        val minted1 = submitIdFor(request("un"))
+        val minted2 = submitIdFor(request("deux"))
+        assertTrue("un submission_id frappé ne doit pas être vide", minted1.isNotBlank())
+        assertTrue("un submission_id frappé ne doit pas être vide", minted2.isNotBlank())
+        assertTrue("deux messages ne partagent pas un identifiant frappé", minted1 != minted2)
+    }
+
+    @Test
     fun `un message complete reprend le texte quand rien n'a streame`() = runBlocking {
         val channel = FakeChannel { method, _ ->
             when (method) {

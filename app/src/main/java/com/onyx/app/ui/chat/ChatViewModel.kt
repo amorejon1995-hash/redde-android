@@ -2272,6 +2272,14 @@ class ChatViewModel(
                     // The thread key: stable for this conversation, so the gateway finds the
                     // same session from one turn to the next instead of creating one per request.
                     conversationKey = conversationId,
+                    // The durable identity of this send: the user message's own id. It is
+                    // minted once, here, and the message keeps it — if the turn falls back
+                    // to the outbox, the held item carries the same id (`settle` re-holds it
+                    // under `user.id`), so every resend of THIS message names itself the
+                    // same way and the gateway deduplicates instead of admitting it twice
+                    // (1.3.123, error #25: `prompt.submit` without `submission_id` was
+                    // refused `invalid_params`).
+                    submissionId = userMessage.id,
                 )
                 lastRequest = request
                 startStream(server, request, assistantId, prompt = fullText)

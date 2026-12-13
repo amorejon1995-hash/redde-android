@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.put
+import java.util.UUID
 
 /**
  * Le chat du transport **Hermes Dashboard (WebSocket)**.
@@ -31,7 +32,8 @@ import kotlinx.serialization.json.put
  *
  * 1. `session.resume` (session connue) ou `session.create` (`source = gui`, la forme
  *    canonique du contrat du gateway — 1.3.119, erreur #25) ;
- * 2. `prompt.submit { session_id, text }` ;
+ * 2. `prompt.submit { session_id, text, submission_id }` — l'identifiant d'envoi que le
+ *    handler du gateway exige et déduplique (1.3.123, erreur #25) ;
  * 3. les notifications `method == "event"` du socket alimentent les [TurnEvent] — `message.delta`
  *    pour le texte, `message.complete` pour la fin et la consommation, `session.info` pour la
  *    reprise après un changement d'état, `error` pour un échec.
@@ -80,6 +82,18 @@ class HermesServeChat(
          */
         onRuntimeSessionId: ((String) -> Unit)? = null,
     ): Flow<TurnEvent> = channelFlow {
+        // **L'identifiant d'envoi de CE message** (1.3.123, erreur #25). Le handler du
+        // gateway (`AuthorityConnection.submission()`) refuse `invalid_params` tout
+        // `prompt.submit` qui n'en porte pas — le contrat le déclarait optionnel, le handler
+        // l'exige, et c'est ce refus-là qui fermait les bots de profil depuis la 1.3.119.
+        // L'appelant le fournit stable par message (`ChatRequest.submissionId` : l'identité
+        // du message, conservée dans la file d'attente) ; à défaut, il est frappé **ici,
+        // une seule fois pour tout le tour** — jamais par tentative : les reprises plus bas
+        // réexpédient le même identifiant, et le gateway déduplique (« durable-admission-v1 »)
+        // au lieu d'admettre le tour deux fois quand la première réponse s'est perdue dans
+        // la coupure.
+        val submissionId = request.submissionId?.takeIf { it.isNotBlank() }
+            ?: UUID.randomUUID().toString()
         // Le tour est repris après une coupure : voir le `catch` plus bas.
         var attempt = 0
         // Ce que le bot a **déjà dit**. Si le canal coupe après le début de la réponse, on ne
@@ -147,6 +161,7 @@ class HermesServeChat(
                     buildJsonObject {
                         put("session_id", session.runtime)
                         put("text", promptText(request))
+                        put("submission_id", submissionId)
                     },
                     PROMPT_TIMEOUT_MS,
                 )
