@@ -188,7 +188,9 @@ private fun AnswerPill(label: String, enabled: Boolean, onClick: () -> Unit) {
     BasicText(
         OnyxLocalization[label],
         style = TextStyle(
-            fontSize = 13.sp,
+            // 12 sp: the meta body — the same size this file's own Pill uses.
+            // (13 sp was off the socle scale; OnyxBaseLockTest holds the six.)
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (enabled) theme.accent else theme.secondaryText,
         ),
