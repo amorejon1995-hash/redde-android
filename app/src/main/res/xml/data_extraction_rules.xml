@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Conversations, drafts and the Goals/Lists cache stay on the phone: they are not copied to
+     Google's cloud or to a new phone. The server keeps the history; the keys never leave. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="onyx_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="onyx_goal_lists.xml" />
+        <exclude domain="database" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="onyx_secure_prefs.xml" />
+        <exclude domain="sharedpref" path="onyx_goal_lists.xml" />
+        <exclude domain="database" />
     </device-transfer>
 </data-extraction-rules>
