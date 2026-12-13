@@ -121,10 +121,20 @@ class ServerStore(private val dir: File = defaultDir()) {
         if (all.remove(id) != null) writeEncryptedSecrets(all)
     }
 
+    /**
+     * ¿Existe `secret-tool`? Ojo: `secret-tool --help` sale con código 2 en esta
+     * herramienta (verificado en PC_AMO), así que la sonda no puede ser su ayuda:
+     * se lanza un lookup de una clave sonda y solo la ausencia del binario
+     * (IOException al arrancar el proceso) cuenta como «no disponible».
+     */
     private fun secretToolAvailable(): Boolean =
-        runCatching {
-            ProcessBuilder("secret-tool", "--help").redirectErrorStream(true).start().waitFor() == 0
-        }.getOrDefault(false)
+        try {
+            ProcessBuilder("secret-tool", "lookup", "service", "redde-linux", "server", "__probe__")
+                .redirectErrorStream(true).start().waitFor()
+            true
+        } catch (error: java.io.IOException) {
+            false
+        }
 
     private fun secretToolStore(id: String, secret: String): Boolean {
         if (!secretToolAvailable()) return false
