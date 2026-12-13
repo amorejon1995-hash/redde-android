@@ -26,15 +26,19 @@ kotlin {
     }
 }
 
-// El subconjunto PURO de :core que R0 necesita se extrae en tiempo de build (copia
+// El subconjunto PURO de :core que la app necesita se extrae en tiempo de build (copia
 // generada, nunca una copia versionada que pueda derivar): siempre se compila lo que
-// :core tiene hoy. Es el subconjunto cerrado del transporte de chat: los modelos del
-// chat, el cliente SSE y sus tipos — verificado fichero a fichero en la fase F0/R0.
+// :core tiene hoy. R0 extrajo el transporte de chat; la 1.0 añade el cierre completo
+// del Dashboard del cliente Android — ServeClient con su estado de autenticación y las
+// APIs de superficie (sesiones, kanban, cron, skills, toolsets, archivos, gateway) y el
+// chat del Dashboard por WebSocket (HermesServeChat/ServeRpc) — verificado fichero a
+// fichero: todos puros (solo kotlin/kotlinx/OkHttp/JDK y paquetes del propio cierre).
 val extractCorePure = tasks.register<Sync>("extractCorePure") {
     from("../core/src/main/java/com/onyx/app/data/model") {
         include(
             "ChatMessage.kt",
             "ChatRequest.kt",
+            "Conversation.kt",
             "Interrupt.kt",
             "ReplyCards.kt",
             "ReplyCardsMore.kt",
@@ -44,16 +48,41 @@ val extractCorePure = tasks.register<Sync>("extractCorePure") {
         )
     }
     into(layout.buildDirectory.dir("generated/corePure/com/onyx/app/data/model"))
+    from("../core/src/main/java/com/onyx/app/data/model/serve") {
+        include("ServeModels.kt")
+    }
+    into(layout.buildDirectory.dir("generated/corePure/com/onyx/app/data/model/serve"))
     from("../core/src/main/java/com/onyx/app/data/net") {
         include(
             "ChatCompletionsClient.kt",
             "ChatWire.kt",
+            "DashboardAuthState.kt",
+            "HermesServeChat.kt",
             "OnyxHttp.kt",
             "ProbeFailure.kt",
+            "RpcChannel.kt",
+            "ServeActivityRpc.kt",
+            "ServeClient.kt",
+            "ServeCookieJar.kt",
+            "ServeCronApi.kt",
+            "ServeFilesApi.kt",
+            "ServeGatewayApi.kt",
+            "ServeInterruptRpc.kt",
             "ServeJson.kt",
+            "ServeKanbanApi.kt",
+            "ServeRpc.kt",
+            "ServeRunStop.kt",
+            "ServeChannelKey.kt",
+            "ServeSessionMessages.kt",
+            "ServeSessionsApi.kt",
+            "ServeSkillsApi.kt",
+            "SessionTranscript.kt",
+            "ServeSubagentRpc.kt",
+            "ServeToolsetsApi.kt",
             "SseParser.kt",
             "StreamLeak.kt",
             "TransportError.kt",
+            "TurnDeparture.kt",
             "TurnEvent.kt",
         )
     }
@@ -85,6 +114,11 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.swing)
+    testImplementation("junit:junit:4.13.2")
+}
+
+tasks.withType<Test> {
+    useJUnit()
 }
 
 compose.desktop {
@@ -93,8 +127,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.AppImage)
             packageName = "Redde"
-            packageVersion = "0.1.0"
-            description = "Redde para Linux — paridad con la app de Mac (R0)"
+            packageVersion = "1.0.0"
+            description = "Redde para Linux 1.0 — paridad con la app de Mac (compilación única)"
             vendor = "Goosehouse LLC / port de Alfredo"
         }
     }

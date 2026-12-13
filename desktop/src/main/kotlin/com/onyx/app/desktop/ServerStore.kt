@@ -85,6 +85,17 @@ class ServerStore(private val dir: File = defaultDir()) {
         persist()
     }
 
+    /**
+     * Edita un servidor existente (paridad Mac: los servidores se editan, no solo se dan
+     * de alta/baja). [secret] null = conservar el secreto guardado; una cadena (aunque
+     * sea la misma) lo sustituye. El secreto secundario (`<id>:api`) no se toca aquí.
+     */
+    fun update(server: StoredServer, secret: String?) {
+        servers = servers.map { if (it.id == server.id) server else it }
+        if (secret != null && secret.isNotEmpty()) putSecret(server.id, secret)
+        persist()
+    }
+
     fun remove(id: String) {
         servers = servers.filterNot { it.id == id }
         if (activeId == id) activeId = servers.firstOrNull()?.id
