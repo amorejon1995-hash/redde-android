@@ -186,24 +186,73 @@ class DashboardGateway(
             ?.takeIf { it.isNotBlank() }
     }
 
-    /** Renombrar (`PATCH api/sessions/{id}` con `title`, la ruta de Rename del registro). */
+    /**
+     * La cerca de mutación que el backend actual exige para tocar una sesión
+     * (verificado en el servidor de Alfredo, `web_server_sessions.py`): sin
+     * `request_id` + `expected_revision` la respuesta es 409
+     * `client_upgrade_required`. La revisión vigente sale de la propia fila de la
+     * sesión (`runtime_revision` / `runtime_generation` de `GET api/sessions/{id}`).
+     */
+    private suspend fun sessionFence(id: String): Pair<Int, Int?> {
+        val payload = client.request("api/sessions/$id")
+        val obj = payload as? JsonObject ?: return 0 to null
+        val row = (obj["session"] as? JsonObject) ?: obj
+        fun intOf(key: String): Int? =
+            (row[key] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        return (intOf("runtime_revision") ?: 0) to intOf("runtime_generation")
+    }
+
+    private fun kotlinx.serialization.json.JsonObjectBuilder.putFence(fence: Pair<Int, Int?>) {
+        put("request_id", java.util.UUID.randomUUID().toString())
+        put("expected_revision", fence.first)
+        fence.second?.let { put("expected_generation", it) }
+    }
+
+    /** Renombrar (`PATCH api/sessions/{id}` con `title` + la cerca de mutación). */
     suspend fun renameSession(id: String, title: String) {
-        client.request("api/sessions/$id", method = "PATCH", body = buildJsonObject { put("title", title) })
+        val fence = sessionFence(id)
+        client.request(
+            "api/sessions/$id", method = "PATCH",
+            body = buildJsonObject {
+                putFence(fence)
+                put("title", title)
+            },
+        )
     }
 
-    /** Fijar/desfijar (`PATCH api/sessions/{id}` con `pinned`). */
+    /** Fijar/desfijar (`PATCH api/sessions/{id}` con `pinned` + cerca). */
     suspend fun pinSession(id: String, pinned: Boolean) {
-        client.request("api/sessions/$id", method = "PATCH", body = buildJsonObject { put("pinned", pinned) })
+        val fence = sessionFence(id)
+        client.request(
+            "api/sessions/$id", method = "PATCH",
+            body = buildJsonObject {
+                putFence(fence)
+                put("pinned", pinned)
+            },
+        )
     }
 
-    /** Archivar/desarchivar (`PATCH api/sessions/{id}` con `archived`, como ChatSessionActions). */
+    /** Archivar/desarchivar (`PATCH api/sessions/{id}` con `archived` + cerca). */
     suspend fun archiveSession(id: String, archived: Boolean = true) {
-        client.request("api/sessions/$id", method = "PATCH", body = buildJsonObject { put("archived", archived) })
+        val fence = sessionFence(id)
+        client.request(
+            "api/sessions/$id", method = "PATCH",
+            body = buildJsonObject {
+                putFence(fence)
+                put("archived", archived)
+            },
+        )
     }
 
-    /** Borrar la sesión del registro (`DELETE api/sessions/{id}`). */
+    /** Borrar la sesión del registro (`DELETE api/sessions/{id}` con la cerca en la query). */
     suspend fun deleteSession(id: String) {
-        client.delete("api/sessions/$id")
+        val fence = sessionFence(id)
+        val query = buildMap {
+            put("request_id", java.util.UUID.randomUUID().toString())
+            put("expected_revision", fence.first.toString())
+            fence.second?.let { put("expected_generation", it.toString()) }
+        }
+        client.request("api/sessions/$id", method = "DELETE", query = query)
     }
 
     suspend fun kanban(): KanbanBoard = kanbanApi.board()

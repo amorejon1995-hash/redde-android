@@ -134,6 +134,35 @@ fun main(args: Array<String>) {
             println("SELFTEST_OK chars=${total.length} session=${sessionId ?: "-"}")
             return
         }
+        args.firstOrNull() == "--selftest-mutate" -> {
+            val store = ServerStore()
+            val server = store.active ?: run {
+                println("MUTATE_FAIL sin servidor activo")
+                return
+            }
+            if (server.kind != ServerKind.DASHBOARD) {
+                println("MUTATE_FAIL el servidor activo no es Dashboard")
+                return
+            }
+            val gateway = DashboardGateway(server, store.secretFor(server.id), store.secretFor(server.id + ":api"))
+            runBlocking {
+                val all = gateway.sessions(50)
+                val tests = all.filter {
+                    it.displayTitle.contains("REDDE-LINUX") ||
+                        (it.preview?.contains("REDDE-LINUX") == true)
+                }
+                println("MUTATE encontradas=${tests.size}")
+                for (test in tests) {
+                    runCatching { gateway.renameSession(test.id, "REDDE-LINUX — borrar") }
+                        .onSuccess { println("MUTATE rename OK ${test.id.take(24)}") }
+                        .onFailure { println("MUTATE rename FAIL ${it.message}") }
+                    runCatching { gateway.deleteSession(test.id) }
+                        .onSuccess { println("MUTATE delete OK ${test.id.take(24)}") }
+                        .onFailure { println("MUTATE delete FAIL ${it.message}") }
+                }
+            }
+            return
+        }
         args.firstOrNull() == "--selftest-surfaces" -> {
             val store = ServerStore()
             val server = store.active ?: run {
