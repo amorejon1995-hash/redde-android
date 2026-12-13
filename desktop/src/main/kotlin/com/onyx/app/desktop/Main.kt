@@ -134,6 +134,36 @@ fun main(args: Array<String>) {
             println("SELFTEST_OK chars=${total.length} session=${sessionId ?: "-"}")
             return
         }
+        args.firstOrNull() == "--selftest-messages" -> {
+            val store = ServerStore()
+            val server = store.active ?: run {
+                println("MESSAGES_FAIL sin servidor activo")
+                return
+            }
+            if (server.kind != ServerKind.DASHBOARD) {
+                println("MESSAGES_FAIL el servidor activo no es Dashboard")
+                return
+            }
+            val gateway = DashboardGateway(server, store.secretFor(server.id), store.secretFor(server.id + ":api"))
+            runBlocking {
+                val sessions = gateway.sessions(30)
+                // La primera sesión con historial de verdad (la más reciente con mensajes).
+                var opened: String? = null
+                for (candidate in sessions) {
+                    val messages = runCatching { gateway.sessionMessages(candidate.id) }.getOrNull()
+                    if (!messages.isNullOrEmpty()) {
+                        opened = candidate.id
+                        println(
+                            "MESSAGES_OK session=${candidate.id.take(24)} n=${messages.size} " +
+                                "primero=${messages.first().role} ultimo=${messages.last().role}",
+                        )
+                        break
+                    }
+                }
+                if (opened == null) println("MESSAGES_FAIL ninguna sesión con mensajes")
+            }
+            return
+        }
         args.firstOrNull() == "--selftest-mutate" -> {
             val store = ServerStore()
             val server = store.active ?: run {
