@@ -356,4 +356,75 @@ class ServerSessionsTest {
         // A non-cron title passes through untouched.
         assertEquals("Un titre", ServerSessions.localTitle(summary("s1")))
     }
+
+    @Test
+    fun `une ligne distante reclamee par le chat du bot est balayee`() {
+        // 1.3.126, #41: the session « Llamarme probar llamada » was imported as
+        // a remote row before the default bot's chat learned it was its own
+        // session — the same session then lived twice in the list.
+        val botChat = Conversation(
+            id = "bot-default",
+            createdAt = 0L,
+            updatedAt = 0L,
+            serverId = "srv-1",
+            serverSessionId = "api-b355",
+        )
+        val claimedRow = Conversation(
+            id = ServerSessions.localId("srv-1", "api-b355"),
+            createdAt = 0L,
+            updatedAt = 0L,
+            serverId = "srv-1",
+            serverSessionId = "api-b355",
+            title = "Llamarme probar llamada",
+            remote = true,
+        )
+        val unclaimedRow = Conversation(
+            id = ServerSessions.localId("srv-1", "cli-9"),
+            createdAt = 0L,
+            updatedAt = 0L,
+            serverId = "srv-1",
+            serverSessionId = "cli-9",
+            remote = true,
+        )
+
+        val stale = ServerSessions.staleClaimedRows(listOf(botChat, claimedRow, unclaimedRow))
+
+        assertEquals(listOf(claimedRow.id), stale)
+    }
+
+    @Test
+    fun `une session s ouvre sous la conversation qui la porte deja`() {
+        // 1.3.126, #41: opening a session (a briefing's run, a note) lands on
+        // the conversation that carries it — the local face first — and only
+        // builds a row when no conversation carries it yet.
+        val botChat = Conversation(
+            id = "bot-default",
+            createdAt = 0L,
+            updatedAt = 0L,
+            serverId = "srv-1",
+            serverSessionId = "api-b355",
+        )
+        val remoteRow = Conversation(
+            id = ServerSessions.localId("srv-1", "cli-9"),
+            createdAt = 0L,
+            updatedAt = 0L,
+            serverId = "srv-1",
+            serverSessionId = "cli-9",
+            remote = true,
+        )
+        val known = listOf(botChat, remoteRow)
+
+        assertEquals(
+            "bot-default",
+            ServerSessions.conversationForSession(known, server(), "api-b355", "Llamarme probar llamada").id,
+        )
+        assertEquals(
+            remoteRow.id,
+            ServerSessions.conversationForSession(known, server(), "cli-9", "CLI").id,
+        )
+        val built = ServerSessions.conversationForSession(known, server(), "quiet-7", "When you've gone quiet")
+        assertEquals(ServerSessions.localId("srv-1", "quiet-7"), built.id)
+        assertTrue(built.remote)
+        assertEquals("When you've gone quiet", built.title)
+    }
 }

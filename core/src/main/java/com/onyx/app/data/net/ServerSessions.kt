@@ -143,6 +143,55 @@ object ServerSessions {
             title.startsWith(SUGGESTION_PREFIX)
 
     /**
+     * The remote rows a **local** conversation has since claimed (1.3.126, #41).
+     *
+     * The import writes a session as a remote row when nothing on this phone
+     * carries it yet — but a bot's chat learns its session **from its first
+     * turn** (`persistCurrent` writes the id the stream reported), and the row
+     * the earlier import wrote is never taken back: the same session then lives
+     * twice in the list, as the bot's live chat and as a titled remote
+     * conversation (« Llamarme probar llamada »), with two transcripts that
+     * diverge — the push names the session's title, the chat shows the bot, and
+     * neither face shows the other's messages. [conversations] dedupes by the
+     * registry it is given, but only for rows not yet written; this sweep is
+     * its counterpart for rows already written.
+     *
+     * Identity only: a row is stale when a **non-remote** conversation carries
+     * the same server session id. The local conversation is the face that
+     * stays — it holds the messages written on this phone. Remote rows among
+     * themselves are not this sweep's business, and a local conversation is
+     * never swept.
+     */
+    fun staleClaimedRows(known: List<Conversation>): List<String> {
+        val claimed = known
+            .filter { !it.remote }
+            .mapNotNull { it.serverSessionId?.takeIf { id -> id.isNotBlank() } }
+            .toSet()
+        if (claimed.isEmpty()) return emptyList()
+        return known
+            .filter { it.remote && it.serverSessionId != null && it.serverSessionId in claimed }
+            .map { it.id }
+    }
+
+    /**
+     * The one conversation a session opens as (1.3.126, #41): the conversation
+     * that already carries the session — whichever face it wears, local first —
+     * or, when none does, the on-the-spot remote conversation [runConversation]
+     * builds. Every path that materializes a conversation from a session id
+     * (a briefing's run, a note's session) goes through here, so a session can
+     * never be opened under a second identity next to the chat that carries it.
+     */
+    fun conversationForSession(
+        known: List<Conversation>,
+        server: ServerConfig,
+        sessionId: String,
+        title: String,
+    ): Conversation =
+        known.firstOrNull { !it.remote && it.serverSessionId == sessionId }
+            ?: known.firstOrNull { it.serverSessionId == sessionId }
+            ?: runConversation(server, sessionId, title)
+
+    /**
      * The conversation a briefing's run opens in (1.3.120, #31). Cron runs
      * no longer sit in the registry as list rows, so "Open the Run's Chat"
      * builds the conversation for the session the briefing names, on the

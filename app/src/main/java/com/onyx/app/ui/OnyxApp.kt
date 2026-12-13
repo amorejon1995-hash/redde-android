@@ -6164,20 +6164,23 @@ fun OnyxApp() {
                         briefing = openBriefing,
                         onClose = { briefingsViewModel.closeSheet() },
                         onOpenRun = { session ->
-                            // The run's conversation is found in the history — or
-                            // built for its session on the spot (1.3.120, #31):
-                            // cron runs no longer sit in the registry as list
-                            // rows, so a noted run's chat opens from the session
-                            // the briefing names, titled by the briefing — never
-                            // by the run's first message, which is the generic
-                            // cron preamble. (Before, a miss here was silent: the
+                            // The run's conversation is the one that already
+                            // carries its session — under whichever face
+                            // (1.3.126, #41: one session, one conversation) —
+                            // or is built for its session on the spot
+                            // (1.3.120, #31): cron runs no longer sit in the
+                            // registry as list rows, so a noted run's chat
+                            // opens from the session the briefing names,
+                            // titled by the briefing — never by the run's
+                            // first message, which is the generic cron
+                            // preamble. (Before, a miss here was silent: the
                             // tap simply did nothing.)
-                            val conversation = history.firstOrNull { it.serverSessionId == session }
-                                ?: com.onyx.app.data.net.ServerSessions.runConversation(
-                                    state.server,
-                                    session,
-                                    openBriefing.title,
-                                )
+                            val conversation = com.onyx.app.data.net.ServerSessions.conversationForSession(
+                                history,
+                                state.server,
+                                session,
+                                openBriefing.title,
+                            )
                             briefingsViewModel.closeSheet()
                             chatViewModel.open(conversation)
                             sidebarState.close()

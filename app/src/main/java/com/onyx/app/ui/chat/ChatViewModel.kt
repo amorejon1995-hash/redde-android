@@ -197,6 +197,8 @@ class ChatViewModel(
     private val autoRetriedTurns = mutableSetOf<String>()
     /** The older page of the open thread (see [loadEarlier]): only one fetch at a time. */
     private var earlierJob: Job? = null
+    /** The reconcile of the open thread against the host's transcript (see [reconcileWithServer]). */
+    private var reconcileJob: Job? = null
     /** Stored rows read so far for the open remote thread: the paging offset (1.3.119, #24). */
     private var remoteRowsRead = 0
     private var retryAttempt = 0
@@ -592,6 +594,15 @@ class ChatViewModel(
             .toSet()
         val staleUtility = ServerSessions.staleUtilityRows(known, utilitySessions)
         if (staleUtility.isNotEmpty()) conversations.deleteAll(staleUtility.toSet())
+
+        // **Sessions a local conversation has since claimed leave the list too
+        // (1.3.126, #41).** A bot's chat learns its session from its first turn,
+        // after an earlier import may have written that session as a remote
+        // row: the same session then lives twice — the live chat and a titled
+        // remote conversation — with diverging transcripts. The local
+        // conversation is the face that stays.
+        val staleClaimed = ServerSessions.staleClaimedRows(known)
+        if (staleClaimed.isNotEmpty()) conversations.deleteAll(staleClaimed.toSet())
 
         val imported = ServerSessions.conversations(
             server = server,
@@ -1249,29 +1260,44 @@ class ChatViewModel(
         // An answered call's line belongs to its own conversation (R7): opening
         // another one spends it, as `markAnsweringCall` documents.
         answeringCallLine = null
-        conversationId = conversation.id
-        serverSessionId = conversation.serverSessionId
+        // **One session, one face (1.3.126, #41).** A remote row whose session a
+        // conversation written on this phone already carries is the same
+        // conversation wearing its other face (the bot's live chat): opening the
+        // row would open the session under a second identity, with the other
+        // face's transcript. The local conversation is opened instead — it is
+        // the one that holds the messages written here.
+        val claimed = if (conversation.remote && !conversation.serverSessionId.isNullOrBlank()) {
+            conversations.conversations.value.firstOrNull {
+                !it.remote && it.serverSessionId == conversation.serverSessionId
+            }
+        } else {
+            null
+        }
+        val target = claimed ?: conversation
+        conversationId = target.id
+        serverSessionId = target.serverSessionId
         // A title that is not the one the first question would have given is a chosen name:
         // the header must show it rather than the question.
-        conversationName = conversation.customName()
-        queued.replace(conversation.outbox)
+        conversationName = target.customName()
+        queued.replace(target.outbox)
         heldSince.clear()
         restoredInitial = true
         _state.update {
             it.switchToConversation(
-                conversationId = conversation.id,
-                serverSessionId = conversation.serverSessionId,
+                conversationId = target.id,
+                serverSessionId = target.serverSessionId,
                 // The cards of a re-read reply are recovered from its tool calls when they were
                 // not saved (`ReplyCards.resolve`, as in the reference).
-                messages = cardsFor(conversation),
-                input = drafts.get(conversation.id),
+                messages = cardsFor(target),
+                input = drafts.get(target.id),
                 queued = queued.items,
                 conversationName = conversationName,
             )
         }
         scheduleRetry()
-        resumeDetachedTurn(conversation)
-        loadRemoteThread(conversation)
+        resumeDetachedTurn(target)
+        loadRemoteThread(target)
+        reconcileWithServer(target)
     }
 
     /**
@@ -1438,6 +1464,105 @@ class ChatViewModel(
                 // The run may still be going on at the host: it is asked again, without asserting anything in between.
                 if (attempt < RECOVERY_ATTEMPTS - 1) delay(RECOVERY_DELAY_MS)
             }
+        }
+    }
+
+    /**
+     * **The turn the stream settled too early, reconciled with the host (1.3.126, #41).**
+     *
+     * [resumeDetachedTurn] recovers a bubble left **streaming or blank**. The #41
+     * shape is the other one: the 1:1 stream **ended**, the turn settled — on the
+     * last text segment the stream had, an announcement (« Let me use the browser
+     * tool… ») — while the session worked on at the host for minutes and wrote
+     * the real reply into the session. Nothing ever lifted the announcement: the
+     * bubble was settled, so no recovery looked at it again, and its tool cards
+     * stayed hollow where the host had long finished the calls (a `find`
+     * completed in 8 s, painted running forever).
+     *
+     * On opening, the session's transcript is therefore re-read (the mapped
+     * read of [SessionTranscript] — calls settled, results joined) and the
+     * thread is reconciled against it ([SessionReconcile]): a matched turn
+     * takes the host's full text and its tools settle; turns the host wrote
+     * during the absence are appended; and while the host has no final reply
+     * for the last turn yet, the trailing bubble is shown **working** — never
+     * settled on the announcement — and the read repeats with the detached
+     * recovery's patience until the reply lands or the attempts run out.
+     *
+     * The same refusals as the recovery, for the same reasons: a turn alive in
+     * this process owns the view; a remote thread is painted from the
+     * transcript already; a trailing bubble still marked streaming belongs to
+     * [resumeDetachedTurn]. A failed read changes nothing and is retried at
+     * the next opening — this is a catch-up, not a screen.
+     */
+    private fun reconcileWithServer(conversation: com.onyx.app.data.model.Conversation) {
+        reconcileJob?.cancel()
+        reconcileJob = null
+        if (conversation.remote) return
+        if (turns.session(conversation.id) != null) return
+        val trailing = conversation.messages.lastOrNull()
+        if (trailing != null && trailing.role == Role.ASSISTANT && trailing.isStreaming) return
+        val sessionId = conversation.serverSessionId?.takeIf { it.isNotBlank() } ?: return
+        val server = com.onyx.app.ui.design.ProfileInForce.appliedTo(_state.value.server, _state.value.botProfile)
+        reconcileJob = viewModelScope.launch {
+            var attempts = 0
+            while (attempts < RECONCILE_ATTEMPTS) {
+                attempts += 1
+                if (conversationId != conversation.id) return@launch
+                if (turns.session(conversation.id) != null) return@launch
+                val page = runCatching {
+                    SessionTranscript(server)
+                        .newestPage(sessionId, conversation.botProfile, limit = RECONCILE_WINDOW)
+                }.getOrNull()
+                if (page == null || page.messages.isEmpty()) break
+                if (conversationId != conversation.id) return@launch
+                val outcome = com.onyx.app.data.net.SessionReconcile
+                    .reconcile(_state.value.messages, page.messages)
+                if (outcome.changed) {
+                    val resolved = scanCardNotes(ReplyCards.resolve(outcome.messages))
+                    _state.update { state ->
+                        if (state.conversationId != conversation.id) state
+                        else state.copy(messages = resolved)
+                    }
+                    if (_state.value.conversationId == conversation.id) persistCurrent()
+                }
+                if (!outcome.serverWorking) break
+                // The host is still on the last turn: the view says so — the
+                // trailing bubble streams instead of sitting on its
+                // announcement — and the host is asked again.
+                markTrailingWorking(conversation.id)
+                if (attempts < RECONCILE_ATTEMPTS) delay(RECONCILE_DELAY_MS)
+            }
+            // Leaving without the final reply in hand (attempts out, a read
+            // failed): the working mark comes off — the bubble rests as it
+            // was, nothing is asserted about the turn, and the next opening
+            // asks again. A live turn, if one started meanwhile, owns the
+            // state instead and is left alone.
+            if (conversationId == conversation.id && turns.session(conversation.id) == null) {
+                _state.update { state ->
+                    if (state.conversationId != conversation.id || !state.isStreaming) state
+                    else state.copy(
+                        isStreaming = false,
+                        messages = state.messages.map { message ->
+                            if (message.isStreaming) message.copy(isStreaming = false) else message
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    /** The trailing bubble of the open thread, shown working while the host finishes its turn. */
+    private fun markTrailingWorking(id: String) {
+        _state.update { state ->
+            if (state.conversationId != id) return@update state
+            val lastAssistant = state.messages.indexOfLast { it.role == Role.ASSISTANT }
+            if (lastAssistant < 0) return@update state
+            state.copy(
+                isStreaming = true,
+                messages = state.messages.mapIndexed { index, message ->
+                    if (index == lastAssistant && !message.isStreaming) message.copy(isStreaming = true) else message
+                },
+            )
         }
     }
 
@@ -2713,6 +2838,20 @@ class ChatViewModel(
          */
         const val RECOVERY_ATTEMPTS = 12
         const val RECOVERY_DELAY_MS = 5_000L
+
+        /**
+         * The reconcile of an early-settled turn (#41): how wide the transcript
+         * re-read is, and with what patience it repeats while the host works.
+         *
+         * The window counts stored **rows**: the turn that exposed the defect
+         * held ~92 rows by itself (45 tool calls, each with its result row), so
+         * the 60-row settle window would not even reach its question. Twelve
+         * re-reads five seconds apart match the detached recovery's minute —
+         * beyond that, the bubble rests and the next opening asks again.
+         */
+        const val RECONCILE_WINDOW = 200
+        const val RECONCILE_ATTEMPTS = 12
+        const val RECONCILE_DELAY_MS = 5_000L
     }
 }
 
