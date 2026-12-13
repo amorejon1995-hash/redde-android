@@ -20,8 +20,44 @@ plugins {
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        // 21: es el JDK con el que se construye y el runtime que jpackage empaqueta;
+        // el módulo es solo de escritorio (Android sigue en 17 en sus propios módulos).
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
+}
+
+// El subconjunto PURO de :core que R0 necesita se extrae en tiempo de build (copia
+// generada, nunca una copia versionada que pueda derivar): siempre se compila lo que
+// :core tiene hoy. Es el subconjunto cerrado del transporte de chat: los modelos del
+// chat, el cliente SSE y sus tipos — verificado fichero a fichero en la fase F0/R0.
+val extractCorePure = tasks.register<Sync>("extractCorePure") {
+    from("../core/src/main/java/com/onyx/app/data/model") {
+        include(
+            "ChatMessage.kt",
+            "ChatRequest.kt",
+            "Interrupt.kt",
+            "ReplyCards.kt",
+            "ReplyCardsMore.kt",
+            "ServerConfig.kt",
+            "Subagent.kt",
+            "TurnMetrics.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/corePure/com/onyx/app/data/model"))
+    from("../core/src/main/java/com/onyx/app/data/net") {
+        include(
+            "ChatCompletionsClient.kt",
+            "ChatWire.kt",
+            "OnyxHttp.kt",
+            "ProbeFailure.kt",
+            "ServeJson.kt",
+            "SseParser.kt",
+            "StreamLeak.kt",
+            "TransportError.kt",
+            "TurnEvent.kt",
+        )
+    }
+    into(layout.buildDirectory.dir("generated/corePure/com/onyx/app/data/net"))
 }
 
 sourceSets {
@@ -29,32 +65,19 @@ sourceSets {
         kotlin {
             srcDirs(
                 "src/main/kotlin",
-                "../core/src/main/java/com/onyx/app/data/model",
                 "../core/src/main/java/com/onyx/app/localization",
-            )
-            srcDir("../core/src/main/java/com/onyx/app/data/net") {
-                include(
-                    "ChatCompletionsClient.kt",
-                    "ChatWire.kt",
-                    "OnyxHttp.kt",
-                    "ServeJson.kt",
-                    "TransportError.kt",
-                    "TurnEvent.kt",
-                )
-            }
-            exclude(
-                // Arrastran tipos de cron/goals del Dashboard que R0 no porta.
-                "**/CronTime.kt",
-                "**/DailyJob.kt",
-                "**/GoalReport.kt",
-                "**/TodayList.kt",
+                layout.buildDirectory.dir("generated/corePure"),
             )
         }
     }
 }
 
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    dependsOn(extractCorePure)
+}
+
 dependencies {
-    implementation(compose.desktop.currentOs)
+    implementation("org.jetbrains.compose.desktop:desktop-jvm-linux-x64:1.13.0")
     implementation(compose.material3)
     implementation(compose.foundation)
     implementation(compose.ui)

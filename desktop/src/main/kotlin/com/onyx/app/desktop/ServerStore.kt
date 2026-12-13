@@ -1,6 +1,8 @@
 package com.onyx.app.desktop
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.SecureRandom
@@ -166,10 +168,7 @@ class ServerStore(private val dir: File = defaultDir()) {
         return SecretKeySpec(bytes, "AES")
     }
 
-    private val stringMap = kotlinx.serialization.builtins.MapSerializer(
-        kotlinx.serialization.builtins.serializer<String>(),
-        kotlinx.serialization.builtins.serializer<String>(),
-    )
+    private val stringMap = MapSerializer(String.serializer(), String.serializer())
 
     private fun encryptedSecrets(): Map<String, String> {
         if (!secretsFile.isFile) return emptyMap()
