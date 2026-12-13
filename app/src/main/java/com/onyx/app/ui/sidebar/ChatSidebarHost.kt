@@ -153,6 +153,15 @@ internal fun ChatSidebarHost(
     destinationContent: (@Composable () -> Unit)? = null,
     /** Les quatre places (R6), construites par l'appelant ; voir [ChatSidebar.placesSection]. */
     placesSection: (@Composable () -> Unit)? = null,
+    /**
+     * **Les attentes du serveur** (les `asks` de la lecture `waiting`), pour les lignes
+     * du filtre « Waiting for you » (1.3.122, #37) : une attente dont la session n'a
+     * aucune conversation ici devient une ligne, sinon le compteur de l'attente et la
+     * liste se contredisent — le compteur dit 1, le filtre ne montre rien.
+     */
+    waitingAsks: List<com.onyx.app.data.model.Waiting.Ask> = emptyList(),
+    /** Ouvre la page Waiting : le toucher d'une ligne d'attente, là où sa carte répond. */
+    onOpenWaiting: () -> Unit = {},
     /** La section Briefings (R4), construite par l'appelant ; voir [ChatSidebar.briefingsSection]. */
     briefingsSection: (@Composable () -> Unit)? = null,
     /** La section Ideas (R5), construite par l'appelant ; voir [ChatSidebar.ideasSection]. */
@@ -323,7 +332,34 @@ internal fun ChatSidebarHost(
     val allTones = remember(conversations, liveKinds, seenMarks) {
         conversations.map { sidebarToneOf(it, it.serverSessionId?.let { id -> liveKinds[id] }, seenMarks[it.id]) }
     }
-    val counts = remember(allTones) { sidebarFilterCounts(allTones) }
+    // **Les lignes d'attente sans conversation (1.3.122, #37).** Une attente dont la
+    // session est déjà portée par une ligne au ton WAITING n'est pas doublée ; les
+    // autres deviennent des lignes du filtre « Waiting for you », et son compteur
+    // les compte — le compteur, la ligne du tiroir et les cartes disent alors le
+    // même nombre. Le calcul ne dépend pas du filtre actif : le compteur d'une puce
+    // ne doit pas changer quand on la touche.
+    val askRows = remember(waitingAsks, conversations, liveKinds, seenMarks, now) {
+        val keptSessions = conversations
+            .filter {
+                sidebarToneOf(
+                    it,
+                    it.serverSessionId?.let { id -> liveKinds[id] },
+                    seenMarks[it.id],
+                ) == SidebarRowTone.WAITING
+            }
+            .mapNotNull { it.serverSessionId }
+            .toSet()
+        sidebarAskRows(waitingAsks, keptSessions, now)
+    }
+    val counts = remember(allTones, askRows) {
+        val base = sidebarFilterCounts(allTones)
+        if (askRows.isEmpty()) {
+            base
+        } else {
+            base + (SidebarFilter.WAITING to (base[SidebarFilter.WAITING] ?: 0) + askRows.size)
+        }
+    }
+    val displayRows = if (filter == SidebarFilter.WAITING) askRows + rows else rows
 
     val chips = remember(projects) { sidebarProjectChips(projects) }
 
@@ -421,9 +457,15 @@ internal fun ChatSidebarHost(
         filter = filter,
         onFilter = { filterName = it.name },
         filterCounts = counts,
-        rows = rows,
+        rows = displayRows,
         onOpenRow = { row, rect ->
-            conversations.firstOrNull { it.id == row.id }?.let { conversation -> onOpenConversation(conversation, rect) }
+            // Une ligne d'attente n'a pas de conversation : son toucher ouvre la
+            // page Waiting, où la carte de l'attente répond (1.3.122, #37).
+            if (isSidebarAskRow(row.id)) {
+                onOpenWaiting()
+            } else {
+                conversations.firstOrNull { it.id == row.id }?.let { conversation -> onOpenConversation(conversation, rect) }
+            }
         },
         selection = selection,
         onArchiveSelected = { ids ->

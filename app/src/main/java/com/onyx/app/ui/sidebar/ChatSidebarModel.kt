@@ -361,6 +361,46 @@ internal fun sidebarFilterKeeps(filter: SidebarFilter, tone: SidebarRowTone): Bo
     SidebarFilter.WAITING -> tone == SidebarRowTone.WAITING
 }
 
+/** L'identifiant qu'une ligne d'attente porte dans la liste : jamais celui d'une conversation. */
+internal fun sidebarAskRowId(session: String): String = "ask:$session"
+
+/** Vrai pour une ligne qui porte une attente du serveur, pas une conversation. */
+internal fun isSidebarAskRow(id: String): Boolean = id.startsWith("ask:")
+
+/**
+ * **Les attentes qu'aucune conversation ne porte, en lignes du filtre « Waiting
+ * for you » (1.3.122, #37).**
+ *
+ * Le compteur de l'attente vient du magasin des pendants du serveur
+ * (`redde-pending.json`, lu par la commande `waiting`), mais la liste ne sait
+ * peindre que des conversations : une approbation née dans une session que ce
+ * téléphone ne liste pas (une session Mattermost, celle d'un autre client)
+ * comptait dans « Waiting on You · 1 » sans qu'aucune ligne n'existe pour
+ * elle — le filtre « Waiting for you » rendait une liste vide, une impasse.
+ * Ces lignes portent l'attente elle-même (son titre, ce qu'elle demande) ;
+ * leur toucher ouvre la page Waiting, où la carte répond. Une attente dont la
+ * session **est** portée par une ligne que le filtre retient déjà n'est pas
+ * doublée : [keptSessionIds] est l'ensemble de ces sessions-là.
+ */
+internal fun sidebarAskRows(
+    asks: List<com.onyx.app.data.model.Waiting.Ask>,
+    keptSessionIds: Set<String>,
+    now: Double,
+): List<SidebarRow> = asks
+    .filter { it.session !in keptSessionIds }
+    .map { ask ->
+        SidebarRow(
+            id = sidebarAskRowId(ask.session),
+            title = ask.title?.takeIf { it.isNotBlank() }
+                ?: ask.profile?.takeIf { it.isNotBlank() }
+                ?: "A conversation",
+            subtitle = ask.what(),
+            age = max(0.0, now - ask.since.toDouble()),
+            tone = SidebarRowTone.WAITING,
+            identity = ask.profile ?: "",
+        )
+    }
+
 /** Ce que chaque filtre retient, dans l'ordre des puces. */
 internal fun sidebarFilterCounts(tones: List<SidebarRowTone>): Map<SidebarFilter, Int> =
     SidebarFilter.entries.associateWith { filter -> tones.count { sidebarFilterKeeps(filter, it) } }

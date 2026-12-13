@@ -2429,6 +2429,17 @@ class ChatViewModel(
     /**
      * Asks the model for three follow-up questions, as `FollowUpChips` receives them on the reference side.
      * A small separate turn, once the reply is finished.
+     *
+     * **The ask rides the conversation's session (1.3.122, #38)** — the same
+     * treatment the main send gives its turn (session id where the transport
+     * resumes by it, the thread key always), and a minted session where the
+     * API side knows none yet. Sent anonymous, as it was until this slice,
+     * the gateway derived a session of its own for the ask (the "Suggest
+     * three short follow-up questions…" sessions the #31/#32 sweep keeps out
+     * of the list) or refused it outright, the stream came back empty, and
+     * the chips never painted — the questions reached the phone only as the
+     * plugin's push notification. Its failure is kept in the state
+     * (`followUpsFailure`) and the log, never swallowed: see [FollowUpAsk].
      */
     private fun requestFollowUps() {
         val state = _state.value
@@ -2439,34 +2450,27 @@ class ChatViewModel(
             .takeLast(6)
             .map { ChatTurn(role = it.role, text = it.text) }
         viewModelScope.launch {
-            val builder = StringBuilder()
-            runCatching {
-                ChatCompletionsClient(server).stream(
-                    ChatRequest(
-                        history = history + ChatTurn(
-                            role = Role.USER,
-                            text = "Suggest three short follow-up questions I might ask next. " +
-                                "One per line, no numbering, no quotes, at most 60 characters each.",
-                        ),
-                        model = state.modelInForce,
-                    ),
-                ).collect { event ->
-                    when (event) {
-                        is TurnEvent.TextDelta -> builder.append(event.text)
-                        is TurnEvent.TextFinal -> {
-                            builder.clear()
-                            builder.append(event.text)
-                        }
-                        else -> Unit
-                    }
+            var sessionId = serverSessionId
+                ?.takeIf { it.isNotBlank() }
+                ?.takeIf { server.transport == Transport.HERMES_SESSIONS }
+            if (sessionId == null && server.transport != Transport.HERMES_SERVE &&
+                server.effectiveApiKey.isNotBlank()
+            ) {
+                sessionId = runCatching { SessionMint(server).mint() }.getOrNull()
+            }
+            val request = FollowUpAsk.buildRequest(
+                history = history,
+                model = state.modelInForce,
+                sessionId = sessionId,
+                conversationKey = conversationId,
+            )
+            when (val outcome = FollowUpAsk.collect(ChatCompletionsClient(server).stream(request))) {
+                is FollowUpAsk.Outcome.Lines ->
+                    _state.update { it.copy(followUps = outcome.lines, followUpsFailure = null) }
+                is FollowUpAsk.Outcome.Failed -> {
+                    android.util.Log.w("OnyxFollowUps", "the follow-up ask failed: ${outcome.reason}")
+                    _state.update { it.copy(followUps = emptyList(), followUpsFailure = outcome.reason) }
                 }
-                val lines = builder.toString()
-                    .lineSequence()
-                    .map { it.trim().trimStart('-', '*', '•').trim().trim('"') }
-                    .filter { it.isNotEmpty() && it.length <= 80 }
-                    .take(3)
-                    .toList()
-                _state.update { it.copy(followUps = lines) }
             }
         }
     }

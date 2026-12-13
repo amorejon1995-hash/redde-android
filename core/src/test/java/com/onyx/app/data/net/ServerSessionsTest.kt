@@ -298,10 +298,14 @@ class ServerSessionsTest {
 
     @Test
     fun `les lignes utilitaires deja ecrites sont listees pour effacement`() {
-        // 1.3.120, #31/#32: rows an older import wrote — preamble-titled,
-        // suggestion-titled, routine-tagged, or matched by session against
-        // the server's current list — are swept; a row written on this
-        // phone and an ordinary remote row stay.
+        // 1.3.120, #31/#32, resserré par la 1.3.122, #36 : le balayage ne suit
+        // plus que l'**identité** — une ligne distante dont la session figure
+        // dans la liste utilitaire du serveur est reprise ; une ligne dont le
+        // titre **ressemble** à celui d'une session utilitaire (préambule de
+        // cron, question de suggestions, étiquette [redde-notify]) mais dont
+        // la session n'est pas marquée utilitaire par le serveur **reste** :
+        // c'est la conversation légitime du propriétaire qui commencerait par
+        // un de ces textes — le cas mauvais planté de la contrarrevisión.
         fun row(id: String, title: String, session: String, remote: Boolean = true) = Conversation(
             id = id,
             title = title,
@@ -320,7 +324,7 @@ class ServerSessionsTest {
             row("r6", "Une vraie conversation", "s1"),
         )
         val stale = ServerSessions.staleUtilityRows(known, utilitySessions = setOf("own-3"))
-        assertEquals(listOf("r1", "r2", "r3", "r4"), stale)
+        assertEquals(listOf("r4"), stale)
     }
 
     @Test

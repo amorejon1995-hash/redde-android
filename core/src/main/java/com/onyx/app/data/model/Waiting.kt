@@ -49,6 +49,17 @@ object Waiting {
         /** When Hermes gives up waiting, epoch seconds. */
         val until: Long,
         val profile: String?,
+        /**
+         * Hermes's own id for this wait (the pending entry's `id`), when the
+         * plugin's reply carries it (1.3.122, #37). The reference's parser
+         * drops it; this port keeps it, because answering from the Waiting
+         * surface — not from inside a conversation this phone may not even
+         * list — needs to name the very wait it answers. Empty when an older
+         * plugin doesn't say.
+         */
+        val requestId: String = "",
+        /** The platform the waiting session lives on ("mattermost", "api_server"…), when said. */
+        val platform: String? = null,
     ) {
         enum class Kind(val wire: String) {
             APPROVAL("approval"), QUESTION("question"), SUDO("sudo"), SECRET("secret");
@@ -119,6 +130,8 @@ object Waiting {
                 since = at.toLong(),
                 until = until.toLong(),
                 profile = obj.str("profile")?.ifEmpty { null },
+                requestId = obj.str("id") ?: "",
+                platform = obj.str("platform")?.ifEmpty { null },
             )
             val kept = found[session]
             if (kept != null && kept.since > ask.since) continue

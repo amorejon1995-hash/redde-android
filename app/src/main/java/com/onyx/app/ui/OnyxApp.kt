@@ -3826,6 +3826,9 @@ fun OnyxApp() {
             val faceCodeOf: (String) -> String? = remember(faceResolver) {
                 faceResolver::codeOf
             }
+            // The Waiting reading, collected here for the filter's ask rows
+            // (1.3.122, #37) — the places section collects its own for its line.
+            val waitingForRows by waitingViewModel.state.collectAsStateWithLifecycle()
             ChatSidebarHost(
                 serverNote = serverImportNote,
                 onRetryServer = chatViewModel::retryServerConversations,
@@ -3884,6 +3887,12 @@ fun OnyxApp() {
                         onOpenWaiting = { panePush(Route.WAITING.name) },
                     )
                 },
+                // **The server's asks, for the « Waiting for you » filter's own rows
+                // (1.3.122, #37)**: an ask whose session has no conversation here
+                // still gets a row, and the row opens the Waiting page — the same
+                // destination as the places line above.
+                waitingAsks = waitingForRows.asks ?: emptyList(),
+                onOpenWaiting = { panePush(Route.WAITING.name) },
                 // **R4 — the briefings' deck**, drawn in the sidebar's scrolling head
                 // above the Today row, as the reference draws it above its list. Its
                 // foot opens every briefing kept, in the sidebar like a tile's screen.

@@ -84,6 +84,35 @@ class PushVault(context: Context) {
         get() = preferences.getBoolean(KEY_ONLY_WHERE_YOU_ARE, true)
         set(value) = preferences.edit().putBoolean(KEY_ONLY_WHERE_YOU_ARE, value).apply()
 
+    // -- Repair memory (1.3.122, #36's minor from Claude's counter-review) -----------
+
+    /**
+     * The servers whose automatic registration repair already failed **because the
+     * plugin is not there** — remembered across launches, so opening the app does not
+     * re-run the same doomed repair every time (the in-launch guard alone let every
+     * cold start try again). A plain set of server ids: nothing here is a secret. The
+     * memory is cleared when a pairing for the server lands with its token filed —
+     * from then on the repair is not owed at all.
+     */
+    fun repairMissed(serverId: String): Boolean =
+        serverId in (preferences.getStringSet(KEY_REPAIR_MISSED, emptySet()) ?: emptySet())
+
+    /** Records that this server's repair found no plugin to repair with. */
+    fun rememberRepairMiss(serverId: String) {
+        val kept = (preferences.getStringSet(KEY_REPAIR_MISSED, emptySet()) ?: emptySet()).toMutableSet()
+        if (kept.add(serverId)) {
+            preferences.edit().putStringSet(KEY_REPAIR_MISSED, kept).apply()
+        }
+    }
+
+    /** Forgets every remembered repair miss for this server (its registration is whole now). */
+    fun forgetRepairMiss(serverId: String) {
+        val kept = (preferences.getStringSet(KEY_REPAIR_MISSED, emptySet()) ?: emptySet()).toMutableSet()
+        if (kept.remove(serverId)) {
+            preferences.edit().putStringSet(KEY_REPAIR_MISSED, kept).apply()
+        }
+    }
+
     // -- Sealing -----------------------------------------------------------------------
 
     private fun seal(plain: String): String {
@@ -127,6 +156,7 @@ class PushVault(context: Context) {
         private const val FILE = "onyx.push"
         private const val KEY_PAIRINGS = "pairings.sealed"
         private const val KEY_ONLY_WHERE_YOU_ARE = "onlyWhereYouAre"
+        private const val KEY_REPAIR_MISSED = "repairMissed"
         private const val KEY_ALIAS = "onyx.push.vault"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_BYTES = 12

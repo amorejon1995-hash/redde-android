@@ -88,7 +88,15 @@ fun WaitingScreen(
                 style = TextStyle(fontSize = 15.sp, color = theme.secondaryText),
             )
             else -> {
-                state.asks?.forEach { ask -> AskRow(ask, onOpen = { onOpenAsk(ask) }) }
+                state.asks?.forEach { ask ->
+                    AskRow(
+                        ask,
+                        answering = ask.id in state.answering,
+                        note = state.answerNotes[ask.id],
+                        onOpen = { onOpenAsk(ask) },
+                        onAnswer = { approve -> viewModel.answer(ask, approve) },
+                    )
+                }
                 if (state.asks == null && state.waits.isNotEmpty()) {
                     BasicText(
                         OnyxLocalization["This server can list what its bots wait for, but not its conversations' asks."],
@@ -104,7 +112,13 @@ fun WaitingScreen(
 }
 
 @Composable
-private fun AskRow(ask: Waiting.Ask, onOpen: () -> Unit) {
+private fun AskRow(
+    ask: Waiting.Ask,
+    answering: Boolean = false,
+    note: String? = null,
+    onOpen: () -> Unit,
+    onAnswer: (Boolean) -> Unit = {},
+) {
     val theme = LocalOnyxTheme.current
     Column(
         modifier = Modifier
@@ -137,8 +151,49 @@ private fun AskRow(ask: Waiting.Ask, onOpen: () -> Unit) {
                 style = TextStyle(fontSize = 15.sp, color = theme.primaryText),
             )
         }
-        Pill(if (ask.kind == Waiting.Ask.Kind.QUESTION) "Answer" else "Take a Look")
+        if (note != null) {
+            BasicText(
+                note,
+                style = TextStyle(fontSize = 12.sp, color = theme.warning),
+            )
+        }
+        if (ask.kind == Waiting.Ask.Kind.APPROVAL) {
+            // **The answer lives on the card itself (1.3.122, #37).** An approval
+            // is answered here — Approve / Deny, the pair the gateway offers —
+            // whatever session it waits in, listed as a conversation or not.
+            // Opening the conversation stays as the card's tap, for the waits
+            // whose answer needs the thread (and as the fallback when the
+            // digest no longer matches what the session waits on).
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                AnswerPill(
+                    label = if (answering) "Answering…" else "Approve",
+                    enabled = !answering,
+                    onClick = { onAnswer(true) },
+                )
+                AnswerPill(
+                    label = "Deny",
+                    enabled = !answering,
+                    onClick = { onAnswer(false) },
+                )
+            }
+        } else {
+            Pill(if (ask.kind == Waiting.Ask.Kind.QUESTION) "Answer" else "Take a Look")
+        }
     }
+}
+
+@Composable
+private fun AnswerPill(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val theme = LocalOnyxTheme.current
+    BasicText(
+        OnyxLocalization[label],
+        style = TextStyle(
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (enabled) theme.accent else theme.secondaryText,
+        ),
+        modifier = if (enabled) Modifier.onyxClickable(onClick = onClick) else Modifier,
+    )
 }
 
 @Composable

@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Conversations, drafts and the Goals/Lists cache stay on the phone: they are not copied to
-     Google's cloud or to a new phone. The server keeps the history; the keys never leave. -->
+     Google's cloud or to a new phone. The server keeps the history; the keys never leave.
+     Where each thing actually lives in this app (checked at the 1.3.122 integration of PR #2):
+     the conversations are a FILE (`conversations.json`, the DataStore in `OnyxDataStore`), the
+     drafts and the Goals/Lists cache are shared preferences (`onyx_drafts.xml`,
+     `onyx_goal_lists.xml`), and the app keeps no SQLite/Room database at all — the `database`
+     exclude from the PR is kept as a guard for the day one appears, but on its own it would
+     have excluded nothing: the file and the two preference files are the operative lines. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="onyx_secure_prefs.xml" />
     <exclude domain="sharedpref" path="onyx_goal_lists.xml" />
+    <exclude domain="sharedpref" path="onyx_drafts.xml" />
+    <exclude domain="file" path="conversations.json" />
     <exclude domain="database" />
 </full-backup-content>

@@ -55,6 +55,25 @@ class PushRegistrationRepairTest {
     }
 
     @Test
+    fun `un echec faute de plugin est retenu entre les ouvertures`() {
+        // 1.3.122, the minor of #36 (Claude's counter-review of the 1.3.120):
+        // the repair that found no plugin on the server is remembered across
+        // launches, so a later opening does not run the same doomed repair
+        // again — the per-launch `attempted` alone let every cold start try.
+        assertFalse(
+            shouldRepairPairing(
+                hasCredentials = true, tokenFiled = false, attempted = false, rememberedMiss = true,
+            ),
+        )
+        // Without the memory, the same opening repairs as before.
+        assertTrue(
+            shouldRepairPairing(
+                hasCredentials = true, tokenFiled = false, attempted = false, rememberedMiss = false,
+            ),
+        )
+    }
+
+    @Test
     fun `un appairage d'avant le jeton se relit comme non repare`() {
         // The shape the 1.3.119 wrote: no `tokenFiled` in the stored JSON at all.
         val stored = """[{"id":"dev-1","send":"s3cret","noteKey":"a2V5","relay":"https://redde-push.tucasa-solar.xyz","host":"studio","serverId":"srv","accepted":true,"confirmed":true,"pairedAt":1797125350}]"""

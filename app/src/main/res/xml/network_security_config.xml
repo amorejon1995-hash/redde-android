@@ -1,21 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Politique réseau de Onyx.
+  Politique réseau de Redde — **le HTTP en clair est bloqué** (1.3.122, décision
+  d'Alfredo du 2026-12-12 « Haz lo que recomiendas », reste de l'audit de sécurité).
 
-  L'app de référence autorise le HTTP en clair (`NSAppTransportSecurity` →
-  `NSAllowsArbitraryLoads = true`, voir Echo/Info.plist et project.yml), parce qu'un
-  gateway Hermes auto-hébergé est le plus souvent en `http://` sur le réseau local
-  (ex. http://192.168.1.83:8080). Android 9+ bloque le cleartext par défaut : sans
-  cette configuration, toute connexion à un serveur non-TLS échoue avec
-  `CLEARTEXT communication to <host> not permitted by network security policy`.
+  Jusqu'à la 1.3.121, cette configuration reflétait la référence iOS
+  (`NSAllowsArbitraryLoads = true`) : le cleartext était permis partout, parce
+  qu'un gateway Hermes auto-hébergé est souvent en `http://` sur le réseau local.
+  Le propriétaire a tranché l'inverse : sa connexion réelle est en HTTPS
+  (`https://hermes.tucasa-solar.xyz`), et un mot de passe de Dashboard ou une clé
+  d'API ne voyagent plus jamais en clair.
 
-  On reflète donc exactement la politique référence plutôt que de la durcir, sinon le
-  client ne peut pas joindre le serveur qu'il est fait pour joindre.
+  **Unique exception : la boucle locale** (`localhost`, `127.0.0.1`) — le banc
+  d'émulateur entre par le relais en `127.0.0.1:8890`, et un service de la même
+  machine n'expose rien au réseau. Aucune exception LAN : une adresse
+  `http://192.168.…` est refusée comme n'importe quel hôte externe en clair.
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
 </network-security-config>

@@ -115,17 +115,25 @@ object ServerSessions {
      * The imported utility rows that no longer belong in the list (1.3.120,
      * #31/#32 — widening #26's [staleRoutineRuns], whose noted-runs exception
      * #31 closes). Mirrors [staleBotChats]: rows an older import wrote stay
-     * forever unless a later import takes them back out. A row is stale when
-     * its session is one of the [utilitySessions] the server just listed, or
-     * when its kept title betrays it — a routine run's tag, the cron
-     * preamble itself, or the suggestion ask — for the rows whose summaries
-     * the server no longer lists. Only **remote** rows: a conversation
-     * written on this phone is never swept.
+     * forever unless a later import takes them back out.
+     *
+     * **Identity only, never the kept title (1.3.122, #36).** The first cut
+     * also swept a row whose kept title *looked* like a utility session's —
+     * a routine run's tag, the cron preamble itself, the suggestion ask —
+     * for the rows whose summaries the server no longer lists. Claude's
+     * counter-review of the 1.3.120 named the cost: a conversation of the
+     * person's own that happens to start with one of those texts (a chat
+     * they titled "[redde-notify] …" themselves, a message that opens with
+     * the preamble quoted) would vanish from their list, silently. A row is
+     * stale only when the server's own current listing marks its session as
+     * a utility one ([utilitySessions], by session id): what the server no
+     * longer lists at all is not thereby internal, and stays. Only **remote**
+     * rows: a conversation written on this phone is never swept.
      */
     fun staleUtilityRows(known: List<Conversation>, utilitySessions: Set<String>): List<String> =
         known.filter {
             it.remote && it.serverSessionId != null &&
-                (it.serverSessionId in utilitySessions || isUtilityTitle(it.title))
+                it.serverSessionId in utilitySessions
         }.map { it.id }
 
     /** A kept title that marks its row as a utility session's, never a person's chat. */

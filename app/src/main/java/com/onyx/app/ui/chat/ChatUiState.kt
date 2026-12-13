@@ -68,6 +68,13 @@ data class ChatUiState(
     val searchOpen: Boolean = false,
     val searchQuery: String = "",
     val followUps: List<String> = emptyList(),
+    /**
+     * Why the last follow-up ask failed, in the gateway's or the transport's
+     * words (1.3.122, #38) — an internal record, not a banner: the chips'
+     * absence used to be the only trace of a refused ask, indistinguishable
+     * from "no suggestions". `null` when the last ask landed (or none ran).
+     */
+    val followUpsFailure: String? = null,
     /** The composer's "/" menu, when the draft starts with a slash. */
     val slashItems: List<SlashItem> = emptyList(),
     /** A bare `/model` was sent: the screen opens the model picker (only once). */

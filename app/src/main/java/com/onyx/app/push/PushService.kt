@@ -95,7 +95,11 @@ class PushService(
         // copy of the registration carried this phone's push token is not
         // believed as it stands: the same opening re-files it, in place, the
         // first time a build that files the token sees it.
-        if (!shouldRepairPairing(server.hasServeCredentials, pairing.tokenFiled, server.id in autoPairAttempted)) return
+        if (!shouldRepairPairing(
+                server.hasServeCredentials, pairing.tokenFiled, server.id in autoPairAttempted,
+                rememberedMiss = vault.repairMissed(server.id),
+            )
+        ) return
         autoPairAttempted += server.id
         repairPairing(server, pairing)
     }
@@ -246,6 +250,10 @@ class PushService(
                         return@launch
                     }
                     PluginReply.Missing -> {
+                        // No plugin, no repair — and the absence is remembered,
+                        // so the next opening does not pay for it again
+                        // (1.3.122, #36's minor).
+                        vault.rememberRepairMiss(server.id)
                         _status.value = "That Hermes does not have the redde-push plugin."
                         return@launch
                     }
@@ -405,6 +413,10 @@ class PushService(
         if (pairing != null) {
             current.removeAll { it.id == pairing.id }
             current += pairing
+            // A registration whole again (its token filed) retires the remembered
+            // repair miss for its server (1.3.122, #36's minor): the repair is not
+            // owed, and the memory must not outlive its reason.
+            if (pairing.tokenFiled) vault.forgetRepairMiss(pairing.serverId)
         }
         vault.save(current)
         _pairings.value = current
@@ -617,9 +629,21 @@ internal fun shouldAutoPair(hasCredentials: Boolean, covered: Boolean, attempted
  * Whether opening the app should repair the pairing that already covers a
  * server (1.3.120, #28): the connection can pair, the pairing predates the
  * token-filing registration, and this launch has not already tried.
+ *
+ * **A remembered miss also closes the gate (1.3.122, #36's minor).** When a
+ * past launch's repair found no plugin on the server, the attempt is on
+ * record ([PushVault.repairMissed]) and later openings do not run the same
+ * doomed repair again; the in-launch `attempted` alone let every cold start
+ * pay for the same absence. A manual pairing stays possible throughout —
+ * this gate only governs the automatic repair.
  */
-internal fun shouldRepairPairing(hasCredentials: Boolean, tokenFiled: Boolean, attempted: Boolean): Boolean =
-    hasCredentials && !tokenFiled && !attempted
+internal fun shouldRepairPairing(
+    hasCredentials: Boolean,
+    tokenFiled: Boolean,
+    attempted: Boolean,
+    rememberedMiss: Boolean = false,
+): Boolean =
+    hasCredentials && !tokenFiled && !attempted && !rememberedMiss
 
 /** The phone's current FCM token, or null when Firebase cannot give one (no Play services…). */
 suspend fun fetchFcmToken(): String? = try {
