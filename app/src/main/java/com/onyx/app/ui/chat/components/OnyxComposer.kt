@@ -288,6 +288,12 @@ fun OnyxComposer(
      * it up as the round closes) sets this, and the button then follows the full row's own rule:
      * **with a draft it sends; Stop keeps the button only while the field is empty.** A 1:1 chat
      * leaves it off — its button stops the reply, as before.
+     *
+     * **Amended for #33 (1.3.121):** the 1:1 chat sets it too. The #29 slice left the 1:1 out on
+     * purpose, and the owner's first test of the 1.3.120 closed the question: the expectation is
+     * the same in every chat. The 1:1 send is equally safe mid-turn — the view model queues the
+     * message behind the running reply and publishes it as the turn closes — so the only thing
+     * the closed gate was protecting was the trap itself.
      */
     sendDuringStream: Boolean = false,
     /** Le micro dicte dans le champ ; à défaut, il conserve l'ancienne action vocale. */

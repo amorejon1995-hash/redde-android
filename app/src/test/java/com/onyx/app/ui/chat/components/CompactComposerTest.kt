@@ -56,6 +56,31 @@ class CompactComposerTest {
         compose.runOnIdle { assertEquals(1, voice); assertEquals("draft", draft.value) }
     }
 
+    @Test fun streamingDraftSendsInOneToOneWithSendDuringStream() {
+        val draft = mutableStateOf("")
+        var sent = 0
+        var stopped = 0
+        compose.setContent {
+            OnyxComposer(draft.value, { draft.value = it }, true, "Research bot",
+                plate = true, compact = true, applyBottomInsets = false,
+                sendDuringStream = true,
+                onDictate = {}, onSend = { sent++ }, onStop = { stopped++ }, onTalk = {})
+        }
+        // The reply is running and the field is empty: the button is Stop, as in
+        // every chat.
+        compose.onNodeWithContentDescription("Stop").assertIsDisplayed()
+        // **#33 (1.3.121):** a draft written mid-reply makes the button Send — the
+        // 1:1 chat follows the room's rule (#29). Before, it stayed Stop for the
+        // whole reply and the written message could not leave.
+        compose.runOnIdle { draft.value = "Test" }
+        compose.onNodeWithContentDescription("Send").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Stop").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, sent); assertEquals(0, stopped) }
+        // And Stop comes back when the field empties again.
+        compose.runOnIdle { draft.value = "" }
+        compose.onNodeWithContentDescription("Stop").assertIsDisplayed()
+    }
+
     @Test fun compactRestBoundedGrowthAndResizeKeepDraftAndTargets() {
         val width = mutableStateOf(320.dp)
         val scale = mutableStateOf(1f)

@@ -1862,6 +1862,13 @@ fun ChatScreen(
                 // it no longer paints its own card, the plate takes care of it.
                 plate = true,
                 compact = true,
+                // **A 1:1 chat sends mid-turn too (#33, 1.3.121):** the room's rule
+                // (#29) is every chat's rule. The send is safe here — the view model
+                // queues the message behind the running turn and publishes it as the
+                // turn closes — so with a draft the button sends, and Stop keeps the
+                // button only while the field is empty. Before, the button stayed
+                // Stop for the whole reply and a written message could not leave.
+                sendDuringStream = true,
             )
             }
 
