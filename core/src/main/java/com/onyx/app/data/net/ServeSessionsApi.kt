@@ -52,7 +52,10 @@ data class SessionSummary(
 
     val displayTitle: String
         get() = title?.takeIf { it.isNotBlank() }
-            ?: preview?.takeIf { it.isNotBlank() }?.take(80)
+            // The cron preamble is never a title (1.3.120, #31): a live
+            // run's preview is the generic preamble itself, and a session
+            // named by it reads as raw machinery wherever sessions list.
+            ?: preview?.takeIf { it.isNotBlank() && !it.startsWith(SessionTranscript.CRON_PROMPT_PREFIX) }?.take(80)
             ?: id
 
     val lastActiveMillis: Long?

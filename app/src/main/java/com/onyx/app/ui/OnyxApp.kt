@@ -6155,13 +6155,24 @@ fun OnyxApp() {
                         briefing = openBriefing,
                         onClose = { briefingsViewModel.closeSheet() },
                         onOpenRun = { session ->
+                            // The run's conversation is found in the history — or
+                            // built for its session on the spot (1.3.120, #31):
+                            // cron runs no longer sit in the registry as list
+                            // rows, so a noted run's chat opens from the session
+                            // the briefing names, titled by the briefing — never
+                            // by the run's first message, which is the generic
+                            // cron preamble. (Before, a miss here was silent: the
+                            // tap simply did nothing.)
                             val conversation = history.firstOrNull { it.serverSessionId == session }
-                            if (conversation != null) {
-                                briefingsViewModel.closeSheet()
-                                chatViewModel.open(conversation)
-                                sidebarState.close()
-                                navTo(Route.CHAT.name)
-                            }
+                                ?: com.onyx.app.data.net.ServerSessions.runConversation(
+                                    state.server,
+                                    session,
+                                    openBriefing.title,
+                                )
+                            briefingsViewModel.closeSheet()
+                            chatViewModel.open(conversation)
+                            sidebarState.close()
+                            navTo(Route.CHAT.name)
                         },
                         onTellAgent = { words ->
                             val main = botsState.bots.firstOrNull { it.isDefault } ?: botsState.bots.firstOrNull()

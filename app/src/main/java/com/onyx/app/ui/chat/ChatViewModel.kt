@@ -556,19 +556,6 @@ class ChatViewModel(
             if (stale.isNotEmpty()) conversations.deleteAll(stale.toSet())
         }
 
-        // **Routine runs without a note leave the list (1.3.119, #26).** The
-        // sessions a briefing on this phone names are the runs that produced
-        // something; every other `[redde-notify]` run an older import wrote
-        // into the registry is taken back out here, like the bot chats above.
-        val notedSessions = runCatching {
-            com.onyx.app.data.local.BriefingStore(getApplication<android.app.Application>())
-                .briefings(server.id)
-                .mapNotNull { briefing -> briefing.runSession?.takeIf { it.isNotBlank() } }
-                .toSet()
-        }.getOrDefault(emptySet())
-        val staleRuns = ServerSessions.staleRoutineRuns(known, notedSessions)
-        if (staleRuns.isNotEmpty()) conversations.deleteAll(staleRuns.toSet())
-
         // **Already imported conversations get their profile back.** Those written by a previous
         // version have no `botProfile`: without this catch-up, the fix would
         // only hold for the following imports, and the list would stay on Onyx's face until the
@@ -591,13 +578,27 @@ class ChatViewModel(
             }
         }
 
+        // **Utility sessions leave the list, rows included (1.3.120, #31/#32).**
+        // #26 swept only un-noted `[redde-notify]` runs; #31 closes the rest:
+        // every cron run (any job, live or closed) and every suggestion turn
+        // an older import wrote into the registry is taken back out here. The
+        // sweep runs after the catch-ups above on purpose: a catch-up save
+        // must never resurrect a row this sweep just deleted. A noted run's
+        // chat still opens — from its briefing sheet, on demand
+        // (`ServerSessions.runConversation`) — it just owes the list no row.
+        val utilitySessions = summaries
+            .filter { summary -> ServerSessions.isUtilitySession(summary) }
+            .map { summary -> summary.id }
+            .toSet()
+        val staleUtility = ServerSessions.staleUtilityRows(known, utilitySessions)
+        if (staleUtility.isNotEmpty()) conversations.deleteAll(staleUtility.toSet())
+
         val imported = ServerSessions.conversations(
             server = server,
             summaries = summaries,
             known = known,
             botChats = botChats,
             profileOf = { summary -> profileById[summary.id] },
-            notedSessions = notedSessions,
         )
         imported.forEach { conversation -> conversations.save(conversation) }
         // **What the read actually found, said on screen.**

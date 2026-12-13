@@ -54,22 +54,49 @@ object ServerSessions {
         known: List<Conversation>,
         botChats: Set<String> = emptySet(),
         profileOf: (SessionSummary) -> String? = { null },
-        notedSessions: Set<String> = emptySet(),
     ): List<Conversation> {
         val already = known.mapNotNull { serverIdOf(it) }.toSet()
         return summaries
             .filterNot { it.id in already }
             .filterNot { it.id in botChats }
-            // **A routine run that produced no note is not a conversation**
-            // (1.3.119, #26): the hourly `[redde-notify]` checks end in
-            // `[SILENT]` most hours, and each one used to land in the main
-            // Chats list as its own row. A run that DID leave a note keeps
-            // its row — its chat opens from the briefing sheet — and the
-            // phone knows those sessions: they are the briefings it holds.
-            .filterNot { summary -> isRoutineRun(summary) && summary.id !in notedSessions }
+            // **A utility session is not a conversation** (1.3.119 #26,
+            // widened 1.3.120 #31/#32): a session that exists to serve the
+            // app — a cron run, in progress or closed, or a follow-up
+            // suggestion turn — never enters the main Chats list. #26 kept
+            // a noted routine run's row so its chat could open from the
+            // briefing sheet; #31 closes that exception: the sheet opens
+            // the run's chat from the session it names ([runConversation]),
+            // and no cron row is owed to the list for it.
+            .filterNot { summary -> isUtilitySession(summary) }
             .map { summary -> conversation(server, summary, profileOf(summary)) }
             .sortedByDescending { it.updatedAt }
     }
+
+    /**
+     * The opening of the follow-up chips' own ask — the exact words
+     * `ChatViewModel.requestFollowUps` sends as its turn's last message
+     * (1.3.120, #32). The gateway gives that utility turn a session of its
+     * own, titled by the ask ("Suggest three short follow-up questions
+     * #15"); the chips work, but their sessions are not conversations and
+     * must neither list nor open as chats.
+     */
+    const val SUGGESTION_PREFIX = "Suggest three short follow-up questions"
+
+    /** A cron run's session — any job's, live or closed (1.3.120, #31). */
+    fun isCronSession(summary: SessionSummary): Boolean = summary.source == "cron"
+
+    /** A follow-up-suggestion turn's session, by the ask that opens it (#32). */
+    fun isSuggestionSession(summary: SessionSummary): Boolean =
+        summary.title?.startsWith(SUGGESTION_PREFIX) == true ||
+            summary.preview?.startsWith(SUGGESTION_PREFIX) == true
+
+    /**
+     * A session that exists to serve the app rather than to be read as a
+     * chat: a cron run or a suggestion turn. Neither lists as a conversation
+     * (1.3.120, #31/#32).
+     */
+    fun isUtilitySession(summary: SessionSummary): Boolean =
+        isCronSession(summary) || isSuggestionSession(summary)
 
     /**
      * A `[redde-notify]` routine's run session, as the server names it: its
@@ -85,16 +112,47 @@ object ServerSessions {
         conversation.title.startsWith(NOTIFY_TAG)
 
     /**
-     * The imported routine runs that no longer belong in the list: remote,
-     * a `[redde-notify]` run, and no briefing on this phone names its
-     * session. Mirrors [staleBotChats]: rows an older import wrote stay
-     * forever unless a later import takes them back out.
+     * The imported utility rows that no longer belong in the list (1.3.120,
+     * #31/#32 — widening #26's [staleRoutineRuns], whose noted-runs exception
+     * #31 closes). Mirrors [staleBotChats]: rows an older import wrote stay
+     * forever unless a later import takes them back out. A row is stale when
+     * its session is one of the [utilitySessions] the server just listed, or
+     * when its kept title betrays it — a routine run's tag, the cron
+     * preamble itself, or the suggestion ask — for the rows whose summaries
+     * the server no longer lists. Only **remote** rows: a conversation
+     * written on this phone is never swept.
      */
-    fun staleRoutineRuns(known: List<Conversation>, notedSessions: Set<String>): List<String> =
+    fun staleUtilityRows(known: List<Conversation>, utilitySessions: Set<String>): List<String> =
         known.filter {
             it.remote && it.serverSessionId != null &&
-                it.serverSessionId !in notedSessions && isRoutineRun(it)
+                (it.serverSessionId in utilitySessions || isUtilityTitle(it.title))
         }.map { it.id }
+
+    /** A kept title that marks its row as a utility session's, never a person's chat. */
+    fun isUtilityTitle(title: String): Boolean =
+        title.startsWith(NOTIFY_TAG) ||
+            title.startsWith(SessionTranscript.CRON_PROMPT_PREFIX) ||
+            title.startsWith(SUGGESTION_PREFIX)
+
+    /**
+     * The conversation a briefing's run opens in (1.3.120, #31). Cron runs
+     * no longer sit in the registry as list rows, so "Open the Run's Chat"
+     * builds the conversation for the session the briefing names, on the
+     * spot — titled by the briefing, never by the run's first message: a
+     * cron run's first message is the generic preamble, and the preamble is
+     * nobody's title. The conversation is opened, not saved: saving it
+     * would put the run back in the list this slice keeps it out of.
+     */
+    fun runConversation(server: ServerConfig, sessionId: String, title: String): Conversation =
+        Conversation(
+            id = localId(server.id, sessionId),
+            title = title.takeIf { it.isNotBlank() } ?: Conversation.DefaultTitle,
+            createdAt = 0L,
+            updatedAt = 0L,
+            serverId = server.id,
+            serverSessionId = sessionId,
+            remote = true,
+        )
 
     /**
      * Les conversations **distantes** qui ne sont que le chat d'un bot — celles que l'ancien
@@ -123,6 +181,9 @@ object ServerSessions {
      */
     fun localTitle(summary: SessionSummary): String? {
         val title = summary.title?.takeIf { it.isNotBlank() } ?: return null
+        // The cron preamble is never a title (1.3.120, #31): a live run's
+        // session can carry the preamble itself where its name should be.
+        if (title.startsWith(SessionTranscript.CRON_PROMPT_PREFIX)) return null
         if (summary.source != "cron") return title
         val match = TITLE_STAMP.find(title) ?: return title
         val (prefix, monthName, dayText, hourText, minuteText) = match.destructured
@@ -150,8 +211,12 @@ object ServerSessions {
         val created = started ?: touched ?: 0L
         return Conversation(
             id = localId(server.id, summary.id),
-            title = localTitle(summary) ?: summary.preview?.takeIf { it.isNotBlank() }
-                ?: Conversation.DefaultTitle,
+            // The preview is a session's first message: for a cron run that
+            // is the generic preamble, and for a suggestion turn the app's
+            // own meta-prompt — neither is a title (1.3.120, #31/#32).
+            title = localTitle(summary) ?: summary.preview?.takeIf {
+                it.isNotBlank() && !isUtilityTitle(it)
+            } ?: Conversation.DefaultTitle,
             createdAt = created,
             updatedAt = touched ?: created,
             serverId = server.id,

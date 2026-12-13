@@ -202,19 +202,141 @@ class ServerSessionsTest {
     )
 
     @Test
-    fun `une routine sans note n entre pas dans la liste, celle avec note y reste`() {
+    fun `une routine n entre pas dans la liste, meme avec note`() {
         // 1.3.119, #26: the hourly gone-quiet runs that end in [SILENT] leave
         // no note and must not flood the main Chats list; a run the phone
-        // holds a briefing for keeps its row.
+        // held a briefing for kept its row, so its chat could open from the
+        // briefing sheet.
+        // **Amended 1.3.120, #31:** the exception is closed — no cron run
+        // lists, noted or not; the sheet opens the run's chat on demand
+        // (`runConversation`). Only the ordinary session imports here.
         val imported = ServerSessions.conversations(
             server = server(),
             summaries = listOf(routineSummary("quiet-1"), routineSummary("quiet-2"), summary("s9")),
             known = emptyList(),
-            notedSessions = setOf("quiet-2"),
         )
-        assertEquals(listOf("quiet-2", "s9"), imported.map { it.serverSessionId })
+        assertEquals(listOf("s9"), imported.map { it.serverSessionId })
         assertTrue(ServerSessions.isRoutineRun(routineSummary("quiet-1")))
         assertFalse(ServerSessions.isRoutineRun(summary("s9")))
+    }
+
+    @Test
+    fun `une session cron quelconque ne s importe pas, en cours ou fermee`() {
+        // 1.3.120, #31: not only `[redde-notify]` routines — every cron
+        // session stays out of the Chats list, including a live one the
+        // server has not named yet, whose preview is the generic preamble.
+        val live = SessionSummary(
+            id = "live-1",
+            title = null,
+            preview = "[IMPORTANT: You are running as a scheduled cron job. DELIVER the result.]",
+            source = "cron",
+            startedAt = 1_765_560_000.0,
+        )
+        val own = SessionSummary(
+            id = "own-1",
+            title = "Morning stretches · Dec 12 12:00",
+            source = "cron",
+            startedAt = 1_765_500_000.0,
+        )
+        val imported = ServerSessions.conversations(
+            server = server(),
+            summaries = listOf(live, own, summary("s1")),
+            known = emptyList(),
+        )
+        assertEquals(listOf("s1"), imported.map { it.serverSessionId })
+        assertTrue(ServerSessions.isCronSession(live))
+        assertTrue(ServerSessions.isUtilitySession(own))
+    }
+
+    @Test
+    fun `le preambule cron n est jamais un titre`() {
+        // 1.3.120, #31: a session carrying the preamble where its name or
+        // its preview should be falls back to the default title — the raw
+        // machinery never heads a row.
+        val named = SessionSummary(
+            id = "p1",
+            title = "[IMPORTANT: You are running as a scheduled cron job. DELIVER…",
+            source = "cron",
+        )
+        assertEquals(null, ServerSessions.localTitle(named))
+        val previewed = SessionSummary(
+            id = "p2",
+            title = null,
+            preview = "[IMPORTANT: You are running as a scheduled cron job. DELIVER…",
+            source = "cron",
+        )
+        assertEquals(Conversation.DefaultTitle, ServerSessions.conversation(server(), previewed).title)
+        assertTrue(ServerSessions.isUtilityTitle(previewed.preview!!))
+    }
+
+    @Test
+    fun `les sessions de suggestions ne s importent pas`() {
+        // 1.3.120, #32: the follow-up chips' own turns get sessions titled
+        // by their ask; the mechanism works, its sessions are not chats —
+        // by title or by preview, they stay out of the list.
+        val byTitle = SessionSummary(
+            id = "sug-1",
+            title = "Suggest three short follow-up questions #15",
+            source = "api_server",
+        )
+        val byPreview = SessionSummary(
+            id = "sug-2",
+            title = null,
+            preview = "Suggest three short follow-up questions I might ask next. One per line…",
+            source = "api_server",
+        )
+        val imported = ServerSessions.conversations(
+            server = server(),
+            summaries = listOf(byTitle, byPreview, summary("s1")),
+            known = emptyList(),
+        )
+        assertEquals(listOf("s1"), imported.map { it.serverSessionId })
+        assertTrue(ServerSessions.isSuggestionSession(byTitle))
+        assertTrue(ServerSessions.isSuggestionSession(byPreview))
+        assertFalse(ServerSessions.isSuggestionSession(summary("s1")))
+    }
+
+    @Test
+    fun `les lignes utilitaires deja ecrites sont listees pour effacement`() {
+        // 1.3.120, #31/#32: rows an older import wrote — preamble-titled,
+        // suggestion-titled, routine-tagged, or matched by session against
+        // the server's current list — are swept; a row written on this
+        // phone and an ordinary remote row stay.
+        fun row(id: String, title: String, session: String, remote: Boolean = true) = Conversation(
+            id = id,
+            title = title,
+            createdAt = 0L,
+            updatedAt = 0L,
+            serverId = "srv-1",
+            serverSessionId = session,
+            remote = remote,
+        )
+        val known = listOf(
+            row("r1", "[IMPORTANT: You are running as a scheduled cron job. DELIVER…", "live-1"),
+            row("r2", "Suggest three short follow-up questions #16", "sug-9"),
+            row("r3", "[redde-notify] When you've gone quiet · Dec 12 12:26", "quiet-7"),
+            row("r4", "Morning stretches · Dec 12 12:00", "own-3"),
+            row("r5", "[IMPORTANT: You are running as a scheduled cron job. DELIVER…", "mine", remote = false),
+            row("r6", "Une vraie conversation", "s1"),
+        )
+        val stale = ServerSessions.staleUtilityRows(known, utilitySessions = setOf("own-3"))
+        assertEquals(listOf("r1", "r2", "r3", "r4"), stale)
+    }
+
+    @Test
+    fun `le chat d une routine s ouvre a la demande, titre par sa note`() {
+        // 1.3.120, #31: with no row in the registry, the briefing sheet
+        // builds the run's conversation from the session it names — remote,
+        // stable id, the briefing's own title (never the preamble).
+        val made = ServerSessions.runConversation(server(), "quiet-2", "When you've gone quiet")
+        assertEquals("quiet-2", made.serverSessionId)
+        assertEquals(ServerSessions.localId("srv-1", "quiet-2"), made.id)
+        assertTrue(made.remote)
+        assertEquals("When you've gone quiet", made.title)
+        assertEquals(
+            Conversation.DefaultTitle,
+            ServerSessions.runConversation(server(), "quiet-3", " ").title,
+        )
     }
 
     @Test

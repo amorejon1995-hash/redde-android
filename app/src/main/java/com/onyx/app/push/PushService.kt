@@ -84,9 +84,20 @@ class PushService(
      * **not paired**, so the state is never a guess again.
      */
     fun ensurePaired(server: ServerConfig) {
-        if (!shouldAutoPair(server.hasServeCredentials, covers(server.id), server.id in autoPairAttempted)) return
+        val pairing = pairingFor(server.id)
+        if (pairing == null) {
+            if (!shouldAutoPair(server.hasServeCredentials, covered = false, attempted = server.id in autoPairAttempted)) return
+            autoPairAttempted += server.id
+            pairWithServer(server)
+            return
+        }
+        // **Repair on open (1.3.120, #28).** A pairing made before the plugin's
+        // copy of the registration carried this phone's push token is not
+        // believed as it stands: the same opening re-files it, in place, the
+        // first time a build that files the token sees it.
+        if (!shouldRepairPairing(server.hasServeCredentials, pairing.tokenFiled, server.id in autoPairAttempted)) return
         autoPairAttempted += server.id
-        pairWithServer(server)
+        repairPairing(server, pairing)
     }
 
     // -- Pairing --------------------------------------------------------------------
@@ -143,7 +154,7 @@ class PushService(
                     val (noteKey, boxKey) = PushCrypto.deriveKeys(
                         PushCrypto.sharedSecret(mine, offered), offered, myPublic,
                     )
-                    val box = sealBox(boxKey, deviceId, secret)
+                    val box = sealBox(boxKey, deviceId, secret, token)
                     val answer = commands.dispatchAuto(
                         "accept ${offer.publicKeyB64u} ${PushCrypto.b64uEncode(myPublic)} ${PushCrypto.b64uEncode(box)}",
                     )
@@ -164,6 +175,7 @@ class PushService(
                                             accepted = true,
                                             confirmed = false,
                                             pairedAt = System.currentTimeMillis() / 1000,
+                                            tokenFiled = true,
                                         ),
                                     )
                                     _status.value = "Paired with $host. Waiting for its first notification…"
@@ -201,6 +213,98 @@ class PushService(
     }
 
     /**
+     * **Repair the registration this phone already has (1.3.120, error #28).**
+     *
+     * The first real registration (the 1.3.119's pair-on-open) landed in the
+     * plugin's device store **wrong**: the plugin only knew Apple kinds, so a
+     * Galaxy was filed as an iPhone, and its copy of the registration carried
+     * no push token at all — the address a note or a call is delivered to
+     * lived only at the relay, and the test call that evening never rang.
+     * This runs the same offer/accept as a fresh pairing but answers with the
+     * pairing's OWN relay id and secret, so the plugin replaces its entry for
+     * this device in place — corrected kind, the current push token filed —
+     * instead of a second device piling up beside the wrong one. The note key
+     * is re-derived and re-saved with it, as in a fresh pairing. Nothing is
+     * unregistered anywhere: if the repair is refused or cannot be made, the
+     * existing pairing stands exactly as it was, and [status] says so.
+     */
+    fun repairPairing(server: ServerConfig, pairing: PushPairing) {
+        scope.launch {
+            _status.value = "Repairing this phone's registration…"
+            try {
+                val token = tokenProvider()
+                if (token.isNullOrEmpty()) {
+                    _status.value = "No push token yet — Android has not given this phone one. Try again in a moment."
+                    return@launch
+                }
+                val commands = PluginCommands(server)
+                // Over whichever route can serve it, as with pairing itself:
+                // a refusal proves nothing ran, so crossing routes is safe.
+                val offer = when (val reply = commands.dispatchAuto("offer")) {
+                    is PluginReply.Output -> PluginOffer.parse(reply.output) ?: run {
+                        _status.value = "The plugin's offer could not be read: ${reply.output}"
+                        return@launch
+                    }
+                    PluginReply.Missing -> {
+                        _status.value = "That Hermes does not have the redde-push plugin."
+                        return@launch
+                    }
+                    is PluginReply.Refused -> {
+                        _status.value = "The server refused the repair (${reply.reason})."
+                        return@launch
+                    }
+                    is PluginReply.Failed -> {
+                        _status.value = reply.message
+                        return@launch
+                    }
+                }
+                val mine = PushCrypto.generatePrivateKey()
+                val myPublic = PushCrypto.publicKey(mine)
+                val offered = PushCrypto.b64uDecode(offer.publicKeyB64u)!!
+                val (noteKey, boxKey) = PushCrypto.deriveKeys(
+                    PushCrypto.sharedSecret(mine, offered), offered, myPublic,
+                )
+                val box = sealBox(boxKey, pairing.id, pairing.send, token)
+                when (val answer = commands.dispatchAuto(
+                    "accept ${offer.publicKeyB64u} ${PushCrypto.b64uEncode(myPublic)} ${PushCrypto.b64uEncode(box)}",
+                )) {
+                    is PluginReply.Output -> {
+                        val host = PluginCommands.pairedHost(answer.output)
+                        val refusal = PluginCommands.refusal(answer.output)
+                        when {
+                            host != null -> {
+                                save(
+                                    pairing.copy(
+                                        noteKey = PushCrypto.b64Encode(noteKey),
+                                        host = host,
+                                        accepted = true,
+                                        pairedAt = System.currentTimeMillis() / 1000,
+                                        tokenFiled = true,
+                                    ),
+                                )
+                                _status.value = "Registration repaired with $host: this phone is on file as an Android, with its push address."
+                            }
+                            refusal != null -> _status.value = refusal
+                            else -> _status.value = "The plugin answered: ${answer.output}"
+                        }
+                    }
+                    is PluginReply.Refused -> {
+                        _status.value = "The server refused the repair (${answer.reason})."
+                    }
+                    else -> {
+                        _status.value = "The plugin did not answer the repair."
+                    }
+                }
+            } catch (error: Exception) {
+                _status.value = when (error) {
+                    is RelayException -> error.words
+                    else -> "The registration repair did not go through — the server could not be reached."
+                }
+            }
+        }
+    }
+
+    /**
      * "Pair with a code": registers at the code's relay and leaves the sealed answer in the
      * rendezvous slot the code names. The pairing counts once its first note arrives.
      */
@@ -227,7 +331,7 @@ class PushService(
                     val (noteKey, boxKey) = PushCrypto.deriveKeys(
                         PushCrypto.sharedSecret(mine, offered), offered, myPublic,
                     )
-                    val box = sealBox(boxKey, deviceId, secret)
+                    val box = sealBox(boxKey, deviceId, secret, token)
                     relay.putPairingAnswer(
                         relay = link.relay,
                         rendezvous = PushCrypto.rendezvousId(offered),
@@ -247,6 +351,7 @@ class PushService(
                             accepted = false,
                             confirmed = false,
                             pairedAt = System.currentTimeMillis() / 1000,
+                            tokenFiled = true,
                         ),
                     )
                     _status.value = "Answer left for the server. Waiting for its first notification…"
@@ -272,13 +377,8 @@ class PushService(
         }
     }
 
-    private fun sealBox(boxKey: ByteArray, deviceId: String, secret: String): ByteArray {
-        val payload = buildJsonObject {
-            put("id", deviceId)
-            put("send", secret)
-            put("name", deviceName())
-            put("kind", "android")
-        }.toString()
+    private fun sealBox(boxKey: ByteArray, deviceId: String, secret: String, token: String?): ByteArray {
+        val payload = pairingBoxJson(deviceId, secret, deviceName(), token)
         return PushCrypto.seal(
             boxKey,
             payload.toByteArray(Charsets.UTF_8),
@@ -489,12 +589,37 @@ class PushService(
 }
 
 /**
+ * What the sealed pairing box says (1.3.120, #28): the phone's id at the relay, the secret
+ * that proves the registration, its name, its REAL platform — and, since this build, its
+ * push token, so the plugin's own copy of the registration carries the address a note or
+ * a call is delivered to. Before this build the box said nothing of the token, and the
+ * plugin — which only knew Apple kinds — filed this Android phone as an iPhone with no
+ * address on file at all. The token rides inside the sealed box: only the plugin opens it.
+ */
+internal fun pairingBoxJson(id: String, send: String, name: String, token: String?): String =
+    buildJsonObject {
+        put("id", id)
+        put("send", send)
+        put("name", name)
+        put("kind", "android")
+        if (!token.isNullOrEmpty()) put("token", token)
+    }.toString()
+
+/**
  * Whether opening the app should pair this phone with a server on its own
  * (1.3.119, #27): the connection can pair (Dashboard credentials), nothing
  * covers the server yet, and this launch has not already tried.
  */
 internal fun shouldAutoPair(hasCredentials: Boolean, covered: Boolean, attempted: Boolean): Boolean =
     hasCredentials && !covered && !attempted
+
+/**
+ * Whether opening the app should repair the pairing that already covers a
+ * server (1.3.120, #28): the connection can pair, the pairing predates the
+ * token-filing registration, and this launch has not already tried.
+ */
+internal fun shouldRepairPairing(hasCredentials: Boolean, tokenFiled: Boolean, attempted: Boolean): Boolean =
+    hasCredentials && !tokenFiled && !attempted
 
 /** The phone's current FCM token, or null when Firebase cannot give one (no Play services…). */
 suspend fun fetchFcmToken(): String? = try {

@@ -136,10 +136,37 @@ class CompactRoomUiTest {
         compose.onNode(hasSetTextAction()).performTextInput("@res")
         compose.onNodeWithText("Research", useUnmergedTree = true).performClick()
         compose.onNodeWithText("@research ").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Stop").assertIsDisplayed().performClick()
-        assertTrue(stopped)
+        // **Amended for #29 (1.3.120):** with a draft written, the button now SENDS even
+        // while the bots are still talking — before, it stayed Stop for the whole round
+        // and the written message was trapped. Stop keeps the button while the field is
+        // empty, which is what the second half still pins.
         compose.onNodeWithContentDescription("Send").assertIsDisplayed().performClick()
         assertEquals("@research ", sent)
+        compose.onNodeWithContentDescription("Stop").assertIsDisplayed().performClick()
+        assertTrue(stopped)
+    }
+
+    @Test fun roomComposerSendsWhileTheBotsAreTalking() {
+        var sent = ""
+        compose.setContent {
+            Box(Modifier.width(320.dp)) {
+                CompactComposerDock {
+                    GroupComposer(
+                        bots = room.composerBots(), roomName = room.name, compact = true,
+                        isStreaming = true,
+                        onSend = { text, _ -> sent = text },
+                        onStop = {},
+                    )
+                }
+            }
+        }
+        // The bots are mid-round and the field is empty: the button is Stop, as before.
+        compose.onNodeWithContentDescription("Stop").assertIsDisplayed()
+        // **#29:** the person writes during the round — the button becomes Send, and the
+        // message goes out instead of waiting trapped for every bot to pass.
+        compose.onNode(hasSetTextAction()).performTextInput("One more thing")
+        compose.onNodeWithContentDescription("Send").assertIsDisplayed().performClick()
+        assertEquals("One more thing", sent)
     }
 
     @Test fun compactRoomKeepsLiveVoiceAndAttachmentActionsInAddMenu() {

@@ -280,6 +280,16 @@ fun OnyxComposer(
     onSteer: (() -> Unit)? = null,
     /** Le groupe envoie avec arrow.up même pendant un tour ; le chat offre steer/file. */
     queueWhileStreaming: Boolean = true,
+    /**
+     * **A room sends even while its bots are talking** (1.3.120, #29): in the compact row the
+     * trailing button normally becomes Stop for the whole reply, so a message written during a
+     * room's round could not be sent at all until every bot had passed — the trap in the report.
+     * A caller whose send is safe mid-turn (a room: its feed takes the message and the room picks
+     * it up as the round closes) sets this, and the button then follows the full row's own rule:
+     * **with a draft it sends; Stop keeps the button only while the field is empty.** A 1:1 chat
+     * leaves it off — its button stops the reply, as before.
+     */
+    sendDuringStream: Boolean = false,
     /** Le micro dicte dans le champ ; à défaut, il conserve l'ancienne action vocale. */
     dictating: Boolean = false,
     onDictate: (() -> Unit)? = null,
@@ -805,7 +815,9 @@ fun OnyxComposer(
             }
 
             if (compact) {
-                val stop = isStreaming
+                // A room that sends during the bots' turn (#29): with something written, the
+                // button is Send even mid-round — Stop returns when the field empties.
+                val stop = isStreaming && !(sendDuringStream && hasDraft)
                 IconSlot(
                     symbol = when {
                         stop -> Symbols.Stop

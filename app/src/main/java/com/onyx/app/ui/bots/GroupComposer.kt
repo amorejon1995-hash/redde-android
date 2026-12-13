@@ -396,6 +396,11 @@ fun GroupComposer(
             draft = draft,
             onDraftChange = { draft = it },
             isStreaming = isStreaming,
+            // **A room takes a message mid-round (#29):** the feed's send has no busy gate —
+            // the message is posted and the room picks it up as the round closes — so the
+            // button must not become Stop-only while the bots talk. With a draft it sends;
+            // Stop keeps the button while the field is empty, as in the full row.
+            sendDuringStream = true,
             title = roomName,
             groupConversation = true,
             compact = compact,

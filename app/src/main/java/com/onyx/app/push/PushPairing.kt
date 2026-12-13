@@ -10,6 +10,10 @@ import kotlinx.serialization.Serializable
  * proves the registration is ours; [noteKey] (base64) opens the sealed notes. [accepted] is
  * the plugin's word that it took the pairing; [confirmed] is the first opened note's — the
  * pairing only counts as working once a note has actually arrived and opened.
+ *
+ * [tokenFiled] is this build's word (1.3.120, #28) that the plugin's own copy of this
+ * registration carries the phone's push token and its real platform: pairings made before
+ * it say false, and opening the app repairs one of those in place rather than believing it.
  */
 @Serializable
 data class PushPairing(
@@ -22,6 +26,7 @@ data class PushPairing(
     val accepted: Boolean = false,
     val confirmed: Boolean = false,
     val pairedAt: Long = 0,
+    val tokenFiled: Boolean = false,
 ) {
     /** The note key as bytes, or null when the stored form is damaged. */
     fun keyBytes(): ByteArray? = PushCrypto.b64Decode(noteKey)
