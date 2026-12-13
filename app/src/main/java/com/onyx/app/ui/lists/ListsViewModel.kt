@@ -47,9 +47,11 @@ class ListsViewModel(
     private val config: ServerConfig,
     private val cache: GoalListCache,
     private val layouts: ListLayoutStore,
+    /** **1.3.127 (8760ca6)** — the entry the plugin is asked on (`PluginHermes`). */
+    pluginConfig: ServerConfig = config,
 ) : ViewModel() {
 
-    private val commands = PluginCommands(config)
+    private val commands = PluginCommands(pluginConfig)
 
     private val _state = MutableStateFlow(ListsUiState())
     val state: StateFlow<ListsUiState> = _state.asStateFlow()

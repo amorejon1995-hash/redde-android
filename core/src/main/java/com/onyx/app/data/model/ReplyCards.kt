@@ -67,7 +67,27 @@ sealed interface ReplyCard {
         val title: String? = null,
         val places: List<Place> = emptyList(),
         val route: Route? = null,
+        /** Les tracés et les zones (1.3.127, parité GeoJSON d'amont `d23253a`). */
+        val shapes: List<MapShape> = emptyList(),
     ) : ReplyCard
+
+    /** Un tracé ou une zone sur la carte : une ligne (un parcours, une frontière) ou une aire. */
+    @Serializable
+    data class MapShape(
+        val kind: Kind,
+        /** `[latitude, longitude]` dans l'ordre du tracé. */
+        val points: List<List<Double>> = emptyList(),
+        val name: String? = null,
+    ) {
+        @Serializable
+        enum class Kind {
+            @SerialName("line")
+            LINE,
+
+            @SerialName("area")
+            AREA,
+        }
+    }
 
     /** Une liste de lieux : ce qui est proche, ce qui a été trouvé. */
     @Serializable
@@ -167,6 +187,8 @@ sealed interface ReplyCard {
         val from: Place? = null,
         val to: Place,
         val mode: Mode = Mode.DRIVING,
+        /** Les étapes entre le départ et l'arrivée (1.3.127, parité `d23253a`). */
+        val via: List<Place> = emptyList(),
     ) {
         @Serializable
         enum class Mode {
@@ -1237,6 +1259,10 @@ object ReplyCards {
     const val maxCards: Int = 4
     const val maxPlaces: Int = 12
 
+    /** Les tracés d'une carte (1.3.127) ; les arrêts d'une route, bornés comme les lieux. */
+    const val maxShapes: Int = 20
+    const val maxStops: Int = 10
+
     /** Une étape porte-t-elle des cartes (l'outil qui les montre, ou celui qui demande une clé) ? */
     fun carriesCards(name: String): Boolean = name == tool || name == legacyTool || name == keyTool
 
@@ -1342,8 +1368,9 @@ object ReplyCards {
             "map" -> {
                 val places = placeList(body["places"] ?: body["pins"])
                 val route = route(body["route"])
-                if (places.isEmpty() && route == null) null
-                else ReplyCard.Map(title = text(body["title"]), places = places, route = route)
+                val shapes = shapes(body["shapes"])
+                if (places.isEmpty() && route == null && shapes.isEmpty()) null
+                else ReplyCard.Map(title = text(body["title"]), places = places, route = route, shapes = shapes)
             }
 
             "places", "place" -> {
@@ -1461,7 +1488,29 @@ object ReplyCards {
         val to = place(body["to"]) ?: return null
         val mode = ReplyCard.Route.Mode.fromLenient(text(body["mode"]))
         val from = if (text(body["from"])?.lowercase(Locale.US) == "here") null else place(body["from"])
-        return ReplyCard.Route(from = from, to = to, mode = mode)
+        val via = placeList(body["via"] ?: body["stops"])
+        return ReplyCard.Route(from = from, to = to, mode = mode, via = via)
+    }
+
+    /** Les tracés d'une carte (`shapes`) : une ligne ou une aire, ses points `[lat, lon]`. */
+    fun shapes(value: JsonElement?): List<ReplyCard.MapShape> =
+        (value as? JsonArray).orEmpty().mapNotNull(::shape).take(maxShapes)
+
+    fun shape(value: JsonElement?): ReplyCard.MapShape? {
+        val body = value as? JsonObject ?: return null
+        val kind = when (text(body["kind"])?.lowercase(Locale.US)) {
+            "line", "path", "polyline" -> ReplyCard.MapShape.Kind.LINE
+            "area", "polygon", "zone" -> ReplyCard.MapShape.Kind.AREA
+            else -> return null
+        }
+        val points = (body["points"] as? JsonArray).orEmpty().mapNotNull { point ->
+            val pair = point as? JsonArray ?: return@mapNotNull null
+            val lat = number(pair.getOrNull(0)) ?: return@mapNotNull null
+            val lon = number(pair.getOrNull(1)) ?: return@mapNotNull null
+            if (lat in -90.0..90.0 && lon in -180.0..180.0) listOf(lat, lon) else null
+        }
+        if (points.size < 2) return null
+        return ReplyCard.MapShape(kind = kind, points = points, name = text(body["name"]))
     }
 
     fun weather(value: JsonObject): ReplyCard.Weather? {

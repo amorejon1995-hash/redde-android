@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -237,6 +238,25 @@ fun CronScreen(
                         }
 
                         else -> {
+                            // **Coming Up (1.3.127)** : les prochaines 24 heures de
+                            // ces tâches, pliées par `ComingUp` — ce qui vient,
+                            // dans l'ordre, avec le geste de passer une exécution.
+                            val comingUp = viewModel.comingUp()
+                            if (comingUp.isNotEmpty()) {
+                                onyxLazyCardHeader("Coming Up")
+                                itemsIndexed(comingUp, key = { _, item -> "coming:" + item.id }) { index, item ->
+                                    OnyxCardRow(first = index == 0, last = index == comingUp.lastIndex) {
+                                        if (index > 0) ContentRowDivider()
+                                        ComingUpRow(
+                                            item = item,
+                                            onSkip = {
+                                                state.jobs.firstOrNull { job -> job.id == item.id }
+                                                    ?.let { job -> viewModel.skipComingUp(job) }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
                             onyxLazyCardHeader("Jobs")
                             itemsIndexed(state.jobs, key = { _, job -> "job:" + job.id }) { index, job ->
                                 OnyxCardRow(first = index == 0, last = index == state.jobs.lastIndex) {
@@ -347,6 +367,90 @@ private fun scheduledSummary(count: Int, loading: Boolean): String? {
     if (loading || count <= 0) return null
     val key = if (count == 1) "%d job · each run opens as a chat" else "%d jobs · each run opens as a chat"
     return OnyxLocalization.format(key, count)
+}
+
+/**
+ * One of the next 24 hours (1.3.127): its kind, its title, when it runs (and
+ * how often), and the gesture that skips that run — labelled as
+ * [com.onyx.app.data.model.ComingUp.skipWay] decides it will go (cancel a
+ * one-off, pause one about to run, skip a repeating job's next run once).
+ */
+@Composable
+private fun ComingUpRow(item: com.onyx.app.data.model.ComingUp.Item, onSkip: () -> Unit) {
+    val theme = LocalOnyxTheme.current
+    val zone = java.time.ZoneId.systemDefault()
+    val at = java.time.Instant.ofEpochMilli(item.at).atZone(zone)
+    val today = java.time.LocalDate.now(zone)
+    val time = at.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+    val whenText = when (at.toLocalDate()) {
+        today -> time
+        today.plusDays(1) -> OnyxLocalization["Tomorrow"] + " " + time
+        else -> at.format(
+            java.time.format.DateTimeFormatter.ofLocalizedDateTime(
+                java.time.format.FormatStyle.SHORT, java.time.format.FormatStyle.SHORT,
+            ),
+        )
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(
+                when (item.kind) {
+                    com.onyx.app.data.model.ComingUp.Kind.HEADS_UP -> OnyxLocalization["Heads-up"]
+                    com.onyx.app.data.model.ComingUp.Kind.WATCH -> OnyxLocalization["Watch"]
+                    com.onyx.app.data.model.ComingUp.Kind.FOLLOW_UP -> OnyxLocalization["Follow-up"]
+                    com.onyx.app.data.model.ComingUp.Kind.GOAL -> OnyxLocalization["Goal"]
+                    com.onyx.app.data.model.ComingUp.Kind.DAILY -> OnyxLocalization["Daily"]
+                    com.onyx.app.data.model.ComingUp.Kind.LEAVE_BY -> OnyxLocalization["Leave by"]
+                    com.onyx.app.data.model.ComingUp.Kind.ROUTINE -> OnyxLocalization["Routine"]
+                },
+                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = theme.accent),
+            )
+            BasicText(
+                whenText + (item.cadence?.let { " · $it" } ?: ""),
+                localize = false,
+                style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
+                modifier = Modifier.weight(1f),
+            )
+            when {
+                item.skipping -> BasicText(
+                    OnyxLocalization["Skipping this run"],
+                    style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
+                )
+                item.paused -> BasicText(
+                    OnyxLocalization["Paused"],
+                    style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
+                )
+                else -> when (com.onyx.app.data.model.ComingUp.skipWay(item, System.currentTimeMillis())) {
+                    com.onyx.app.data.model.ComingUp.SkipWay.CANCEL -> BasicText(
+                        OnyxLocalization["Cancel"],
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = theme.accent),
+                        modifier = Modifier.onyxClickable(onClick = onSkip),
+                    )
+                    com.onyx.app.data.model.ComingUp.SkipWay.PAUSE_INSTEAD -> BasicText(
+                        OnyxLocalization["Pause"],
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = theme.accent),
+                        modifier = Modifier.onyxClickable(onClick = onSkip),
+                    )
+                    com.onyx.app.data.model.ComingUp.SkipWay.MARK -> BasicText(
+                        OnyxLocalization["Skip once"],
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = theme.accent),
+                        modifier = Modifier.onyxClickable(onClick = onSkip),
+                    )
+                    else -> Unit
+                }
+            }
+        }
+        BasicText(
+            item.title,
+            localize = false,
+            style = TextStyle(fontSize = 15.sp, color = theme.primaryText),
+        )
+    }
 }
 
 @Composable

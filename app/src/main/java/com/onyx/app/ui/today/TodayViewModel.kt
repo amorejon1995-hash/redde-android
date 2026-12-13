@@ -13,6 +13,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -37,6 +38,9 @@ class TodayViewModel(
         val unreachable: Boolean = false,
         /** When the rows were last read, epoch milliseconds (the five-minute rule). */
         val readAt: Long = 0L,
+        /** **Up Next (1.3.127)**: the device calendar's fold — what shows, what waits. */
+        val upNextShown: List<com.onyx.app.data.model.UpNext.Event> = emptyList(),
+        val upNextLater: List<com.onyx.app.data.model.UpNext.Event> = emptyList(),
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -63,6 +67,8 @@ class TodayViewModel(
                 lists = lists.orEmpty(),
                 loaded = true,
                 readAt = now,
+                upNextShown = _state.value.upNextShown,
+                upNextLater = _state.value.upNextLater,
             )
         }
     }
@@ -78,6 +84,16 @@ class TodayViewModel(
             if (parsed == null) dispatch("follow drop ${item.id}")
             load(force = true)
         }
+    }
+
+    /**
+     * The device calendar's events for today, folded by [com.onyx.app.data.model.UpNext]:
+     * the screen reads the device (its permission, its calendars) and hands the fold's
+     * raw material here, so this model stays off the platform.
+     */
+    fun setDeviceEvents(events: List<com.onyx.app.data.model.UpNext.Event>) {
+        val (shown, later) = com.onyx.app.data.model.UpNext.upNext(events, System.currentTimeMillis())
+        _state.update { it.copy(upNextShown = shown, upNextLater = later) }
     }
 
     companion object {

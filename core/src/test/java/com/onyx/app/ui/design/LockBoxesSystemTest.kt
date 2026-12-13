@@ -132,6 +132,11 @@ class LockBoxesSystemTest {
             "app/src/main/java/com/onyx/app/ui/bots/RoomCreationDialog.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/bots/BotsScreen.kt" to 1,
             "app/src/main/java/com/onyx/app/ui/settings/SettingsScreen.kt" to 1,
+            // — Amendement 1.3.127 (2026-12-13) : deux fenêtres de la maison, leurs panneaux
+            // sont dessinés par nous, la fenêtre du système n'en est que le cadre —
+            // l'écran de cuisson plein écran, et l'écran d'une MCP App en plein écran.
+            "app/src/main/java/com/onyx/app/ui/chat/components/CookingScreen.kt" to 1,
+            "app/src/main/java/com/onyx/app/ui/chat/components/McpAppView.kt" to 1,
             // `BranchFromHereAlert.kt` a **quitté** cette liste : la confirmation de la branche ne
             // dessine plus sa propre fenêtre, elle passe par [OnyxConfirm] (une seule surface de
             // confirmation dans l'app). Un `Dialog(` neuf y serait donc relevé — c'est voulu.

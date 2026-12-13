@@ -188,6 +188,43 @@ class CronViewModel(
 
     fun pause(job: CronJob) = perform(job, "Pausing…") { cron.pause(job.id, profile ?: job.botName) }
 
+    /**
+     * **Coming Up (1.3.127)**: the next 24 hours of these jobs, folded by
+     * [com.onyx.app.data.model.ComingUp] — soonest first, paused last, a run
+     * marked to be skipped said as such.
+     */
+    fun comingUp(nowMs: Long = System.currentTimeMillis()): List<com.onyx.app.data.model.ComingUp.Item> =
+        com.onyx.app.data.model.ComingUp.plan(_state.value.jobs.map { it.comingUpJob() }, nowMs)
+
+    /**
+     * Skip what Coming Up shows for one job, the way
+     * [com.onyx.app.data.model.ComingUp.skipWay] decides: a one-off is
+     * cancelled, one about to run is paused instead, and a repeating job's
+     * next run is marked in its name — the mark the plugin picks up.
+     */
+    fun skipComingUp(job: CronJob) {
+        val now = System.currentTimeMillis()
+        val item = com.onyx.app.data.model.ComingUp.plan(
+            listOf(job.comingUpJob()), now, withinMs = Long.MAX_VALUE,
+        ).firstOrNull() ?: return
+        when (com.onyx.app.data.model.ComingUp.skipWay(item, now)) {
+            com.onyx.app.data.model.ComingUp.SkipWay.CANCEL -> delete(job)
+            com.onyx.app.data.model.ComingUp.SkipWay.PAUSE_INSTEAD -> pause(job)
+            com.onyx.app.data.model.ComingUp.SkipWay.MARK -> perform(job, "Skipping…") {
+                cron.update(
+                    id = job.id,
+                    title = com.onyx.app.data.model.ComingUp.marked(job.title, job.nextRunAt ?: now),
+                    schedule = job.scheduleExpr.ifEmpty { job.schedule },
+                    prompt = job.prompt,
+                    deliverTo = job.deliverTo,
+                    profile = profile ?: job.botName,
+                    timezone = job.timezone,
+                )
+            }
+            else -> Unit
+        }
+    }
+
     fun resume(job: CronJob) = perform(job, "Resuming…") { cron.resume(job.id, profile ?: job.botName) }
 
     fun runNow(job: CronJob) = perform(job, "Running now…") { cron.trigger(job.id, profile ?: job.botName) }
@@ -217,4 +254,24 @@ class CronViewModel(
             }
         }
     }
+}
+
+/**
+ * A server job reduced to what Coming Up decides on (1.3.127): its kind is read
+ * from its name's tags, and it counts as one-off when it is a heads-up or its
+ * schedule says "once" — the port's documented heuristic.
+ */
+private fun CronJob.comingUpJob(): com.onyx.app.data.model.ComingUp.Job {
+    val probe = com.onyx.app.data.model.ComingUp.Job(id = id, name = title)
+    val kind = com.onyx.app.data.model.ComingUp.describe(probe).first
+    return probe.copy(
+        state = state,
+        paused = paused,
+        nextRunAt = nextRunAt,
+        scheduleExpr = scheduleExpr,
+        scheduleWords = schedule,
+        oneOff = kind == com.onyx.app.data.model.ComingUp.Kind.HEADS_UP ||
+            schedule.contains("once", ignoreCase = true),
+        profile = botName,
+    )
 }

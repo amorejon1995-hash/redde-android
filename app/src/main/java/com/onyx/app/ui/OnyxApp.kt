@@ -271,6 +271,10 @@ private enum class Route {
     // missing: the archived conversations of this device (their state already existed). The sidebar
     // carries it like its other tiles (see `SidebarDestinations.referenceTiles`).
     ARCHIVED,
+    // **"Inbox"** (1.3.127, R8) — the reference's first tile, carried since the mail
+    // became a real surface: the piles and threads the plugin keeps, read on the
+    // resolved Hermes (`PluginHermes`).
+    INBOX,
     // **"Agent ledger"**: what the agent did, with what, for how long, and what that
     // cost — for the open conversation, or for a bot in aggregate. Opened by the thread's
     // "…" menu (see the "Agent ledger" entry of the conversation menu).
@@ -607,6 +611,17 @@ fun OnyxApp() {
         val serverImportNote by chatViewModel.importNote.collectAsStateWithLifecycle()
         // The registered servers, read back for the unified list ("All Servers").
         val serverList by servers.servers.collectAsStateWithLifecycle()
+        // **1.3.127 (8760ca6) — the plugin's Hermes**: on an entry that is not itself a
+        // Hermes, the plugin surfaces (mail, lists, goals, ideas…) are read on the
+        // person's first saved Hermes, over its own connection (`PluginHermes`). The
+        // Dashboard's own surfaces (a goal's board and job) stay on the active entry.
+        val pluginServer = remember(state.server, serverList) {
+            com.onyx.app.data.model.PluginHermes.resolve(state.server, serverList)
+        }
+        val pluginDispatch: suspend (String) -> com.onyx.app.push.PluginReply =
+            remember(pluginServer) {
+                { arg -> com.onyx.app.push.PluginCommands(pluginServer).dispatchAuto(arg) }
+            }
 
         // This phone's network addresses, read once: what the "Simple" mode offers
         // // recomposition would serve no purpose and would be costly.
@@ -645,21 +660,22 @@ fun OnyxApp() {
             com.onyx.app.data.local.GoalListCache(context.applicationContext)
         }
         val goalsViewModel: com.onyx.app.ui.goals.GoalsViewModel = viewModel(
-            key = "goals-" + state.server.id + state.server.configSignature,
+            key = "goals-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
                 initializer {
-                    com.onyx.app.ui.goals.GoalsViewModel(state.server, goalListCache)
+                    com.onyx.app.ui.goals.GoalsViewModel(state.server, goalListCache, pluginServer)
                 }
             },
         )
         val listsViewModel: com.onyx.app.ui.lists.ListsViewModel = viewModel(
-            key = "lists-" + state.server.id + state.server.configSignature,
+            key = "lists-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
                 initializer {
                     com.onyx.app.ui.lists.ListsViewModel(
                         state.server,
                         goalListCache,
                         com.onyx.app.data.local.ListLayoutStore(context.applicationContext),
+                        pluginConfig = pluginServer,
                     )
                 }
             },
@@ -672,13 +688,14 @@ fun OnyxApp() {
             com.onyx.app.data.local.BriefingStore(context.applicationContext)
         }
         val briefingsViewModel: com.onyx.app.ui.briefings.BriefingsViewModel = viewModel(
-            key = "briefings-" + state.server.id + state.server.configSignature,
+            key = "briefings-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
                 initializer {
                     com.onyx.app.ui.briefings.BriefingsViewModel(
                         config = state.server,
                         store = briefingStore,
                         scope = state.server.id,
+                        dispatch = pluginDispatch,
                         deviceIds = {
                             com.onyx.app.push.PushVault(context.applicationContext).pairings()
                                 .filter { it.serverId == state.server.id }
@@ -715,7 +732,7 @@ fun OnyxApp() {
             com.onyx.app.data.local.IdeaStore(context.applicationContext)
         }
         val ideasViewModel: com.onyx.app.ui.ideas.IdeasViewModel = viewModel(
-            key = "ideas-" + state.server.id + state.server.configSignature,
+            key = "ideas-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
                 initializer {
                     com.onyx.app.ui.ideas.IdeasViewModel(
@@ -723,6 +740,7 @@ fun OnyxApp() {
                         store = ideaStore,
                         briefingStore = briefingStore,
                         scope = state.server.id,
+                        dispatch = pluginDispatch,
                         deviceIds = {
                             com.onyx.app.push.PushVault(context.applicationContext).pairings()
                                 .filter { it.serverId == state.server.id }
@@ -746,10 +764,10 @@ fun OnyxApp() {
         // **Proactive's settings (R5)**: the dial, Follow-Through and the kept
         // facts — nothing kept on the phone but the reading.
         val proactiveViewModel: com.onyx.app.ui.proactive.ProactiveViewModel = viewModel(
-            key = "proactive-" + state.server.id + state.server.configSignature,
+            key = "proactive-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
                 initializer {
-                    com.onyx.app.ui.proactive.ProactiveViewModel(config = state.server)
+                    com.onyx.app.ui.proactive.ProactiveViewModel(config = state.server, dispatch = pluginDispatch)
                 }
             },
         )
@@ -801,29 +819,39 @@ fun OnyxApp() {
             armedSideConversation = null
         }
         val waitingViewModel: com.onyx.app.ui.waiting.WaitingViewModel = viewModel(
-            key = "waiting-" + state.server.id + state.server.configSignature,
+            key = "waiting-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
                 initializer {
-                    com.onyx.app.ui.waiting.WaitingViewModel(config = state.server, store = waitingStore)
+                    com.onyx.app.ui.waiting.WaitingViewModel(config = state.server, store = waitingStore, dispatch = pluginDispatch)
                 }
             },
         )
         val todayViewModel: com.onyx.app.ui.today.TodayViewModel = viewModel(
-            key = "today-" + state.server.id + state.server.configSignature,
+            key = "today-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
-                initializer { com.onyx.app.ui.today.TodayViewModel(config = state.server) }
+                initializer { com.onyx.app.ui.today.TodayViewModel(config = state.server, dispatch = pluginDispatch) }
             },
         )
         val workViewModel: com.onyx.app.ui.work.WorkViewModel = viewModel(
-            key = "work-" + state.server.id + state.server.configSignature,
+            key = "work-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
-                initializer { com.onyx.app.ui.work.WorkViewModel(config = state.server) }
+                initializer { com.onyx.app.ui.work.WorkViewModel(config = state.server, dispatch = pluginDispatch) }
             },
         )
         val forgetTopicViewModel: com.onyx.app.ui.memory.ForgetTopicViewModel = viewModel(
-            key = "forget-topic-" + state.server.id + state.server.configSignature,
+            key = "forget-topic-" + state.server.id + state.server.configSignature + pluginServer.id,
             factory = viewModelFactory {
-                initializer { com.onyx.app.ui.memory.ForgetTopicViewModel(config = state.server) }
+                initializer { com.onyx.app.ui.memory.ForgetTopicViewModel(config = state.server, dispatch = pluginDispatch) }
+            },
+        )
+        // **R8 — the Inbox (1.3.127)**: the mail, on the resolved Hermes — its view
+        // model is keyed to the plugin's server, not the active entry.
+        val inboxViewModel: com.onyx.app.ui.inbox.InboxViewModel = viewModel(
+            key = "inbox-" + pluginServer.id + pluginServer.configSignature,
+            factory = viewModelFactory {
+                initializer {
+                    com.onyx.app.ui.inbox.InboxViewModel(config = pluginServer)
+                }
             },
         )
         // **R3 — the surfaces re-read the plugin when the list appears**, the rhythm the
@@ -2485,8 +2513,23 @@ fun OnyxApp() {
                 navTo(Route.CHAT.name)
             }
 
+            // **MCP Apps (1.3.127)** : le modèle des écrans d'outils de ce fil — son
+            // canal est le Hermes résolu, sa clé de contexte la conversation ouverte,
+            // et sa voix l'envoi du fil lui-même (le `ui/message` d'une page).
+            val mcpAppsModel = remember(pluginServer, chatState.value.conversationId) {
+                com.onyx.app.push.McpAppsModel(
+                    service = com.onyx.app.push.McpApps(com.onyx.app.push.PluginCommands(pluginServer)),
+                    conversationKey = { chatViewModel.state.value.conversationId ?: "" },
+                    say = { text ->
+                        chatViewModel.sendText(text)
+                        true
+                    },
+                )
+            }
+
             ChatScreen(
                 stateFlow = chatState,
+                mcpApps = mcpAppsModel,
                 // **R7 — the call bar over the chat**: while a call is put away, the
                 // conversation wears its bar (the session underneath is untouched);
                 // the bar reopens the call, mutes its microphone, or hangs it up.
@@ -3713,6 +3756,21 @@ fun OnyxApp() {
                     },
                     onUnarchive = { conversation ->
                         scope.launch { conversationRepo.setArchived(conversation.id, false) }
+                    },
+                    onBack = paneBack,
+                )
+
+                Route.INBOX.name -> com.onyx.app.ui.inbox.InboxScreen(
+                    viewModel = inboxViewModel,
+                    onReplyWithAgent = { message ->
+                        // The reference's words: the agent reads the email with its own
+                        // tool, drafts, and shows the draft on a review card — it does
+                        // not send. Asked in the open chat, as the reference asks in
+                        // the main agent's chat.
+                        val ask = com.onyx.app.ui.inbox.MailAsk.replyDraft(message)
+                        chatViewModel.sendText(ask, clearInput = false)
+                        paneLeave(Route.CHAT.name)
+                        sidebarState.close()
                     },
                     onBack = paneBack,
                 )
@@ -5709,6 +5767,27 @@ fun OnyxApp() {
                 },
                 onBack = { if (!navBack()) navTo(Route.CHAT.name) },
             )
+
+            // "Inbox" full page: the **same** mail as the one the sidebar carries (1.3.127,
+            // R8). It only opens by the tile (which stacks in the sidebar); this branch is
+            // the fallback of the caller outside the sidebar, like Archives above.
+            Route.INBOX -> {
+                val pageInboxViewModel: com.onyx.app.ui.inbox.InboxViewModel = viewModel(
+                    key = "inbox-page-" + pluginServer.id + pluginServer.configSignature,
+                    factory = viewModelFactory {
+                        initializer { com.onyx.app.ui.inbox.InboxViewModel(config = pluginServer) }
+                    },
+                )
+                com.onyx.app.ui.inbox.InboxScreen(
+                    viewModel = pageInboxViewModel,
+                    onReplyWithAgent = { message ->
+                        val ask = com.onyx.app.ui.inbox.MailAsk.replyDraft(message)
+                        chatViewModel.sendText(ask, clearInput = false)
+                        navTo(Route.CHAT.name)
+                    },
+                    onBack = { if (!navBack()) navTo(Route.CHAT.name) },
+                )
+            }
 
             // "Agent ledger": the open conversation (its thread, plus its row in the session
             // registry), or a bot in aggregate — the same rows, at the scale of what this

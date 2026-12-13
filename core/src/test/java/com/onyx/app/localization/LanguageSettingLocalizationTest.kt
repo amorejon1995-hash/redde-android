@@ -54,7 +54,9 @@ class LanguageSettingLocalizationTest {
 
     @Test
     fun `les trois choix sont proposes et Systeme se traduit, les langues non`() {
-        assertEquals(listOf("system", "fr", "en"), OnyxLanguage.choices)
+        // Amendement 1.3.127 (2026-12-13) : un quatrième choix, l'espagnol (« es »),
+        // s'ajoute aux trois d'origine ; le reste du test est inchangé.
+        assertEquals(listOf("system", "fr", "en", "es"), OnyxLanguage.choices)
 
         // « System » passe par le dictionnaire.
         assertEquals("Système", OnyxLocalization.translate(OnyxLanguage.label("system"), Locale.FRANCE))

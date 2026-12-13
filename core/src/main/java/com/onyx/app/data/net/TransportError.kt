@@ -2,6 +2,9 @@ package com.onyx.app.data.net
 
 import com.onyx.app.localization.OnyxLanguage
 import com.onyx.app.localization.OnyxLocalization
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -55,8 +58,18 @@ sealed class TransportError(message: String? = null, cause: Throwable? = null) :
      * Une erreur applicative du serveur (le `error` d'une réponse JSON-RPC), avec son code : un
      * `-32601` dit une méthode que ce Dashboard ne connaît pas, un `5119` une question déjà
      * répondue ailleurs. Miroir de `HermesServeClient.RPCError` (`Echo/Services/Transport/ServerGroups`).
+     *
+     * [data] garde le `data` de l'erreur (1.3.127, amont `0f3240b`) : un refus y dit son champ
+     * (`field=subscription`), et c'est lui qui décide la reprise — un `permission_denied` nu,
+     * sans l'étiquette, est laissé tel quel.
      */
-    class Rpc(val code: Int, detail: String) : TransportError(detail)
+    class Rpc(val code: Int, detail: String, val data: JsonObject? = null) : TransportError(detail) {
+        /** Le champ que le refus nomme (`data.field`), quand il en nomme un. */
+        val refusedField: String? get() = (data?.get("field") as? JsonPrimitive)?.contentOrNull
+
+        /** Un refus d'abonnement : l'hôte a perdu la trace du chat ; on le reprend et on renvoie. */
+        val isSubscriptionRefusal: Boolean get() = refusedField == "subscription"
+    }
 
     /** Le serveur n'a jamais été joint : réessai sans risque. */
     class Unreachable(detail: String, cause: Throwable? = null) : TransportError(detail, cause)

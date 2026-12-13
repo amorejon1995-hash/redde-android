@@ -18,13 +18,13 @@ import com.onyx.app.ui.design.ChatTab
  *
  * | Tuile de la référence | Tuile d'Onyx (clé → français) | Écran réel | Même place ? | Même mot ? |
  * |---|---|---|---|---|
- * | Scheduled   | `CRON` → « Planifiés »  | `CronScreen` (tâches planifiées) | oui (2e) | oui |
- * | Insights    | `INSIGHTS` → « Aperçus » | `InsightsScreen` (coût, sessions, jetons) | oui (3e) | oui |
- * | Capabilities| `CAPABILITIES` → « Capacités » | `CapabilitiesScreen` (compétences, jeux d'outils, MCP) | oui (4e) | oui |
- * | Plugins     | `TOOLS` → « Greffons »  | `ToolsScreen` (ce que la passerelle sait activer) | oui (5e) | oui |
- * | Config      | `GATEWAY` → « Configuration » | `GatewayScreen` (la configuration de la passerelle) | oui (6e) | oui |
- * | Archived    | `ARCHIVED` → « Archives » | `ArchivedScreen` (**destination créée ici**) | oui (7e) | le mot de la maison pour l'ensemble |
- * | **Inbox**   | **aucune** | — | **écartée** | — |
+ * | Scheduled   | `CRON` → « Planifiés »  | `CronScreen` (tâches planifiées) | oui (3e) | oui |
+ * | Insights    | `INSIGHTS` → « Aperçus » | `InsightsScreen` (coût, sessions, jetons) | oui (4e) | oui |
+ * | Capabilities| `CAPABILITIES` → « Capacités » | `CapabilitiesScreen` (compétences, jeux d'outils, MCP) | oui (5e) | oui |
+ * | Plugins     | `TOOLS` → « Greffons »  | `ToolsScreen` (ce que la passerelle sait activer) | oui (6e) | oui |
+ * | Config      | `GATEWAY` → « Configuration » | `GatewayScreen` (la configuration de la passerelle) | oui (7e) | oui |
+ * | Archived    | `ARCHIVED` → « Archives » | `ArchivedScreen` (**destination créée ici**) | oui (8e) | le mot de la maison pour l'ensemble |
+ * | **Inbox**   | `INBOX` → « Courrier » | `InboxScreen` (le courrier, lu par le plugin) | oui (1re) | oui |
  *
  * ### Pourquoi chaque correspondance
  *
@@ -48,12 +48,11 @@ import com.onyx.app.ui.design.ChatTab
  *   conversations archivées (leur état existe déjà chez Onyx : `Conversation.archived`). Onyx n'en
  *   avait **aucune destination** : elle est **créée ici** (`ArchivedScreen`), avec le
  *   contenu réel de l'appareil et son état vide. Ce n'est pas une coquille.
- * - **Inbox → rien** : la référence montre *ce que les tâches suivies ont rapporté*. Onyx n'a
- *   **aucune** fonction de boîte de réception inter-conversations : `NOTIFICATIONS` est le
- *   **réglage** des notifications d'arrière-plan (un autre écran), et le rapport d'exécution d'une
- *   tâche se lit sous **Planifiés → la tâche → ses exécutions**. **Aucune tuile n'est créée** : une
- *   tuile qui promettrait une page qui n'existe pas serait exactement la coquille à ne pas livrer.
- *   C'est le **seul** écart de la grille, écrit dans [absentFromReference].
+ * - **Inbox → `INBOX`** (**1.3.127, R8**) : l'écart historique est fermé. Le courrier est
+ *   devenu une surface réelle : le plugin le lit et le trie en piles (`mail …`), l'écran
+ *   `InboxScreen` les montre, et la connexion est celle que `PluginHermes` résout (sur une
+ *   entrée qui n'est pas un Hermes, le courrier se lit sur le Hermes de la personne). La
+ *   tuile reprend donc sa place, la première, et [absentFromReference] est vide.
  *
  * ## Groupe 2 — ce qui est propre à Onyx
  *
@@ -69,7 +68,7 @@ import com.onyx.app.ui.design.ChatTab
  * - aucune tuile ne double la roue dentée de la tête ;
  * - chaque tuile a son écran, construit par le routeur du volet — **aucune destination morte** ;
  * - l'**ordre** du groupe de la référence est verrouillé (`referenceOrder`), et il est celui de la
- *   référence, amputé du seul Inbox ;
+ *   référence, Inbox en tête depuis 1.3.127 ;
  * - les mots sont ceux de la référence, **en anglais comme clé**, traduits au rendu (« Planifiés »,
  *   « Aperçus », « Capacités », « Greffons », « Configuration ») — un pour un ; la seule exception
  *   est l'ensemble des archives, que la maison nomme déjà « Archives » (« Afficher les archives »).
@@ -90,6 +89,7 @@ object SidebarDestinations {
      * Sa composition et sa table de correspondance sont dans le commentaire de l'objet.
      */
     val referenceTiles: List<SidebarTile> = listOf(
+        SidebarTile("INBOX", "Inbox", com.onyx.app.ui.design.Symbols.EnvelopeOpen),
         SidebarTile("CRON", "Scheduled", com.onyx.app.ui.design.Symbols.Calendar),
         SidebarTile("INSIGHTS", "Insights", com.onyx.app.ui.design.Symbols.ChartBar),
         SidebarTile("CAPABILITIES", "Capabilities", com.onyx.app.ui.design.Symbols.SquareStack3dUp),
@@ -128,9 +128,9 @@ object SidebarDestinations {
     val tiles: List<SidebarTile> = referenceTiles + onyxTiles
 
     /**
-     * **L'ordre du groupe de la référence, verrouillé** : celui de la référence, Inbox excepté.
-     * Un test le compare à cette liste — ajouter, retirer ou déplacer une tuile de la référence se
-     * voit, et ne peut plus se perdre en silence.
+     * **L'ordre du groupe de la référence, verrouillé** : celui de la référence, Inbox en
+     * tête depuis 1.3.127. Un test le compare à cette liste — ajouter, retirer ou déplacer
+     * une tuile de la référence se voit, et ne peut plus se perdre en silence.
      */
     val referenceOrder: List<String> = referenceTiles.map { it.id }
 
@@ -140,13 +140,12 @@ object SidebarDestinations {
     /**
      * **Les sections de la référence qui n'ont pas de destination chez Onyx**, et pourquoi. Vide
      * n'est pas l'état attendu : c'est ici que la décision est écrite, et un test la relit.
+     *
+     * **Amendement 1.3.127 (R8)** : la carte est **vide** — la seule section écartée,
+     * l'Inbox, est portée ce jour-là (voir la table de l'objet). Les verrous qui
+     * mesuraient l'écart ont été amendés le même jour, en le disant.
      */
-    val absentFromReference: Map<String, String> = linkedMapOf(
-        "Inbox" to
-            "Redde n'a aucune boîte de réception inter-conversations. « Notifications » est le " +
-            "réglage des notifications d'arrière-plan (un autre écran), et le rapport d'une tâche " +
-            "se lit sous Planifiés → la tâche → ses exécutions. Aucune tuile : pas de coquille.",
-    )
+    val absentFromReference: Map<String, String> = emptyMap()
 
     /**
      * **Les tuiles fusionnées** : la tuile de la référence et la tuile propre à Onyx qui ouvraient

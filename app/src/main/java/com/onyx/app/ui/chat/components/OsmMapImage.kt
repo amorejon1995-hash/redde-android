@@ -120,6 +120,12 @@ object OsmTileCache {
  * Quand aucune tuile n'arrive (pas de réseau), [onUnavailable] est appelé : l'appelant dessine
  * alors la liste des lieux à la place, jamais un cadre vide.
  */
+/** Une forme dessinée sur la carte (1.3.127, GeoJSON) : une ligne, ou une aire fermée. */
+data class MapShapePoints(
+    val points: List<MapPoint>,
+    val area: Boolean = false,
+)
+
 @Composable
 fun OsmStaticMap(
     points: List<MapPoint>,
@@ -127,6 +133,8 @@ fun OsmStaticMap(
     modifier: Modifier = Modifier,
     /** Le chemin, tracé entre ses points (une ligne droite : sans moteur de routage). */
     line: List<MapPoint> = emptyList(),
+    /** Les formes du GeoJSON : lignes et aires, cadrées avec le reste. */
+    shapes: List<MapShapePoints> = emptyList(),
     /** Les épingles portent leur numéro, comme la liste sous la carte. */
     numbered: Boolean = false,
     onOpen: (() -> Unit)? = null,
@@ -146,8 +154,9 @@ fun OsmStaticMap(
     ) {
         val widthPx = constraints.maxWidth
         val heightPx = constraints.maxHeight
-        val view = remember(points, widthPx, heightPx) {
-            OsmTiles.Bounds.of(points.map { it.latitude to it.longitude })
+        val view = remember(points, line, shapes, widthPx, heightPx) {
+            val all = points + line + shapes.flatMap { it.points }
+            OsmTiles.Bounds.of(all.map { it.latitude to it.longitude })
                 ?.let { OsmTiles.view(it, widthPx, heightPx) }
         }
 
@@ -186,6 +195,31 @@ fun OsmStaticMap(
                         end = Offset(bx, by),
                         strokeWidth = 3.5.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 9f)),
+                    )
+                }
+            }
+            // Les formes du GeoJSON, sous les épingles : une ligne pleine, une aire
+            // fermée et teintée.
+            shapes.forEach { shape ->
+                if (shape.points.size < 2) return@forEach
+                val path = androidx.compose.ui.graphics.Path()
+                shape.points.forEachIndexed { index, point ->
+                    val (x, y) = view.pixelOf(point.latitude, point.longitude)
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                if (shape.area) {
+                    path.close()
+                    drawPath(path, color = theme.accent.copy(alpha = 0.16f))
+                    drawPath(
+                        path,
+                        color = theme.accent,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+                    )
+                } else {
+                    drawPath(
+                        path,
+                        color = theme.accent,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()),
                     )
                 }
             }

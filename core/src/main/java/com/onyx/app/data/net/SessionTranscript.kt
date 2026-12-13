@@ -138,8 +138,12 @@ class SessionTranscript(
         }
     }
 
-    /** Un appel stocké : son nom et ses arguments, déjà lus comme du JSON quand ils s'y prêtent. */
-    data class StoredCall(val name: String, val arguments: JsonElement?)
+    /**
+     * Un appel stocké : son nom et ses arguments, déjà lus comme du JSON quand
+     * ils s'y prêtent, et son id quand l'hôte le donne (Hermes 1.0 : c'est par
+     * lui que la ligne `tool` se rattache, 1.3.127, amont `52a5ff4`).
+     */
+    data class StoredCall(val name: String, val arguments: JsonElement?, val id: String? = null)
 
     /**
      * Une ligne de la session telle que l'hôte la tient : le rôle, le texte, et — ce que
@@ -155,6 +159,8 @@ class SessionTranscript(
         val displayKind: String? = null,
         val toolCalls: List<StoredCall> = emptyList(),
         val toolName: String? = null,
+        /** L'id de l'appel auquel une ligne `tool` répond (Hermes 1.0 ne donne que lui et la réponse). */
+        val toolCallId: String? = null,
     )
 
     companion object {
@@ -201,6 +207,7 @@ class SessionTranscript(
                     displayKind = textOf(row["display_kind"]),
                     toolCalls = callsOf(row["tool_calls"]),
                     toolName = textOf(row["tool_name"]) ?: textOf(row["name"]),
+                    toolCallId = textOf(row["tool_call_id"]),
                 )
             }
         }
@@ -248,7 +255,10 @@ class SessionTranscript(
                             val (name, arguments) = unwrapped(call.name, call.arguments)
                             if (name.isBlank()) return@mapNotNull null
                             ToolActivity(
-                                id = "stored-call-$index-$name",
+                                // L'id de l'appel quand l'hôte le donne : c'est lui que la
+                                // ligne `tool` d'Hermes 1.0 nomme (`tool_call_id`), et par lui
+                                // que sa réponse la rejoint (1.3.127, amont `52a5ff4`).
+                                id = call.id ?: "stored-call-$index-$name",
                                 name = name,
                                 status = ToolStatus.COMPLETED,
                                 args = ToolActivity.args(name, arguments),
@@ -286,7 +296,14 @@ class SessionTranscript(
                         val lastIndex = out.indexOfLast { it.role == Role.ASSISTANT }
                         if (lastIndex < 0) return@forEachIndexed
                         val message = out[lastIndex]
-                        val target = message.tools.indexOfFirst {
+                        // Par l'id d'abord (Hermes 1.0 : la ligne ne porte que lui et sa
+                        // réponse, sans nom) ; à défaut, dans l'ordre, le nom d'abord quand
+                        // la ligne le porte — le repli d'avant 1.3.127.
+                        val target = row.toolCallId?.let { callId ->
+                            message.tools.indexOfFirst { it.id == callId && it.output == null }
+                                .takeIf { it >= 0 }
+                                ?: message.tools.indexOfFirst { it.id == callId }
+                        } ?: message.tools.indexOfFirst {
                             it.output == null && (row.toolName == null || it.name == row.toolName)
                         }.takeIf { it >= 0 }
                             ?: message.tools.indexOfFirst { it.output == null }
@@ -340,7 +357,7 @@ class SessionTranscript(
                     null -> null
                     else -> raw
                 }
-                StoredCall(name = name, arguments = arguments)
+                StoredCall(name = name, arguments = arguments, id = textOf(call["id"]))
             }
         }
 

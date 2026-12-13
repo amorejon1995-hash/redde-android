@@ -509,6 +509,7 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/chat/TranscriptExport.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/VideoPlayerScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/ApprovalCard.kt",
+                "app/src/main/java/com/onyx/app/ui/chat/components/CookingScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/BranchFromHereAlert.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/ChatActionSheet.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/ContextCard.kt",
@@ -516,6 +517,8 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/chat/components/InterruptCards.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/LinkPreviewCard.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/MarkdownText.kt",
+                "app/src/main/java/com/onyx/app/ui/chat/components/McpAppView.kt",
+                "app/src/main/java/com/onyx/app/ui/chat/components/WebBlocks.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/MentionSuggestions.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/MessageRow.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/OnyxComposer.kt",
@@ -604,6 +607,12 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/waiting/WaitingScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/work/WorkScreen.kt",
                 "app/src/main/java/com/onyx/app/widget/R6Widgets.kt",
+            ),
+            // **1.3.127 (R8)** : l'Inbox — le courrier lu par le plugin, ses piles,
+            // ses fils et un message entier.
+            "Courrier (1.3.127)" to listOf(
+                "app/src/main/java/com/onyx/app/ui/inbox/InboxScreen.kt",
+                "app/src/main/java/com/onyx/app/ui/inbox/InboxViewModel.kt",
             ),
             "Kanban" to listOf(
                 "app/src/main/java/com/onyx/app/ui/kanban/KanbanScreen.kt",

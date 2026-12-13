@@ -404,12 +404,32 @@ fun ChatScreen(
      * accessibility label announces "Expand the list".
      */
     sidebarToggle: (@Composable () -> Unit)? = null,
+    /**
+     * **MCP Apps (1.3.127)**: the tool screens under this thread's answers, and
+     * their channel to the plugin. `null` — a thread that cannot carry them
+     * (a group room has its own screen) — draws none.
+     */
+    mcpApps: com.onyx.app.push.McpAppsModel? = null,
     modifier: Modifier = Modifier,
 ) {
     // **The screen body no longer reads the live state.** See [ChatScreenState]: it carries only
     // what does not move from one token to the next, so that text publication (33 times per
     // second) no longer recomposes anything but the thread, and not the 2,200 lines of this screen.
     val state by remember { derivedStateOf { ChatScreenState.of(stateFlow.value) } }
+    // **MCP Apps (1.3.127)** : les écrans sous les réponses se rattachent quand le
+    // fil gagne des étapes `mcp__` — le modèle tient la règle (rien ne se relit
+    // sans étape nouvelle) ; l'effet ne fait que lui passer le fil tel qu'il est.
+    val mcpStepCount = stateFlow.value.messages.sumOf { message ->
+        message.tools.count { it.name.startsWith(com.onyx.app.data.model.McpApp.PREFIX) }
+    }
+    LaunchedEffect(mcpApps, stateFlow.value.conversationId, stateFlow.value.serverSessionId, mcpStepCount) {
+        mcpApps?.refresh(
+            messages = stateFlow.value.messages,
+            server = stateFlow.value.server,
+            session = stateFlow.value.serverSessionId,
+            profile = stateFlow.value.botProfile?.takeIf { it.isNotBlank() } ?: "default",
+        )
+    }
     // "Shown in the header and the message box": one name, everywhere.
     val agentName = assistantName.ifBlank { state.server.displayName }
     // The thread header is a deliberate addition (the reference app has none): the face and name of who
@@ -1414,6 +1434,20 @@ fun ChatScreen(
                             // the start of each gesture — a jolt at the exact moment the finger leaves.
                             readingUp = isLive && readingUp,
                         )
+                        // **MCP Apps (1.3.127)** : les écrans des outils de cette
+                        // réponse, sous elle, comme la référence les montre.
+                        if (mcpApps != null && !message.isUser) {
+                            val under = mcpApps.attachments[message.id]
+                            if (!under.isNullOrEmpty()) {
+                                under.forEach { call ->
+                                    com.onyx.app.ui.chat.components.McpAppView(
+                                        model = mcpApps,
+                                        call = call,
+                                        profile = state.botProfile?.takeIf { it.isNotBlank() } ?: "default",
+                                    )
+                                }
+                            }
+                        }
                         // **The way out of a conversation the server can no longer read.**
                         //
                         // The gateway's « grown too large » refusal arrives as an ordinary

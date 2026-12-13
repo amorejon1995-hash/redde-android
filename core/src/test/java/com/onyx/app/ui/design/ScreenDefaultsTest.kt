@@ -64,6 +64,9 @@ class ScreenDefaultsTest {
         // l'état de prise en main), et le fond ne peut pas être la matière de l'app — une page
         // web se regarde sur du noir, comme une photo plein écran.
         "ui/browser/BrowserScreen.kt" to "Visionneuse plein écran : barre propre (fermer / état de conduite / adresse), pas une barre de page.",
+        // Amendement 1.3.127 (2026-12-13) : le mode cuisson est une scène plein écran dans sa
+        // fenêtre (fermer / étape), pas une page — comme la scène vocale.
+        "ui/chat/components/CookingScreen.kt" to "Mode cuisson : barre de scène propre (fermer / étape), plein écran dans sa fenêtre.",
     )
 
     /** Les écrans dont le fond n'est pas une page, avec la raison — une seule règle par famille. */
@@ -76,6 +79,8 @@ class ScreenDefaultsTest {
         "ui/settings/LogsScreen.kt" to "Journal : un défilement de texte brut, sur le fond système (épinglé par le verrou de parité des formulaires).",
         "ui/calls/IncomingCallScreen.kt" to "Appel entrant : surface de scène plein écran, le fond du fil derrière, pas une page.",
         "ui/browser/BrowserScreen.kt" to "Visionneuse : la page est l'image, le noir autour est son letterbox — pas la matière de l'app.",
+        // Amendement 1.3.127 (2026-12-13) : même raison que son en-tête — une scène, pas une page.
+        "ui/chat/components/CookingScreen.kt" to "Mode cuisson : surface de scène plein écran dans sa fenêtre, écran gardé éveillé, pas une page.",
     )
 
     /**

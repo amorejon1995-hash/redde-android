@@ -23,8 +23,11 @@ object OnyxLanguage {
     /** Anglais, quelle que soit la langue d'Android. */
     const val ENGLISH = "en"
 
-    /** Les trois choix offerts, dans l'ordre où la feuille les montre. */
-    val choices = listOf(SYSTEM, FRENCH, ENGLISH)
+    /** Espagnol, quelle que soit la langue d'Android (1.3.127). */
+    const val SPANISH = "es"
+
+    /** Les choix offerts, dans l'ordre où la feuille les montre. */
+    val choices = listOf(SYSTEM, FRENCH, ENGLISH, SPANISH)
 
     /** Le choix enregistré ; « Système » tant qu'aucun autre n'a été fait. */
     @Volatile
@@ -42,6 +45,7 @@ object OnyxLanguage {
         get() = when (choice) {
             FRENCH -> Locale.FRENCH
             ENGLISH -> Locale.ENGLISH
+            SPANISH -> Locale.forLanguageTag("es")
             else -> Locale.getDefault()
         }
 
@@ -55,6 +59,7 @@ object OnyxLanguage {
     fun label(choice: String = this.choice): String = when (normalize(choice)) {
         FRENCH -> "Français"
         ENGLISH -> "English"
+        SPANISH -> "Español"
         else -> "System"
     }
 

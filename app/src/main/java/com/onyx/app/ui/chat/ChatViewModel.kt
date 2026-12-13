@@ -1708,7 +1708,22 @@ class ChatViewModel(
         val history = current.messages
             .filter { it.error == null && it.text.isNotBlank() }
             .map { ChatTurn(role = it.role, text = it.text) }
-        appendTurn(text = clean, history = history, clearInput = clearInput, modelOverride = modelOverride)
+        // **1.3.127 — the turn's notes**: what the tool screens show (MCP Apps,
+        // kept by their bridge and taken once) and what Redde can draw
+        // (VisualsNote, when the words ask for a drawing) ride the **sent** text,
+        // never the bubble — the CardNote pattern, by the same door.
+        val screens = com.onyx.app.push.McpAppContexts.take(conversationId)
+        val suffix = buildString {
+            if (screens != null) append(com.onyx.app.data.model.McpAppNote.note(screens))
+            if (com.onyx.app.data.model.VisualsNote.asks(clean)) append(com.onyx.app.data.model.VisualsNote.note)
+        }
+        appendTurn(
+            text = clean + suffix,
+            history = history,
+            clearInput = clearInput,
+            modelOverride = modelOverride,
+            displayText = if (suffix.isEmpty()) null else clean,
+        )
     }
 
     /**

@@ -44,8 +44,10 @@ class CapabilitiesDuplicateRemovedTest {
             SidebarDestinations.onyxOrder,
         )
         assertEquals(
-            "aucune autre tuile n'a bougé",
-            listOf("CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED") + SidebarDestinations.onyxOrder,
+            // **Amendement 1.3.127 (R8)** : l'Inbox rejoint la grille, en tête — c'est
+            // le seul ajout ; aucune autre tuile n'a bougé.
+            "aucune autre tuile n'a bougé, l'Inbox en tête depuis 1.3.127",
+            listOf("INBOX", "CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED") + SidebarDestinations.onyxOrder,
             SidebarDestinations.tiles.map { it.id },
         )
     }

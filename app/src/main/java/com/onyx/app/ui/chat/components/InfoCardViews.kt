@@ -248,6 +248,21 @@ internal fun RecipeCardView(card: ReplyCard.Recipe, whole: ReplyCard, answer: Ca
     val answered = CardAnswers.said[key]
     var servings by remember(card) { mutableStateOf(card.servings ?: 1) }
     val scale = if (card.servings != null && card.servings!! > 0) servings.toDouble() / card.servings!! else 1.0
+    // **1.3.127 — les unités et le mode cuisson** : le système propre de la recette,
+    // celui que la personne choisit, et la ligne d'un ingrédient dans ce système-là
+    // (converti seulement quand il diffère du sien ; sinon seulement échelonné).
+    val ownUnits = remember(card) { com.onyx.app.data.model.RecipeUnits.unitsOf(card) }
+    var pickedUnits by remember(card) { mutableStateOf<com.onyx.app.data.model.RecipeUnits.Units?>(null) }
+    val units = pickedUnits ?: ownUnits
+    val converting = units != null && units != ownUnits
+    var cooking by remember(card) { mutableStateOf(false) }
+    val lineOf: (ReplyCard.Recipe.Ingredient) -> String = { ingredient ->
+        if (converting) {
+            ingredientLine(com.onyx.app.data.model.RecipeUnits.converted(ingredient, scale, units!!), 1.0)
+        } else {
+            ingredientLine(ingredient, scale)
+        }
+    }
     val ticksKey = "$key#ingredients"
     val ticked: Set<Int> = CardAnswers.ticks[ticksKey]?.toSet() ?: emptySet()
 
@@ -280,6 +295,29 @@ internal fun RecipeCardView(card: ReplyCard.Recipe, whole: ReplyCard, answer: Ca
                     StepperButton2(symbol = Symbols.MinusCircle, enabled = servings > 1) { servings-- }
                     BasicText(text = "$servings", localize = false, style = theme.footnote.copy(fontWeight = FontWeight.Bold))
                     StepperButton2(symbol = Symbols.PlusCircle, enabled = servings < 100) { servings++ }
+                }
+            }
+            if (ownUnits != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BasicText(text = "Units", style = theme.footnote.copy(color = theme.secondaryText))
+                    BasicText(
+                        text = "US",
+                        localize = false,
+                        style = theme.footnote.copy(
+                            fontWeight = if (units == com.onyx.app.data.model.RecipeUnits.Units.US) FontWeight.Bold else FontWeight.Normal,
+                            color = if (units == com.onyx.app.data.model.RecipeUnits.Units.US) theme.accent else theme.secondaryText,
+                        ),
+                        modifier = Modifier.onyxClickable { pickedUnits = com.onyx.app.data.model.RecipeUnits.Units.US },
+                    )
+                    BasicText(
+                        text = "Metric",
+                        localize = false,
+                        style = theme.footnote.copy(
+                            fontWeight = if (units == com.onyx.app.data.model.RecipeUnits.Units.METRIC) FontWeight.Bold else FontWeight.Normal,
+                            color = if (units == com.onyx.app.data.model.RecipeUnits.Units.METRIC) theme.accent else theme.secondaryText,
+                        ),
+                        modifier = Modifier.onyxClickable { pickedUnits = com.onyx.app.data.model.RecipeUnits.Units.METRIC },
+                    )
                 }
             }
             if (card.ingredients.isNotEmpty()) {
@@ -315,7 +353,7 @@ internal fun RecipeCardView(card: ReplyCard.Recipe, whole: ReplyCard, answer: Ca
                             size = 17.dp,
                         )
                         BasicText(
-                            text = ingredientLine(ingredient, scale),
+                            text = lineOf(ingredient),
                             localize = false,
                             style = theme.subheadline.copy(color = if (on) theme.secondaryText else theme.textColor),
                         )
@@ -332,7 +370,12 @@ internal fun RecipeCardView(card: ReplyCard.Recipe, whole: ReplyCard, answer: Ca
                             style = theme.footnote.copy(fontWeight = FontWeight.Bold, color = theme.accent),
                             modifier = Modifier.width(16.dp),
                         )
-                        BasicText(text = step, localize = false, style = theme.subheadline, modifier = Modifier.weight(1f))
+                        BasicText(
+                            text = if (converting) com.onyx.app.data.model.RecipeUnits.convertedStep(step, units!!) else step,
+                            localize = false,
+                            style = theme.subheadline,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
@@ -355,6 +398,34 @@ internal fun RecipeCardView(card: ReplyCard.Recipe, whole: ReplyCard, answer: Ca
                 BasicText(text = it, localize = false, style = theme.caption.copy(color = theme.secondaryText))
             }
         }
+        if (card.steps.isNotEmpty()) {
+            BasicText(
+                text = OnyxLocalization["Start Cooking"],
+                style = theme.footnote.copy(fontWeight = FontWeight.SemiBold, color = theme.accent),
+                modifier = Modifier.padding(start = 6.dp).onyxClickable { cooking = true },
+            )
+        }
+        if (cooking) {
+            CookingScreen(
+                card = card.copy(
+                    servings = servings,
+                    ingredients = card.ingredients.map { ingredient ->
+                        if (units != null) {
+                            com.onyx.app.data.model.RecipeUnits.converted(ingredient, scale, units)
+                        } else {
+                            ingredient.copy(
+                                amount = ingredient.amount?.times(scale),
+                                upTo = ingredient.upTo?.times(scale),
+                            )
+                        }
+                    },
+                    steps = card.steps.map { step ->
+                        if (converting) com.onyx.app.data.model.RecipeUnits.convertedStep(step, units!!) else step
+                    },
+                ),
+                onClose = { cooking = false },
+            )
+        }
         if (answered != null) {
             val chip = RecipeFollowUp.askedIn(answered)
             AnsweredLine(
@@ -365,7 +436,7 @@ internal fun RecipeCardView(card: ReplyCard.Recipe, whole: ReplyCard, answer: Ca
             CardChipsRow {
                 RecipeFollowUp.entries.forEach { chip ->
                     CardChip(title = chip.title, enabled = !busy) {
-                        val lines = card.ingredients.map { ingredientLine(it, scale) }
+                        val lines = card.ingredients.map { lineOf(it) }
                         val (shown, said) = RecipeWords.ask(chip, card, servings, lines)
                         answer(whole, shown, said)
                     }

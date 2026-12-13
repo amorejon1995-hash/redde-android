@@ -122,12 +122,48 @@ fun MarkdownText(
             // entière, se rend comme une page — scellé, sans rien charger du
             // dehors ; un fragment HTML reste du code, avec le bouton qui le
             // dessine. Pendant le flux, le bloc reste du code, comme les autres.
+            // **1.3.127 — les blocs web vivants** : un composant React qui tient seul
+            // se dessine en direct, et une page qui nomme une bibliothèque que Redde
+            // porte se dessine avec les copies de l'app — avant le routage des
+            // designs, qui garde son sceau pour tout le reste.
+            val artifact = if (block.code != null && !trailing &&
+                com.onyx.app.data.model.ReactArtifact.isDrawable(block.language, block.code.orEmpty())
+            ) {
+                block.code.orEmpty()
+            } else {
+                null
+            }
+            val livePage = if (block.code != null && !trailing &&
+                block.language?.lowercase() in setOf("html", "htm", "xhtml") &&
+                com.onyx.app.data.model.WebLibraries.usesLibrary(block.code.orEmpty())
+            ) {
+                block.code.orEmpty()
+            } else {
+                null
+            }
             val design = if (block.code != null && !trailing) {
                 com.onyx.app.data.model.DesignDoc.opensDrawn(block.language, block.code.orEmpty())
             } else {
                 null
             }
+            // **1.3.127** : une clôture `recipe` devient la carte de recette (avec son
+            // mode cuisson), une clôture `geojson` la carte des lieux et des tracés —
+            // comme la référence les route, avant le dessin des pages.
+            val recipeCard = if (block.code != null && !trailing && block.language?.lowercase() == "recipe") {
+                com.onyx.app.data.model.RecipeBlock.card(block.code.orEmpty())
+            } else {
+                null
+            }
+            val geoCard = if (block.code != null && !trailing && block.language?.lowercase() == "geojson") {
+                com.onyx.app.data.model.GeoJson.map(block.code.orEmpty())
+            } else {
+                null
+            }
             when {
+                artifact != null -> ArtifactBlock(code = artifact)
+                livePage != null -> LivePageBlock(html = livePage)
+                recipeCard != null -> ReplyCardsView(cards = listOf(recipeCard))
+                geoCard != null -> ReplyCardsView(cards = listOf(geoCard))
                 design == true -> com.onyx.app.ui.rich.AgentPageBlock(
                     html = com.onyx.app.data.model.DesignDoc.pageForBlock(block.language, block.code.orEmpty()),
                 )

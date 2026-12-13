@@ -12,12 +12,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +88,7 @@ fun TodayScreen(
                 style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
             )
         }
+        UpNextSection(viewModel = viewModel, state = state)
         BasicText(
             OnyxLocalization["Due Today"],
             style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.secondaryText),
@@ -143,6 +151,78 @@ fun TodayScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * **Up Next** (1.3.127): the device calendar's next event on Today, as the
+ * reference shows it — the fold is [com.onyx.app.data.model.UpNext]'s; this
+ * section only reads the device (with its permission, asked for where the
+ * section would stand) and draws the rows.
+ */
+@Composable
+private fun UpNextSection(viewModel: TodayViewModel, state: TodayViewModel.UiState) {
+    val theme = LocalOnyxTheme.current
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(DeviceCalendar.granted(context)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (ok) viewModel.setDeviceEvents(DeviceCalendar.today(context))
+    }
+    LaunchedEffect(granted) {
+        if (granted) viewModel.setDeviceEvents(DeviceCalendar.today(context))
+    }
+    if (!granted) {
+        BasicText(
+            OnyxLocalization["Show your calendar here"],
+            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = theme.accent),
+            modifier = Modifier.onyxClickable { launcher.launch(Manifest.permission.READ_CALENDAR) },
+        )
+        return
+    }
+    if (state.upNextShown.isEmpty() && state.upNextLater.isEmpty()) return
+    BasicText(
+        OnyxLocalization["Up Next"],
+        style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.secondaryText),
+    )
+    state.upNextShown.forEach { event -> UpNextRow(event) }
+    if (state.upNextLater.isNotEmpty()) {
+        var expanded by remember { mutableStateOf(false) }
+        if (expanded) {
+            state.upNextLater.forEach { event -> UpNextRow(event) }
+        } else {
+            BasicText(
+                OnyxLocalization.format("%1\$d more", state.upNextLater.size),
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = theme.accent),
+                modifier = Modifier.onyxClickable { expanded = true },
+            )
+        }
+    }
+}
+
+@Composable
+private fun UpNextRow(event: com.onyx.app.data.model.UpNext.Event) {
+    val theme = LocalOnyxTheme.current
+    val now = System.currentTimeMillis()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(OnyxSpace.FormCorner))
+            .background(theme.surfaceColor)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        BasicText(
+            event.title,
+            localize = false,
+            style = TextStyle(fontSize = 15.sp, color = theme.primaryText),
+        )
+        BasicText(
+            com.onyx.app.data.model.UpNext.pill(event, now) +
+                (event.location?.let { " · $it" } ?: ""),
+            localize = false,
+            style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
+        )
     }
 }
 

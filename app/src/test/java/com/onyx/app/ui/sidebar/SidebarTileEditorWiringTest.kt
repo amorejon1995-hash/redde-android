@@ -238,7 +238,8 @@ class SidebarTileEditorWiringTest {
             app.contains("onSetTileLayout = { ids -> scope.launch { settingsRepo.setSidebarTiles(ids) } }"),
         )
         assertTrue("« Réinitialiser » repose les six", tiles.contains("SidebarTileLayout.defaultIds"))
-        assertEquals("la grille d'origine fait six tuiles", 6, SidebarTileLayout.defaultIds.size)
+        // Amendement 1.3.127 (2026-12-13) : la grille d'origine fait **sept** tuiles (l'Inbox).
+        assertEquals("la grille d'origine fait sept tuiles", 7, SidebarTileLayout.defaultIds.size)
     }
 
     @Test

@@ -261,6 +261,12 @@ object OnyxLocalization {
     // et les phrases de l'écran de verrouillage passent en dernier.
     private val french = onyxSharedFrench + criticalFrench + onyxAdditionalFrench + onyxSettingsFrench + onyxCommonFrench + onyxRemainingFrench + onyxSetupTerminalFrench + onyxCardsFrench + onyxLockFrench + onyxToolsFrench + onyxToolsPageFrench + onyxLanguageFrench + onyxCodeFrench + onyxTabsFrench + onyxMenuSheetFrench + onyxCapabilitiesFrench + onyxInsightsFrench + onyxOrganisationFrench + onyxLedgerFrench + onyxSidebarTilesFrench + onyxSlashFrench + onyxBotsFrench + onyxProbeFrench + onyxVaultFrench + onyxHandoffFrench + onyxRecordFrench + onyxBriefingsFrench
 
+    // L'espagnol (1.3.127) : les surfaces principales d'abord — navigation, actions
+    // courantes, Today, le chat, et les surfaces neuves de la tranche (Inbox, Coming Up,
+    // cuisine, Up Next). Le reste retombe sur l'anglais, comme le français le fait pour
+    // ses clés absentes ; les motifs regex restent français seulement, déclarés.
+    private val spanish = onyxSpanishMain + onyxSpanishSurfaces
+
     // **Les motifs de `onyxMissingFrenchPatterns` passent EN DERNIER** : ce sont les formes les
     // plus larges (« Delete … ? »), et le dictionnaire — qui a ses propres motifs, plus précis —
     // doit avoir la parole avant eux. L'inverse casserait « Delete “Rapport du lundi”? », dont le
@@ -535,6 +541,10 @@ object OnyxLocalization {
     fun isFrench(locale: Locale = OnyxLanguage.preferred): Boolean =
         locale.language.equals("fr", ignoreCase = true)
 
+    /** L'app parle-t-elle espagnol ? (1.3.127 : le choix « Español », ou un Android en espagnol.) */
+    fun isSpanish(locale: Locale = OnyxLanguage.preferred): Boolean =
+        locale.language.equals("es", ignoreCase = true)
+
     /**
      * Traduit un texte fait de plusieurs lignes, chacune séparément.
      *
@@ -580,6 +590,10 @@ object OnyxLocalization {
         // la chaîne est rendue telle quelle. Coût du chemin complet sur une réponse de 15 000
         // caractères : mesuré par `TextPathCostTest`.
         if (key.length > LabelCeiling || key.indexOf('\n') >= 0) return key
+        if (locale.language.equals("es", ignoreCase = true)) {
+            spanish[key]?.let { return it }
+            return english[key] ?: onyxEnglishFromFrench[key] ?: key
+        }
         if (!locale.language.equals("fr", ignoreCase = true)) return english[key] ?: onyxEnglishFromFrench[key] ?: key
         french[key]?.let { return it }
         english[key]?.let { return it }

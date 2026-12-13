@@ -389,7 +389,13 @@ fun MessageRow(
             // La de una llamada descolgada (R7) también: el agente la lee, la persona no.
             com.onyx.app.data.model.RoutineNote.strip(
                 com.onyx.app.data.model.CallNote.strip(
-                    com.onyx.app.data.model.CardNote.strip(message.text),
+                    com.onyx.app.data.model.CardNote.strip(
+                        // **1.3.127** : les notes des écrans (MCP Apps) et des dessins
+                        // (VisualsNote) partent avec le message, jamais sous ses yeux.
+                        com.onyx.app.data.model.McpAppNote.strip(
+                            com.onyx.app.data.model.VisualsNote.strip(message.text),
+                        ),
+                    ),
                 ),
             )
         } else {

@@ -1090,8 +1090,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         const val LEGACY_FIXED_SPEECH_LOCALE = "fr-FR"
 
         /** The default recognition language: the interface's. */
-        fun defaultSpeechLocale(): String =
-            if (com.onyx.app.localization.OnyxLocalization.isFrench()) "fr-FR" else "en-US"
+        fun defaultSpeechLocale(): String = when {
+            com.onyx.app.localization.OnyxLocalization.isFrench() -> "fr-FR"
+            // 1.3.127 : l'espagnol de l'interface est aussi sa langue de dictée.
+            com.onyx.app.localization.OnyxLocalization.isSpanish() -> "es-ES"
+            else -> "en-US"
+        }
 
         /** The offered reply languages; the first empty entry means "automatic". */
         val REPLY_LANGUAGES = listOf(

@@ -127,7 +127,7 @@ class HermesServeChat(
 
             // Au rattachement, on reprend la session **du tour** : c'est elle que l'hôte tient
             // ouverte, et c'est la seule d'où la réponse peut sortir.
-            val session = openSession(
+            var session = openSession(
                 request,
                 if (reattaching) runningStored else storedSessionId,
                 reattaching,
@@ -156,15 +156,38 @@ class HermesServeChat(
                 // texte part quand même.
                 attachImages(request, session.runtime)?.let { send(TurnEvent.Status(it)) }
 
-                val submit = link.call(
-                    "prompt.submit",
-                    buildJsonObject {
-                        put("session_id", session.runtime)
-                        put("text", promptText(request))
-                        put("submission_id", submissionId)
-                    },
-                    PROMPT_TIMEOUT_MS,
-                )
+                val submit = try {
+                    link.call(
+                        "prompt.submit",
+                        buildJsonObject {
+                            put("session_id", session.runtime)
+                            put("text", promptText(request))
+                            put("submission_id", submissionId)
+                        },
+                        PROMPT_TIMEOUT_MS,
+                    )
+                } catch (error: TransportError.Rpc) {
+                    // **Le refus d'abonnement se répare en reprenant le chat** (1.3.127,
+                    // amont `0f3240b`) : l'hôte a perdu la trace de ce chat sur cette
+                    // connexion (`data.field = subscription`). On jette l'id d'exécution
+                    // en cache, on reprend la session — `session.resume` la ré-abonne —
+                    // et on renvoie la même demande, **une fois**, sous le même
+                    // `submission_id` : l'hôte déduplique, le tour ne part pas deux fois.
+                    // Un `permission_denied` nu, sans l'étiquette, est laissé tel quel.
+                    if (!error.isSubscriptionRefusal) throw error
+                    session = openSession(request, session.stored)
+                    runtime = session.runtime
+                    onRuntimeSessionId?.invoke(session.runtime)
+                    link.call(
+                        "prompt.submit",
+                        buildJsonObject {
+                            put("session_id", session.runtime)
+                            put("text", promptText(request))
+                            put("submission_id", submissionId)
+                        },
+                        PROMPT_TIMEOUT_MS,
+                    )
+                }
                 // La question est partie : un retour arrière ne la rejouera plus.
                 submitted = true
                 if (submit.asObject()?.str("status") == "queued") {

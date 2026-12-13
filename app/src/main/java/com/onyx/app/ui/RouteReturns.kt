@@ -699,6 +699,14 @@ object TableDesRetours {
             support = SUPPORT_BRANCHE,
         ),
         RetourRoute(
+            route = "INBOX",
+            ecran = "l'Inbox",
+            nature = NatureRetour.PILE,
+            declaration = "onBack = { if (!navBack()) navTo(Route.CHAT.name) }",
+            repli = "CHAT",
+            support = SUPPORT_BRANCHE,
+        ),
+        RetourRoute(
             route = "LEDGER",
             ecran = "le Relevé de l'agent",
             nature = NatureRetour.PILE,

@@ -20,9 +20,9 @@ import org.junit.Test
  *
  * > Inbox · Scheduled · Insights · Capabilities · Plugins · Config · Archived
  *
- * Onyx est un sur-ensemble : sa grille suit **le même ordre** (Inbox excepté, faute de fonction
- * réelle) et porte **les mêmes mots**, traduits un pour un — puis, sous un intitulé « Onyx », ses
- * fonctions propres, intactes.
+ * Onyx est un sur-ensemble : sa grille suit **le même ordre** (Inbox en tête depuis 1.3.127,
+ * où le courrier est devenu une fonction réelle) et porte **les mêmes mots**, traduits un pour
+ * un — puis, sous un intitulé « Onyx », ses fonctions propres, intactes.
  *
  * | Section de la référence | Tuile d'Onyx | Mot (FR) | Écran réel |
  * |---|---|---|---|
@@ -32,7 +32,7 @@ import org.junit.Test
  * | Plugins     | `TOOLS`        | Greffons       | `ToolsScreen` (le plus proche réel) |
  * | Config      | `GATEWAY`      | Configuration  | `GatewayScreen` |
  * | Archived    | `ARCHIVED`     | Archives       | `ArchivedScreen` (**créé ici**) |
- * | Inbox       | **aucune**     | —              | **écartée** — pas de boîte de réception chez Onyx |
+ * | Inbox       | `INBOX`        | Courrier       | `InboxScreen` (**portée en 1.3.127, R8**) |
  *
  * Et ce qui est **propre à Onyx**, sous l'intitulé « Onyx » : `FILES`, `MODELS`, `KANBAN`, `CODE`
  * — **quatre** tuiles depuis le retrait de `SKILLS` (doublon de `CAPABILITIES`). Rien d'autre n'est
@@ -45,6 +45,8 @@ class ReferenceNavigationAlignmentTest {
 
     /** Les sections de la référence qu'Onyx sert **au même endroit** (la grille), et leur mot. */
     private val sectionsPartagees = listOf(
+        // **Amendement 1.3.127 (R8)** : l'Inbox est partagée elle aussi — portée ce jour-là.
+        Triple("Inbox", "INBOX", "Inbox"),
         Triple("Scheduled", "CRON", "Scheduled"),
         Triple("Insights", "INSIGHTS", "Insights"),
         Triple("Capabilities", "CAPABILITIES", "Capabilities"),
@@ -56,8 +58,8 @@ class ReferenceNavigationAlignmentTest {
         Triple("Archived", "ARCHIVED", "Archives"),
     )
 
-    /** L'ordre de la référence, Inbox excepté : c'est celui qu'Onyx doit tenir. */
-    private val ordreDeLaReference = listOf("CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED")
+    /** L'ordre de la référence : c'est celui qu'Onyx doit tenir (Inbox en tête depuis 1.3.127). */
+    private val ordreDeLaReference = listOf("INBOX", "CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED")
 
     /** Les tuiles qu'Onyx a **en plus** — la référence ne les porte pas. */
     private val sectionsPropresaOnyx = listOf("FILES", "MODELS", "KANBAN", "CODE", "VAULT")
@@ -85,7 +87,7 @@ class ReferenceNavigationAlignmentTest {
     }
 
     @Test
-    fun `l ordre de la reference est tenu, Inbox excepte`() {
+    fun `l ordre de la reference est tenu, Inbox en tete`() {
         // C'est l'exigence « même ordre » : le groupe de la référence suit celui de la référence,
         // section par section, et un test le compare à la liste figée.
         assertEquals(ordreDeLaReference, SidebarDestinations.referenceOrder)
@@ -111,19 +113,18 @@ class ReferenceNavigationAlignmentTest {
     }
 
     @Test
-    fun `Inbox n a pas de destination et n est pas une coquille`() {
-        // La référence montre *ce que les tâches suivies ont rapporté*. Onyx n'a **aucune** boîte de
-        // réception inter-conversations : on le dit, et on ne dessine pas une tuile qui promet dans
-        // le vide.
-        assertTrue("l'écart est documenté", SidebarDestinations.absentFromReference.containsKey("Inbox"))
-        assertFalse(
-            "« Inbox » n'a pas de route : aucune tuile ne doit le promettre",
-            tiles.any { it.label.equals("Inbox", ignoreCase = true) || it.id == "INBOX" },
+    fun `Inbox a sa destination depuis 1 3 127, et aucune section n est absente`() {
+        // **Amendement 1.3.127 (R8)** : le courrier est une surface réelle (le plugin le
+        // lit, `InboxScreen` le montre) — la tuile est portée, première, avec sa route,
+        // et plus aucune section de la référence n'est écartée.
+        assertTrue("la tuile Inbox est portée", tiles.any { it.id == "INBOX" && it.label == "Inbox" })
+        assertTrue(
+            "la route de l'Inbox est construite par le volet",
+            app.contains("Route.INBOX.name ->"),
         )
-        // Le reste des sections de la référence, lui, a bien sa tuile (aucune autre absente).
         assertEquals(
-            "aucune section de la référence n'est absente de Redde hors Inbox",
-            setOf("Inbox"),
+            "aucune section de la référence n'est absente de Redde",
+            emptySet<String>(),
             SidebarDestinations.absentFromReference.keys,
         )
     }
@@ -182,8 +183,8 @@ class ReferenceNavigationAlignmentTest {
             "la grille ne porte plus d'intitulé de groupe",
             sidebar.contains("SidebarDestinations.ONYX_GROUP_LABEL"),
         )
-        assertEquals("les six tuiles de la référence", 6, SidebarDestinations.referenceTiles.size)
-        // La grille par défaut, ce sont **ces six tuiles-là**, dans cet ordre.
+        assertEquals("les sept tuiles de la référence", 7, SidebarDestinations.referenceTiles.size)
+        // La grille par défaut, ce sont **ces sept tuiles-là**, dans cet ordre.
         assertEquals(
             "la grille par défaut est celle de la référence",
             SidebarDestinations.referenceOrder,

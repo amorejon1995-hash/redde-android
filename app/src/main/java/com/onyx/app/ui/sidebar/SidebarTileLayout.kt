@@ -16,7 +16,7 @@ package com.onyx.app.ui.sidebar
  *   ([additionRefusal]). **Jamais de troncature silencieuse** : la grille ne rogne pas une liste,
  *   elle refuse et elle le dit.
  * - **Rien ne disparaît** : une tuile retirée reste dans [library] et se remet en un appui.
- * - **La valeur par défaut, ce sont les six actuelles** ([defaultIds]) : une clé absente — ou
+ * - **La valeur par défaut, ce sont les sept actuelles (six avant 1.3.127)** ([defaultIds]) : une clé absente — ou
  *   inconnue d'une version antérieure — rend la grille d'origine, jamais une grille vide.
  * - **Un réglage déjà stocké n'est pas invalidé** : [parse] garde les identifiants qu'il connaît,
  *   dans l'ordre où ils ont été enregistrés, ignore ce qu'il ne connaît pas, et ne complète la

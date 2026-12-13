@@ -58,9 +58,16 @@ data class GoalsUiState(
 class GoalsViewModel(
     private val config: ServerConfig,
     private val cache: GoalListCache,
+    /**
+     * **1.3.127 (8760ca6)** — the entry the plugin is asked on: on an entry that is
+     * not itself a Hermes, the plugin lives on the person's Hermes (resolved by
+     * `PluginHermes` at the construction site). The board and the job stay on
+     * [config] — they are the Dashboard's own surfaces.
+     */
+    pluginConfig: ServerConfig = config,
 ) : ViewModel() {
 
-    private val commands = PluginCommands(config)
+    private val commands = PluginCommands(pluginConfig)
     private val kanban = ServeKanbanApi(ServeClient(config))
     private val cron = ServeCronApi(ServeClient(config))
 

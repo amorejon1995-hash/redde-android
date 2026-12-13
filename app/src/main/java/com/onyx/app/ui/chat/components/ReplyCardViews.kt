@@ -156,19 +156,37 @@ private fun MapCard(card: ReplyCard.Map) {
     var unavailable by remember(card) { mutableStateOf(false) }
     val located = card.places.filter { it.hasCoordinate }
     val route = card.route
+    // **1.3.127** : le trajet passe par ses étapes (`via`, du GeoJSON), et les formes
+    // (lignes, aires) se dessinent avec les lieux.
     val routePoints = remember(route) {
-        listOfNotNull(route?.from?.takeIf { it.hasCoordinate }, route?.to?.takeIf { it.hasCoordinate })
+        listOfNotNull(route?.from?.takeIf { it.hasCoordinate }) +
+            (route?.via?.filter { it.hasCoordinate } ?: emptyList()) +
+            listOfNotNull(route?.to?.takeIf { it.hasCoordinate })
+    }
+    val shapePoints = remember(card.shapes) {
+        card.shapes.map { shape ->
+            MapShapePoints(
+                points = shape.points.mapNotNull { pair ->
+                    if (pair.size >= 2) MapPoint(pair[0], pair[1]) else null
+                },
+                area = shape.kind == ReplyCard.MapShape.Kind.AREA,
+            )
+        }.filter { it.points.size >= 2 }
     }
 
     CardBox {
         card.title?.let { BasicText(text = it, localize = false, style = theme.subheadline.copy(fontWeight = FontWeight.SemiBold)) }
-        val canDrawMap = located.isNotEmpty() || routePoints.isNotEmpty()
+        val canDrawMap = located.isNotEmpty() || routePoints.isNotEmpty() || shapePoints.isNotEmpty()
         if (canDrawMap && !unavailable) {
             OsmStaticMap(
                 points = (located + routePoints.filterNot { point -> located.any { it == point } })
-                    .map { MapPoint(it.latitude!!, it.longitude!!, flag = route?.to == it) },
+                    .mapIndexed { index, place ->
+                        MapPoint(place.latitude!!, place.longitude!!, number = index + 1, flag = route?.to == place)
+                    },
                 height = 190.dp,
                 line = if (routePoints.size >= 2) routePoints.map { MapPoint(it.latitude!!, it.longitude!!) } else emptyList(),
+                shapes = shapePoints,
+                numbered = located.size > 1,
                 onOpen = { openMaps(context, route?.let { ReplyCardFormat.routeUri(it) } ?: ReplyCardFormat.mapsUri(card.places)) },
                 onUnavailable = { unavailable = true },
             )
@@ -228,6 +246,16 @@ private fun MapCard(card: ReplyCard.Map) {
                     openMaps(context, ReplyCardFormat.mapsUri(card.places))
                 }
             }
+        }
+        // Les étapes du trajet, nommées sous la ligne du trajet (le GeoJSON les porte).
+        if (route != null && route.via.isNotEmpty()) {
+            BasicText(
+                text = route.via.mapIndexed { index, stop -> "${index + 2} · ${stop.name}" }.joinToString("   "),
+                localize = false,
+                style = theme.footnote.copy(color = theme.secondaryText),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

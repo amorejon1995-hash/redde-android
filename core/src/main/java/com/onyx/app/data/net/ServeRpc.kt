@@ -204,6 +204,10 @@ class ServeRpc(
                             TransportError.Rpc(
                                 code = error["code"]?.jsonPrimitive?.intOrNull ?: 0,
                                 detail = error["message"]?.jsonPrimitive?.content ?: "RPC error",
+                                // Le `data` de l'erreur voyage avec elle (1.3.127, amont
+                                // `0f3240b`) : c'est lui qui dit, par son `field`, si un refus
+                                // se répare en reprenant le chat.
+                                data = error["data"] as? JsonObject,
                             ),
                         )
                     } else {

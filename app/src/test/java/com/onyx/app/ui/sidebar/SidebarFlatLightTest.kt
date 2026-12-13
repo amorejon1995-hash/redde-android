@@ -243,7 +243,8 @@ class SidebarFlatLightTest {
         // de la référence (6, Inbox écarté) puis le groupe « Onyx » (4), donc **10** au total (n° 5).
         // Le passage de 11 à 10 est le **retrait du doublon** « Compétences » : « Capacités » porte
         // déjà cette famille, et l'éditeur y a été versé (`CapabilitiesDuplicateRemovedTest`).
-        assertEquals("le nombre de tuiles a changé", 11, SidebarDestinations.tiles.size)
+        // Amendement 1.3.127 (2026-12-13) : 11 → 12, l'Inbox portée (R8) entre au catalogue.
+        assertEquals("le nombre de tuiles a changé", 12, SidebarDestinations.tiles.size)
         SidebarDestinations.tiles.forEach { tile ->
             assertTrue(
                 "la tuile ${tile.id} n'a plus d'écran porté par le volet",

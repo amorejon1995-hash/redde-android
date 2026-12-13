@@ -22,8 +22,12 @@ import org.junit.Test
  */
 class SidebarDestinationsTest {
 
-    /** Le groupe de la référence, tel qu'il doit rester : l'ordre de la référence, Inbox excepté. */
-    private val ordreReference = listOf("CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED")
+    /**
+     * Le groupe de la référence, tel qu'il doit rester : l'ordre de la référence.
+     * **Amendement 1.3.127 (R8)** : l'Inbox ouvre la liste — le courrier est porté
+     * (le plugin le lit, `InboxScreen` le montre), l'écart historique est fermé.
+     */
+    private val ordreReference = listOf("INBOX", "CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED")
 
     /**
      * Le groupe d'Onyx, tel qu'il doit rester — cinq tuiles depuis que le **Coffre de secrets** y
@@ -116,7 +120,7 @@ class SidebarDestinationsTest {
 
     @Test
     fun `la grille porte les deux groupes, dans l ordre de la reference puis Onyx`() {
-        // Le groupe de la référence, dans son ordre — Inbox excepté (documenté dans l'objet).
+        // Le groupe de la référence, dans son ordre — Inbox en tête depuis 1.3.127.
         assertEquals(ordreReference, SidebarDestinations.referenceOrder)
         assertEquals(ordreOnyx, SidebarDestinations.onyxOrder)
         assertEquals(
@@ -131,15 +135,19 @@ class SidebarDestinationsTest {
     }
 
     @Test
-    fun `Inbox est la seule section de la reference ecartee, et elle est dite`() {
-        // On ne crée pas une tuile qui n'ouvre rien : « Inbox » n'a aucune destination chez Onyx.
-        assertEquals(setOf("Inbox"), SidebarDestinations.absentFromReference.keys)
-        assertFalse(
-            "aucune tuile ne doit promettre une boîte de réception qui n'existe pas",
-            SidebarDestinations.tiles.any { it.label.equals("Inbox", ignoreCase = true) },
+    fun `Inbox est portee depuis 1 3 127 et aucune section n est ecartee`() {
+        // **Amendement 1.3.127 (R8)** : l'Inbox existe — le courrier se lit par le plugin
+        // et `InboxScreen` le montre. La tuile est là, première, et plus rien n'est écarté.
+        assertEquals("INBOX", SidebarDestinations.referenceTiles.first().id)
+        assertEquals("Inbox", SidebarDestinations.referenceTiles.first().label)
+        assertTrue(
+            "plus aucune section de la référence n'est écartée",
+            SidebarDestinations.absentFromReference.isEmpty(),
         )
-        // Et la raison est écrite, pas laissée à l'oral.
-        assertTrue(SidebarDestinations.absentFromReference.getValue("Inbox").contains("boîte de réception"))
+        assertTrue(
+            "l'écran de l'Inbox est porté par le volet",
+            "INBOX" in SidebarDestinations.paneScreens,
+        )
     }
 
     @Test

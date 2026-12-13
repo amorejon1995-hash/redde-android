@@ -26,16 +26,18 @@ import org.junit.Test
 class SidebarTileLayoutTest {
 
     /** La grille d'origine : les six tuiles de la référence, dans son ordre. */
-    private val six = listOf("CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED")
+    // Amendement 1.3.127 (2026-12-13) : la référence porte **sept** tuiles — l'Inbox
+    // portée (R8) ouvre la grille, comme elle ouvre le catalogue de SidebarDestinations.
+    private val six = listOf("INBOX", "CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED")
 
     // -----------------------------------------------------------------------------------------
     // 1. La valeur par défaut
     // -----------------------------------------------------------------------------------------
 
     @Test
-    fun `la grille par defaut est celle des six tuiles de la reference`() {
+    fun `la grille par defaut est celle des sept tuiles de la reference`() {
         assertEquals(six, SidebarTileLayout.defaultIds)
-        assertEquals(6, SidebarTileLayout.defaultIds.size)
+        assertEquals(7, SidebarTileLayout.defaultIds.size)
         assertEquals(
             "le défaut suit la table de la référence, il n'est pas recopié",
             SidebarDestinations.referenceTiles.map { it.id },
@@ -118,12 +120,12 @@ class SidebarTileLayoutTest {
         // Cinq tuiles : le retrait passe.
         val cinq = six.take(5)
         assertNull(SidebarTileLayout.removalRefusal(cinq))
-        assertEquals(listOf("INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY"), SidebarTileLayout.remove(cinq, "CRON"))
+        assertEquals(listOf("INBOX", "INSIGHTS", "CAPABILITIES", "TOOLS"), SidebarTileLayout.remove(cinq, "CRON"))
     }
 
     @Test
     fun `l ajout est refuse au plafond et la liste ne bouge pas`() {
-        // Le catalogue porte **onze** destinations aujourd'hui : le plafond se mesure donc sur une
+        // Le catalogue porte **douze** destinations aujourd'hui (onze + l'Inbox, 1.3.127) : le plafond se mesure donc sur une
         // grille de douze, telle que la règle la voit — c'est la borne qui refuse, avant tout autre
         // motif, et c'est **le même refus** que l'écran affichera.
         val douze = List(SidebarTileLayout.MAX_TILES) { "TUILE-$it" }
@@ -174,7 +176,7 @@ class SidebarTileLayoutTest {
     @Test
     fun `le reordonnancement deplace une tuile sans rien perdre`() {
         val bouge = SidebarTileLayout.move(six, 0, 3)
-        assertEquals(listOf("INSIGHTS", "CAPABILITIES", "TOOLS", "CRON", "GATEWAY", "ARCHIVED"), bouge)
+        assertEquals(listOf("CRON", "INSIGHTS", "CAPABILITIES", "INBOX", "TOOLS", "GATEWAY", "ARCHIVED"), bouge)
         assertEquals("aucune tuile perdue", six.toSet(), bouge.toSet())
         assertEquals("aucun doublon", six.size, bouge.toSet().size)
         assertEquals("un retour en arrière rend l'ordre d'origine", six, SidebarTileLayout.move(bouge, 3, 0))
@@ -187,7 +189,7 @@ class SidebarTileLayoutTest {
         assertEquals("même place", six, SidebarTileLayout.move(six, 0, 0))
         // Une cible hors liste est **ramenée** dans la grille : elle ne fait pas disparaître la tuile.
         assertEquals(
-            listOf("INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED", "CRON"),
+            listOf("CRON", "INSIGHTS", "CAPABILITIES", "TOOLS", "GATEWAY", "ARCHIVED", "INBOX"),
             SidebarTileLayout.move(six, 0, 99),
         )
     }
@@ -257,7 +259,7 @@ class SidebarTileLayoutTest {
             )
             assertNotNull(SidebarTileLayout.tile(tile.id))
         }
-        assertEquals(11, SidebarTileLayout.catalog.size)
+        assertEquals(12, SidebarTileLayout.catalog.size)
         assertFalse(
             "les Réglages ne sont pas une tuile (la roue dentée de la tête les porte)",
             SidebarTileLayout.catalog.any { it.id == SidebarDestinations.HEAD_SETTINGS_TILE },
@@ -319,10 +321,12 @@ class SidebarTileLayoutTest {
 
     @Test
     fun `le catalogue tient dans le plafond mais le depasse si on le lui demande`() {
-        // Le catalogue porte onze destinations (« Secrets vault » comprise) : le plafond de douze a
-        // encore de la marge — et la règle **refuse** quand même au-delà, ce que la contre-épreuve
-        // ci-dessous mesure.
-        assertEquals(11, SidebarTileLayout.catalog.size)
-        assertTrue(SidebarTileLayout.catalog.size < SidebarTileLayout.MAX_TILES)
+        // Amendement 1.3.127 (2026-12-13) : le catalogue porte **douze** destinations
+        // (« Secrets vault » et l'Inbox comprises) — il atteint donc le plafond **exactement**,
+        // sans marge : la grille pleine est dans les bornes, et le refus au-delà est mesuré
+        // par `l ajout est refuse au plafond` ci-dessus.
+        assertEquals(12, SidebarTileLayout.catalog.size)
+        assertEquals(SidebarTileLayout.MAX_TILES, SidebarTileLayout.catalog.size)
+        assertTrue(SidebarTileLayout.inBounds(SidebarTileLayout.catalog.map { it.id }))
     }
 }
