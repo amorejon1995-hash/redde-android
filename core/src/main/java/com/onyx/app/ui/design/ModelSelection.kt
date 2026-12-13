@@ -448,7 +448,12 @@ object ModelSelection {
 
         fun recentRank(key: String): Int = recentOrder.indexOf(key).let { if (it < 0) Int.MAX_VALUE else it }
 
+        // Les favoris se gardent par **identifiant nu** : le même modèle servi par quatre profils
+        // (le `hermes-nuc` de `default`, `coder`, `researcher`, `writer`) n'est qu'**un** favori,
+        // donc PINNED n'en montre qu'**une** rangée — la première apparition. Les copies des
+        // autres profils restent dans le reste : leurs sections par profil gardent leur rangée.
         val favouriteRows = choices.filter { it.listKey in favourites || it.id in favourites }
+            .distinctBy { it.id }
             .sortedWith(compareBy({ recentRank(it.listKey) }, { it.listKey }))
         val favouriteKeys = favouriteRows.map { it.listKey }.toSet()
         // Les récents se retrouvent par leur clé de liste **ou** par leur identifiant : une entrée

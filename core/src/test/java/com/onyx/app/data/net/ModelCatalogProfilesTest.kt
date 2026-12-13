@@ -3,6 +3,7 @@ package com.onyx.app.data.net
 import com.onyx.app.ui.design.ModelChoice
 import com.onyx.app.ui.design.ModelSelection
 import com.onyx.app.ui.design.ProfileState
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -164,6 +165,99 @@ class ModelCatalogProfilesTest {
         )
         assertEquals(ProfileState.UNREACHABLE, blind.single().state)
         assertTrue(blind.single().models.isEmpty())
+    }
+
+    // — 5) Le second essai séquentiel des listes restées vides (le #40(b)) —
+
+    @Test
+    fun `une liste vide ou en echec est relue une fois et les fournisseurs reapparaissent`() =
+        runBlocking {
+            val profiles = ModelCatalog.parseProfiles(profilesBody)
+            // Premier passage : `default` servi, `coder` en échec (null, le délai du cache froid),
+            // `kilo` vide, `scout` en échec. Le second essai ne relit que les trois restés vides,
+            // dans l'ordre des profils, et leurs fournisseurs réapparaissent.
+            val first = mapOf<String, List<ProviderModels>?>(
+                "default" to ModelCatalog.parseModelOptions(defaultOptionsBody),
+                "coder" to null,
+                "kilo" to emptyList(),
+                "scout" to null,
+            )
+            val retried = mutableListOf<String>()
+            val merged = ModelCatalog.retryMissingOptions(profiles, first) { name ->
+                retried.add(name)
+                ModelCatalog.parseModelOptions(kiloOptionsBody)
+            }
+            assertEquals(
+                "séquentiel, dans l'ordre, et jamais un profil déjà servi",
+                listOf("coder", "kilo", "scout"),
+                retried,
+            )
+            val catalog = ModelCatalog.buildCatalog(
+                profiles,
+                merged.mapNotNull { (name, rows) -> rows?.let { name to it } }.toMap(),
+            )
+            for (name in listOf("coder", "kilo", "scout")) {
+                val entry = catalog.single { it.profile == name }
+                assertEquals(ProfileState.READY, entry.state)
+                assertTrue(
+                    "$name doit retrouver les modèles de son fournisseur",
+                    entry.models.any { it.id == "anthropic/claude-opus-4.6" },
+                )
+            }
+        }
+
+    @Test
+    fun `deux essais vides laissent le profil sur son modele configure, rien n est invente`() =
+        runBlocking {
+            val profiles = ModelCatalog.parseProfiles(profilesBody)
+            val first = mapOf<String, List<ProviderModels>?>(
+                "default" to ModelCatalog.parseModelOptions(defaultOptionsBody),
+                "coder" to null,
+                "kilo" to emptyList(),
+                "scout" to null,
+            )
+            var attempts = 0
+            val merged = ModelCatalog.retryMissingOptions(profiles, first) {
+                attempts++
+                emptyList()
+            }
+            assertEquals("un seul second essai par profil resté vide", 3, attempts)
+            // Le premier résultat est gardé tel quel : null reste null (PARTIAL), vide reste vide.
+            assertEquals(null, merged["coder"])
+            assertEquals(emptyList<ProviderModels>(), merged["kilo"])
+            val catalog = ModelCatalog.buildCatalog(
+                profiles,
+                merged.mapNotNull { (name, rows) -> rows?.let { name to it } }.toMap(),
+            )
+            val coder = catalog.single { it.profile == "coder" }
+            assertEquals(ProfileState.PARTIAL, coder.state)
+            assertEquals(
+                "son seul modèle configuré, aucune rangée inventée",
+                listOf("deepseek/deepseek-v4.1-flash"),
+                coder.models.map { it.id },
+            )
+        }
+
+    @Test
+    fun `un second essai qui echoue ne casse rien et garde le premier resultat`() = runBlocking {
+        val profiles = ModelCatalog.parseProfiles(profilesBody)
+        val first = mapOf<String, List<ProviderModels>?>(
+            "default" to ModelCatalog.parseModelOptions(defaultOptionsBody),
+            "coder" to null,
+            "kilo" to ModelCatalog.parseModelOptions(kiloOptionsBody),
+            "scout" to ModelCatalog.parseModelOptions(kiloOptionsBody),
+        )
+        val merged = ModelCatalog.retryMissingOptions(profiles, first) {
+            throw java.io.IOException("délai dépassé, encore")
+        }
+        assertEquals(null, merged["coder"])
+        assertTrue(ModelCatalog.hasUsableRows(merged["default"]))
+        val catalog = ModelCatalog.buildCatalog(
+            profiles,
+            merged.mapNotNull { (name, rows) -> rows?.let { name to it } }.toMap(),
+        )
+        assertEquals(ProfileState.PARTIAL, catalog.single { it.profile == "coder" }.state)
+        assertTrue(catalog.single { it.profile == "kilo" }.models.isNotEmpty())
     }
 
     // — La recherche retient aussi par profil —

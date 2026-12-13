@@ -103,6 +103,56 @@ class ModelSelectionTest {
     }
 
     @Test
+    fun `un favori par identifiant nu ne montre qu une rangee PINNED, les profils gardent les leurs`() {
+        // Le cas planté du #40 : le même identifiant sous trois profils, une seule étoile gardée
+        // par identifiant nu — PINNED ne doit pas quadrupler (ici tripler) la rangée.
+        val all = listOf(
+            ModelChoice(id = "hermes-nuc", provider = "omnirouter", profile = "default"),
+            ModelChoice(id = "hermes-nuc", provider = "omnirouter", profile = "coder"),
+            ModelChoice(id = "hermes-nuc", provider = "omnirouter", profile = "researcher"),
+            ModelChoice(id = "deepseek-chat", provider = "deepseek", profile = "default"),
+        )
+        val sections = ModelSelection.sections(
+            choices = all,
+            favourites = setOf("hermes-nuc"),
+            recents = emptyList(),
+        )
+        assertEquals("une seule rangée épinglée", 1, sections.favourites.size)
+        assertEquals("hermes-nuc", sections.favourites.single().id)
+        // La première apparition est gardée, et les copies des autres profils restent dans le
+        // reste : leurs sections par profil (en-tête compris) gardent leur rangée.
+        assertEquals("default", sections.favourites.single().profileName())
+        val restGroups = ModelSelection.groups(sections.rest)
+        assertEquals(listOf("coder", "researcher", "default"), restGroups.map { it.profile })
+        assertEquals(
+            listOf("coder/hermes-nuc", "researcher/hermes-nuc", "default/deepseek-chat"),
+            sections.rest.map { it.listKey },
+        )
+    }
+
+    @Test
+    fun `deux identifiants distincts epingles donnent deux rangees PINNED`() {
+        // Cas mauvais planté : la déduplication est par identifiant, pas un plafond à une rangée —
+        // deux favoris distincts (chacun sous deux profils) donnent deux rangées, pas une ni quatre.
+        val all = listOf(
+            ModelChoice(id = "hermes-nuc", provider = "omnirouter", profile = "default"),
+            ModelChoice(id = "hermes-nuc", provider = "omnirouter", profile = "coder"),
+            ModelChoice(id = "deepseek-chat", provider = "deepseek", profile = "default"),
+            ModelChoice(id = "deepseek-chat", provider = "deepseek", profile = "coder"),
+        )
+        val sections = ModelSelection.sections(
+            choices = all,
+            favourites = setOf("hermes-nuc", "deepseek-chat"),
+            recents = emptyList(),
+        )
+        assertEquals(2, sections.favourites.size)
+        assertEquals(
+            setOf("hermes-nuc", "deepseek-chat"),
+            sections.favourites.map { it.id }.toSet(),
+        )
+    }
+
+    @Test
     fun `un identifiant garde mais disparu de la liste est ignore`() {
         val sections = ModelSelection.sections(
             choices = listOf(choice("a/model-a")),

@@ -6,6 +6,7 @@ import com.onyx.app.ui.design.ModelOffer
 import com.onyx.app.ui.design.ProfileState
 import com.onyx.app.ui.design.ServerPrice
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -69,6 +70,14 @@ object ModelCatalog {
 
     /** L'attente d'une liste de modèles par profil : un fournisseur distant peut être lent. */
     private const val MODEL_OPTIONS_TIMEOUT_SECONDS = 25L
+
+    /**
+     * L'attente du **second essai** d'une liste restée vide ou en échec : au moins aussi généreuse
+     * que la première. Le premier essai a chauffé le cache du serveur (le #40(b) : la découverte
+     * des fournisseurs finit en arrière-plan après le délai du client) ; le second, séquentiel,
+     * lit alors un cache chaud au lieu de relancer une rafale parallèle contre la machine.
+     */
+    private const val MODEL_OPTIONS_RETRY_TIMEOUT_SECONDS = 30L
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -193,12 +202,21 @@ object ModelCatalog {
         // Les listes de chaque profil, lues **en parallèle** : six profils ne se paient pas l'un
         // après l'autre. Une qui échoue (délai, 401, profil sans fournisseur connecté) rend `null`
         // pour **ce seul** profil.
-        val options: Map<String, List<ProviderModels>?> = coroutineScope {
+        val firstPass: Map<String, List<ProviderModels>?> = coroutineScope {
             profiles.associate { profile ->
                 profile.name to async {
                     runCatching { fetchModelOptions(config, profile.name) }.getOrNull()
                 }
             }.mapValues { (_, deferred) -> deferred.await() }
+        }
+
+        // **Un seul second essai, séquentiel, pour les profils restés sans rangée utilisable**
+        // (échec, délai dépassé, ou liste vide — le #40(b) : cache froid du serveur, les
+        // fournisseurs « disparaissent » et le profil ne montre que son modèle configuré). Le
+        // premier passage a chauffé le cache ; relire ces seuls profils, l'un après l'autre et
+        // non en une seconde rafale parallèle, les fait réapparaître sans rouvrir la feuille.
+        val options = retryMissingOptions(profiles, firstPass) { name ->
+            fetchModelOptions(config, name, MODEL_OPTIONS_RETRY_TIMEOUT_SECONDS)
         }
 
         val catalogs = buildCatalog(
@@ -236,14 +254,49 @@ object ModelCatalog {
      * `GET api/model/options?profile=<nom>` : les fournisseurs connectés d'un profil et leurs
      * modèles. `timeoutSeconds` borne l'attente — la liste peut interroger un fournisseur distant.
      */
-    suspend fun fetchModelOptions(config: ServerConfig, profile: String): List<ProviderModels> {
+    suspend fun fetchModelOptions(
+        config: ServerConfig,
+        profile: String,
+        timeoutSeconds: Long = MODEL_OPTIONS_TIMEOUT_SECONDS,
+    ): List<ProviderModels> {
         if (!config.hasServeCredentials) return emptyList()
         val payload = ServeClient(config).request(
             path = MODEL_OPTIONS_ROUTE,
             query = mapOf("profile" to profile),
-            timeoutSeconds = MODEL_OPTIONS_TIMEOUT_SECONDS,
+            timeoutSeconds = timeoutSeconds,
         )
         return parseModelOptions(payload.toString())
+    }
+
+    /** Vrai si une liste d'options porte au moins un modèle utilisable. */
+    internal fun hasUsableRows(rows: List<ProviderModels>?): Boolean =
+        rows?.any { it.models.isNotEmpty() } == true
+
+    /**
+     * Le **second essai** des listes restées sans rangée utilisable : un seul, **séquentiel**,
+     * dans l'ordre des profils, et seulement pour ceux-là — un profil déjà servi n'est jamais
+     * relu. Le résultat du second essai ne remplace le premier que s'il porte des rangées ; sinon
+     * le premier résultat est gardé tel quel (`null` reste `null` : le profil sortira PARTIAL
+     * avec son seul modèle configuré, rien n'est inventé, rien ne casse).
+     */
+    internal suspend fun retryMissingOptions(
+        profiles: List<ProfileRow>,
+        options: Map<String, List<ProviderModels>?>,
+        retry: suspend (String) -> List<ProviderModels>?,
+    ): Map<String, List<ProviderModels>?> {
+        val merged = options.toMutableMap()
+        for (profile in profiles) {
+            if (hasUsableRows(merged[profile.name])) continue
+            val second = try {
+                retry(profile.name)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                null
+            }
+            if (hasUsableRows(second)) merged[profile.name] = second
+        }
+        return merged
     }
 
     /**
