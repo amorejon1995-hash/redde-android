@@ -53,19 +53,25 @@ class InboxViewModel(
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
+    private var pileJob: kotlinx.coroutines.Job? = null
+
     /** Opening the Inbox, or pulling it: the status, then the pile shown. */
     fun load(force: Boolean = false) {
         if (_state.value.status != null && !force) return
-        viewModelScope.launch {
+        pileJob?.cancel()
+        pileJob = viewModelScope.launch {
             _state.update { it.copy(loading = true) }
             val status = when (val reply = dispatch("mail status")) {
-                is PluginReply.Output -> MailParse.status(reply.output)
+                is PluginReply.Output -> {
+                    MailParse.error(reply.output)?.let { return@launch fail(it) }
+                    MailParse.status(reply.output)
+                }
                 is PluginReply.Failed -> return@launch fail(reply.message)
                 PluginReply.Missing -> return@launch fail(null)
                 is PluginReply.Refused -> return@launch fail(reply.reason)
             }
             if (status == null) return@launch fail(null)
-            _state.update { it.copy(status = status, problem = null) }
+            _state.update { it.copy(status = status, problem = null, notice = null) }
             loadPile(_state.value.pile, 0)
             _state.update { it.copy(loading = false) }
         }
@@ -77,8 +83,9 @@ class InboxViewModel(
 
     fun select(pile: String) {
         if (pile == _state.value.pile && _state.value.status != null) return
-        _state.update { it.copy(pile = pile, open = null) }
-        viewModelScope.launch { loadPile(pile, 0) }
+        _state.update { it.copy(pile = pile, open = null, notice = null) }
+        pileJob?.cancel()
+        pileJob = viewModelScope.launch { loadPile(pile, 0) }
     }
 
     fun loadMore() {
@@ -135,13 +142,18 @@ class InboxViewModel(
             when (val reply = dispatch("mail read ${thread.id}")) {
                 is PluginReply.Output -> {
                     val message = MailParse.message(reply.output)
-                    _state.update { state ->
-                        state.copy(
-                            open = message,
-                            threads = state.threads.map {
-                                if (it.id == thread.id) it.copy(unread = false) else it
-                            },
-                        )
+                    if (message == null) {
+                        _state.update { it.copy(notice = MailParse.error(reply.output) ?: ACT_FAILED) }
+                    } else {
+                        _state.update { state ->
+                            state.copy(
+                                open = message,
+                                notice = null,
+                                threads = state.threads.map {
+                                    if (it.id == thread.id) it.copy(unread = false) else it
+                                },
+                            )
+                        }
                     }
                 }
                 is PluginReply.Failed -> _state.update { it.copy(notice = reply.message) }

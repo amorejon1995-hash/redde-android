@@ -130,7 +130,7 @@ object ComingUp {
      * la prochaine exécution d'un job en pause n'est pas connue).
      */
     fun plan(jobs: List<Job>, nowMs: Long, withinMs: Long = WINDOW_MS): List<Item> {
-        val end = nowMs + withinMs
+        val end = if (withinMs >= Long.MAX_VALUE - nowMs) Long.MAX_VALUE else nowMs + withinMs
         val items = mutableListOf<Item>()
         val paused = mutableListOf<Item>()
         for (job in jobs) {

@@ -274,7 +274,7 @@ internal object McpHostPage {
             if (event.source !== frame.contentWindow) return;
             try { window.webkit.messageHandlers.mcpApp.postMessage(JSON.stringify(event.data)); } catch (e) {}
           });
-          window.__reddeToPage = function (text) { frame.contentWindow.postMessage(JSON.parse(text), "*"); };
+          window.__reddeToPage = function (text) { if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.parse(text), "*"); };
           frame.srcdoc = $source;
         })();
         </script></body></html>

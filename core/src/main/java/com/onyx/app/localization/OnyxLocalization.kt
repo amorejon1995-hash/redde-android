@@ -592,7 +592,11 @@ object OnyxLocalization {
         if (key.length > LabelCeiling || key.indexOf('\n') >= 0) return key
         if (locale.language.equals("es", ignoreCase = true)) {
             spanish[key]?.let { return it }
-            return english[key] ?: onyxEnglishFromFrench[key] ?: key
+            english[key]?.let { return it }
+            onyxSpanishPatterns.forEach { (pattern, replacement) ->
+                pattern.matchEntire(key)?.let { return replacement(it) }
+            }
+            return onyxEnglishFromFrench[key] ?: key
         }
         if (!locale.language.equals("fr", ignoreCase = true)) return english[key] ?: onyxEnglishFromFrench[key] ?: key
         french[key]?.let { return it }

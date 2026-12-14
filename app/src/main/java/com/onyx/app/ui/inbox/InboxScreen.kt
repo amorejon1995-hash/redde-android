@@ -107,7 +107,7 @@ fun InboxScreen(
                     status.offered { status.count(it) }.forEach { pile ->
                         val count = status.count(pile)
                         PileChip(
-                            label = status.tabOf(pile) + if (count > 0) " $count" else "",
+                            label = OnyxLocalization[status.tabOf(pile)] + if (count > 0) " $count" else "",
                             selected = pile == state.pile,
                             onClick = { viewModel.select(pile) },
                         )
@@ -181,8 +181,10 @@ private fun PileChip(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun ThreadRow(thread: MailThread, onOpen: () -> Unit) {
     val theme = LocalOnyxTheme.current
     val zone = ZoneId.systemDefault()
-    val whenText = Instant.ofEpochSecond(thread.date ?: 0L).atZone(zone)
-        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT))
+    val whenText = thread.date?.let { epoch ->
+        Instant.ofEpochSecond(epoch).atZone(zone)
+            .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT))
+    } ?: ""
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -255,10 +257,13 @@ private fun MessageView(
                 message.subject ?: "",
                 style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = theme.primaryText),
             )
+            val formattedDate = message.date?.let { epoch ->
+                Instant.ofEpochSecond(epoch).atZone(zone)
+                    .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+            }
             BasicText(
-                (message.from ?: message.address ?: "") + " · " +
-                    Instant.ofEpochSecond(message.date ?: 0L).atZone(zone)
-                        .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)),
+                listOfNotNull((message.from ?: message.address)?.takeIf { it.isNotBlank() }, formattedDate)
+                    .joinToString(" · "),
                 style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
             )
             if (message.attachments.isNotEmpty()) {
@@ -267,8 +272,11 @@ private fun MessageView(
                     style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
                 )
             }
+            val body = message.text?.takeIf { it.isNotBlank() }
+                ?: message.html?.replace(Regex("<[^>]+>"), " ")?.replace(Regex("\\s+"), " ")?.trim()
+                ?: ""
             BasicText(
-                message.text ?: "",
+                body,
                 style = TextStyle(fontSize = 15.sp, color = theme.primaryText),
             )
         }

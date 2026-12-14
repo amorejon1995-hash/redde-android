@@ -167,10 +167,14 @@ private fun UpNextSection(viewModel: TodayViewModel, state: TodayViewModel.UiSta
     var granted by remember { mutableStateOf(DeviceCalendar.granted(context)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         granted = ok
-        if (ok) viewModel.setDeviceEvents(DeviceCalendar.today(context))
     }
     LaunchedEffect(granted) {
-        if (granted) viewModel.setDeviceEvents(DeviceCalendar.today(context))
+        if (granted) {
+            val events = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                DeviceCalendar.today(context)
+            }
+            viewModel.setDeviceEvents(events)
+        }
     }
     if (!granted) {
         BasicText(

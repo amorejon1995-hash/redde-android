@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Redde</string>
+    <string name="widget_description">La última respuesta, o la que está en camino.</string>
+    <string name="widget_needs_you_description">Lo que está esperándote.</string>
+    <string name="widget_lists_description">Tus listas y lo que sigue pendiente.</string>
+    <string name="widget_goals_description">Tus objetivos y sus pasos.</string>
+    <string name="widget_your_day_description">Lo que toca hoy.</string>
+    <string name="shortcut_ask_short">Preguntar</string>
+    <string name="shortcut_ask_long">Hacerle una pregunta a Redde</string>
+    <string name="shortcut_talk_short">Hablar</string>
+    <string name="shortcut_talk_long">Hablar con Redde, manos libres</string>
+    <string name="shortcut_vault_short">Bóveda</string>
+    <string name="shortcut_vault_long">Abrir la bóveda de secretos</string>
+    <string name="shortcut_note_short">Tomar nota</string>
+    <string name="shortcut_note_long">Tomar una nota para que Redde la archive</string>
+</resources>

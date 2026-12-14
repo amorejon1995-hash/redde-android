@@ -70,7 +70,7 @@ data class MapPoint(
  */
 object OsmTileCache {
 
-    private const val USER_AGENT = "Onyx/1.0.0 Android (OpenStreetMap tiles; com.onyx.app)"
+    private const val USER_AGENT = "Redde/1.3 Android (OpenStreetMap tiles; com.onyx.app)"
 
     private val client = OnyxHttp.shortClient(12).newBuilder()
         .addInterceptor { chain ->

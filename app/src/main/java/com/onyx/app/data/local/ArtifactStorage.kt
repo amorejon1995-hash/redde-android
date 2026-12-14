@@ -61,9 +61,10 @@ class ArtifactStorage(private val folder: File) {
                 if (value.toByteArray(Charsets.UTF_8).size > VALUE_LIMIT) {
                     return error("That's more than 5 MB to keep under one key.")
                 }
+                val previous = data[stored(key)]
                 data[stored(key)] = value
                 if (data.values.sumOf { it.toByteArray(Charsets.UTF_8).size } > SPACE_LIMIT) {
-                    data.remove(stored(key))
+                    if (previous != null) data[stored(key)] = previous else data.remove(stored(key))
                     return error("This page has saved all it can (10 MB).")
                 }
                 save(data, safe)

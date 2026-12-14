@@ -115,9 +115,14 @@ data class MailStatus(
     fun offered(count: (String) -> Int): List<String> =
         shown + if (count(MailBucket.UNSORTED) > 0) listOf(MailBucket.UNSORTED) else emptyList()
 
-    /** Le compte d'une pile sur un compte (le premier utilisable par défaut). */
+    /** Le compte d'une pile sur un compte (ou la somme des comptes utilisables par défaut). */
     fun count(bucket: String, accountId: String? = null): Int =
-        accounts.firstOrNull { accountId == null || it.id == accountId }?.counts?.get(bucket) ?: 0
+        if (accountId != null) {
+            accounts.firstOrNull { it.id == accountId }?.counts?.get(bucket) ?: 0
+        } else {
+            val targets = usableAccounts.ifEmpty { accounts }
+            targets.sumOf { it.counts[bucket] ?: 0 }
+        }
 
     val totalUnread: Int get() = accounts.sumOf { it.unread }
 

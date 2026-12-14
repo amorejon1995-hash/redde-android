@@ -187,7 +187,7 @@ object RecipeUnits {
         s.lastOrNull()?.let { last -> fractions[last]?.let { part ->
             return (s.dropLast(1).trim().toDoubleOrNull() ?: 0.0) + part
         } }
-        val words = s.split(" ")
+        val words = s.split(Regex("\\s+"))
         if (words.size == 2) {
             val whole = words[0].toDoubleOrNull()
             val part = quantityValueOf(words[1])

@@ -1,16 +1,16 @@
 <div align="center">
 
-# Hermes Onyx
+# Redde for Android
 
-**The Android client for the Hermes agent you run yourself.**
-Bots with faces, rooms where they answer each other, hands-free voice — and your own computer in your pocket.
+**The Android, Wear OS, Android Auto, and Linux Desktop client for the Hermes agent you run yourself.**
+Bots with faces, rooms where they answer each other, hands-free voice, Today/Goals/Lists, Inbox, MCP Apps, Cooking Mode, live React artifacts — and your own computer in your pocket.
+
+> Derived from [JemaOS/hermes-onyx](https://github.com/JemaOS/hermes-onyx) and extended for full feature parity with Redde.
 
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)](#requirements)
-[![Tests](https://img.shields.io/badge/tests-4345%20passing-brightgreen)](#tests)
-[![Build](https://github.com/JemaOS/hermes-onyx/actions/workflows/build.yml/badge.svg)](https://github.com/JemaOS/hermes-onyx/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/JemaOS/hermes-onyx?sort=semver&color=blue)](https://github.com/JemaOS/hermes-onyx/releases/latest)
-[![F-Droid repo](https://img.shields.io/badge/F--Droid-repo-1976D2?logo=fdroid&logoColor=white)](https://jemaos.github.io/hermes-onyx/)
+[![Tests](https://img.shields.io/badge/tests-4864%2B%20passing-brightgreen)](#tests)
+[![Release](https://img.shields.io/github/v/release/amorejon1995-hash/redde-android?sort=semver&color=blue)](https://github.com/amorejon1995-hash/redde-android/releases/latest)
 [![License](https://img.shields.io/badge/license-FSL--1.1--MIT-blue)](LICENSE)
 
 <!-- IzzyOnDroid: no request has been sent (FSL-1.1-MIT license, not yet free under the FSF

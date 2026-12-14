@@ -157,5 +157,9 @@ private fun SealedPage(
                 loadDataWithBaseURL("file:///android_asset/rich/", html, "text/html", "utf-8", null)
             }
         },
+        onRelease = { view ->
+            view.stopLoading()
+            view.destroy()
+        },
     )
 }

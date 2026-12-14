@@ -419,15 +419,22 @@ fun ChatScreen(
     // **MCP Apps (1.3.127)** : les écrans sous les réponses se rattachent quand le
     // fil gagne des étapes `mcp__` — le modèle tient la règle (rien ne se relit
     // sans étape nouvelle) ; l'effet ne fait que lui passer le fil tel qu'il est.
-    val mcpStepCount = stateFlow.value.messages.sumOf { message ->
-        message.tools.count { it.name.startsWith(com.onyx.app.data.model.McpApp.PREFIX) }
+    val mcpRefreshKey by remember {
+        derivedStateOf {
+            val live = stateFlow.value
+            val count = live.messages.sumOf { message ->
+                message.tools.count { it.name.startsWith(com.onyx.app.data.model.McpApp.PREFIX) }
+            }
+            Triple(live.conversationId, live.serverSessionId, count)
+        }
     }
-    LaunchedEffect(mcpApps, stateFlow.value.conversationId, stateFlow.value.serverSessionId, mcpStepCount) {
+    LaunchedEffect(mcpApps, mcpRefreshKey) {
+        val live = stateFlow.value
         mcpApps?.refresh(
-            messages = stateFlow.value.messages,
-            server = stateFlow.value.server,
-            session = stateFlow.value.serverSessionId,
-            profile = stateFlow.value.botProfile?.takeIf { it.isNotBlank() } ?: "default",
+            messages = live.messages,
+            server = live.server,
+            session = live.serverSessionId,
+            profile = live.botProfile?.takeIf { it.isNotBlank() } ?: "default",
         )
     }
     // "Shown in the header and the message box": one name, everywhere.

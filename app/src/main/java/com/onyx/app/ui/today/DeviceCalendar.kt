@@ -49,7 +49,8 @@ object DeviceCalendar {
                     CalendarContract.Instances.ALL_DAY,
                     CalendarContract.Instances.DISPLAY_COLOR,
                 ),
-                null,
+                CalendarContract.Instances.VISIBLE + " = 1 AND " +
+                    CalendarContract.Instances.SELF_ATTENDEE_STATUS + " != " + CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED,
                 null,
                 CalendarContract.Instances.BEGIN + " ASC",
             )?.use { cursor ->
@@ -62,7 +63,7 @@ object DeviceCalendar {
                         start = cursor.getLong(2),
                         end = cursor.getLong(3),
                         location = cursor.getString(4)?.takeIf { it.isNotBlank() },
-                        color = cursor.getInt(6),
+                        color = if (cursor.isNull(6)) null else cursor.getInt(6),
                     )
                 }
             }

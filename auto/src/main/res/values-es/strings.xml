@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auto_app_name">Redde</string>
+    <string name="auto_ready">Di «preguntar algo a Redde», o abre el teléfono para configurar el servidor.</string>
+    <string name="auto_thinking">Preguntando…</string>
+</resources>

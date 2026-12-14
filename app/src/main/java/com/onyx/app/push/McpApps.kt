@@ -166,14 +166,17 @@ class McpAppsModel(
         if (session == null || !PluginHermes.isHermes(server.transport)) return
         val mcpSteps = messages.sumOf { message -> message.tools.count { it.name.startsWith(McpApp.PREFIX) } }
         if (mcpSteps == countedSteps && session == countedSession) return
-        countedSteps = mcpSteps
-        countedSession = session
         if (mcpSteps == 0) {
+            countedSteps = 0
+            countedSession = session
             attachments.clear()
             return
         }
-        tools = service.tools(profile) ?: return
+        val fetchedTools = service.tools(profile) ?: return
         val calls = service.calls(profile, session) ?: return
+        tools = fetchedTools
+        countedSteps = mcpSteps
+        countedSession = session
         val shapes = messages.map { message ->
             McpApp.AttachMessage(
                 id = message.id,

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">Redde</string>
+    <string name="wear_tile_label">Preguntar a Redde</string>
+    <string name="wear_tile_description">Hazle una pregunta a tu servidor desde el reloj.</string>
+    <string name="wear_hold_to_talk">Mantén para hablar</string>
+</resources>

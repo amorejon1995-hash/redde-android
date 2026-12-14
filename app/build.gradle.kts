@@ -37,10 +37,8 @@ val keystoreProperties = Properties().apply {
  * sends no header — the open local server, as before.
  */
 val voiceToken: String = runCatching {
-    File(
-        providers.gradleProperty("onyx.voiceTokenFile")
-            .getOrElse("/home/john/kokoro-tts/auth-proxy/token"),
-    ).readLines().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    val path = providers.gradleProperty("onyx.voiceTokenFile").orNull?.trim().orEmpty()
+    if (path.isEmpty()) "" else File(path).readLines().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
 }.getOrDefault("")
 
 /** Resolves `storeFile` relative to the properties file, wherever it is. */

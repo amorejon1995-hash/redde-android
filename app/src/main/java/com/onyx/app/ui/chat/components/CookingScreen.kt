@@ -1,6 +1,7 @@
 package com.onyx.app.ui.chat.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,15 +49,15 @@ import kotlinx.coroutines.delay
 @Composable
 fun CookingScreen(card: ReplyCard.Recipe, onClose: () -> Unit) {
     val theme = LocalOnyxTheme.current
-    val view = LocalView.current
-    DisposableEffect(Unit) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
     var index by remember(card) { mutableStateOf(0) }
     val step = card.steps.getOrNull(index)
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val view = LocalView.current
+        DisposableEffect(view) {
+            view.keepScreenOn = true
+            onDispose { view.keepScreenOn = false }
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -102,7 +103,10 @@ fun CookingScreen(card: ReplyCard.Recipe, onClose: () -> Unit) {
                     )
                     val timers = remember(step) { CookingSteps.timers(step) }
                     if (timers.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             timers.forEach { timer -> TimerChip(timer) }
                         }
                     }
@@ -185,7 +189,14 @@ private fun TimerChip(timer: CookingSteps.Timer) {
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(theme.surfaceColor)
-            .onyxClickable { if (left > 0.0) running = !running }
+            .onyxClickable {
+                if (left <= 0.0) {
+                    left = timer.seconds
+                    running = false
+                } else {
+                    running = !running
+                }
+            }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }

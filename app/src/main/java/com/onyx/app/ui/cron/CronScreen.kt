@@ -250,7 +250,8 @@ fun CronScreen(
                                         ComingUpRow(
                                             item = item,
                                             onSkip = {
-                                                state.jobs.firstOrNull { job -> job.id == item.id }
+                                                val targetId = item.job?.id ?: item.id
+                                                state.jobs.firstOrNull { job -> job.id == targetId }
                                                     ?.let { job -> viewModel.skipComingUp(job) }
                                             },
                                         )
@@ -378,18 +379,22 @@ private fun scheduledSummary(count: Int, loading: Boolean): String? {
 @Composable
 private fun ComingUpRow(item: com.onyx.app.data.model.ComingUp.Item, onSkip: () -> Unit) {
     val theme = LocalOnyxTheme.current
-    val zone = java.time.ZoneId.systemDefault()
-    val at = java.time.Instant.ofEpochMilli(item.at).atZone(zone)
-    val today = java.time.LocalDate.now(zone)
-    val time = at.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
-    val whenText = when (at.toLocalDate()) {
-        today -> time
-        today.plusDays(1) -> OnyxLocalization["Tomorrow"] + " " + time
-        else -> at.format(
-            java.time.format.DateTimeFormatter.ofLocalizedDateTime(
-                java.time.format.FormatStyle.SHORT, java.time.format.FormatStyle.SHORT,
-            ),
-        )
+    val whenText = if (item.paused && item.at == Long.MAX_VALUE) {
+        ""
+    } else {
+        val zone = java.time.ZoneId.systemDefault()
+        val at = java.time.Instant.ofEpochMilli(item.at).atZone(zone)
+        val today = java.time.LocalDate.now(zone)
+        val time = at.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+        when (at.toLocalDate()) {
+            today -> time
+            today.plusDays(1) -> OnyxLocalization["Tomorrow"] + " " + time
+            else -> at.format(
+                java.time.format.DateTimeFormatter.ofLocalizedDateTime(
+                    java.time.format.FormatStyle.SHORT, java.time.format.FormatStyle.SHORT,
+                ),
+            )
+        }
     }
     Column(
         modifier = Modifier
@@ -411,7 +416,7 @@ private fun ComingUpRow(item: com.onyx.app.data.model.ComingUp.Item, onSkip: () 
                 style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = theme.accent),
             )
             BasicText(
-                whenText + (item.cadence?.let { " · $it" } ?: ""),
+                listOfNotNull(whenText.takeIf { it.isNotEmpty() }, item.cadence).joinToString(" · "),
                 localize = false,
                 style = TextStyle(fontSize = 12.sp, color = theme.secondaryText),
                 modifier = Modifier.weight(1f),

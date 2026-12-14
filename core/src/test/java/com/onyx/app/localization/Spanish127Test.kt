@@ -52,4 +52,16 @@ class Spanish127Test {
         assertEquals("Today", OnyxLocalization.translate("Today", Locale.ENGLISH))
         assertTrue(OnyxLocalization.isSpanish(spanish))
     }
+
+    @Test
+    fun `spanish dynamic patterns and extended screens translate cleanly`() {
+        assertEquals("Modelos", OnyxLocalization.translate("Models", spanish))
+        assertEquals("Responder", OnyxLocalization.translate("Reply", spanish))
+        assertEquals("Buscar en la conversación", OnyxLocalization.translate("Find in conversation", spanish))
+        assertEquals("Preguntar a Redde", OnyxLocalization.translate("Ask Redde", spanish))
+        assertEquals("Scout está pensando", OnyxLocalization.translate("Scout is thinking", spanish))
+        assertEquals("¿Eliminar 3 conversaciones?", OnyxLocalization.translate("Delete 3 conversations?", spanish))
+        assertEquals("Página 2 de 5", OnyxLocalization.translate("Page 2 of 5", spanish))
+        assertEquals("Pensó durante 4 s", OnyxLocalization.translate("Thought for 4 s", spanish))
+    }
 }
