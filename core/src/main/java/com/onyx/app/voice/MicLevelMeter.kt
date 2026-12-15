@@ -81,7 +81,7 @@ class AndroidMicLevelMeter(
 
     @Volatile
     private var opened: Boolean = false
-    private lateinit var record: AudioRecord
+    private var record: AudioRecord? = null
     override val isAvailable: Boolean get() = opened
 
     @SuppressLint("MissingPermission")
@@ -97,7 +97,7 @@ class AndroidMicLevelMeter(
             VoiceDiagnostics.note("voice: micro de niveau indisponible (getMinBufferSize=$minBuffer)")
             return
         }
-        record = runCatching {
+        val newRecord = runCatching {
             AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 SAMPLE_RATE,
@@ -106,21 +106,23 @@ class AndroidMicLevelMeter(
                 minBuffer * 2,
             )
         }.getOrNull()
-        if (record == null || record.state != AudioRecord.STATE_INITIALIZED) {
-            runCatching { record?.release() }
-            record = null
+        if (newRecord == null || newRecord.state != AudioRecord.STATE_INITIALIZED) {
+            runCatching { newRecord?.release() }
             opened = false
             VoiceDiagnostics.note("voice: micro de niveau indisponible (AudioRecord non initialisé)")
             return
         }
-        record.startRecording()
+        newRecord.startRecording()
+        record = newRecord
         opened = true
         running = true
         VoiceDiagnostics.note("voice: micro de niveau ouvert (le moteur ne livrait rien d'exploitable)")
         thread = Thread({
             val buffer = ShortArray(minBuffer)
             while (running) {
-                val read = runCatching { record.read(buffer, 0, buffer.size) }.getOrDefault(-1)
+                val currentRecord = record
+                if (currentRecord == null) break
+                val read = runCatching { currentRecord.read(buffer, 0, buffer.size) }.getOrDefault(-1)
                 if (read <= 0) continue
                 var sum = 0.0
                 for (i in 0 until read) sum += (buffer[i].toDouble() * buffer[i].toDouble())
@@ -138,9 +140,10 @@ class AndroidMicLevelMeter(
         thread = null
         _level.value = 0f
         _rmsDb.value = SpeechState.SILENT_DB
-        if (record != null) {
-            record.stop()
-            record.release()
+        val currentRecord = record
+        if (currentRecord != null) {
+            currentRecord.stop()
+            currentRecord.release()
         }
         record = null
     }

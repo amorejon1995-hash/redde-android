@@ -141,14 +141,14 @@ class ChatCompletionsClient(
                 val useApiKeyAuth = config.effectiveApiKey.isNotBlank()
                 val hasDashboardCreds = config.hasServeCredentials && !useApiKeyAuth
                 if (useApiKeyAuth) {
-                    # Surface clé API : on envoie la clé du serveur en Bearer.
+                    // Surface clé API : on envoie la clé du serveur en Bearer.
                     val key = config.effectiveApiKey.trim()
                     if (key.isNotEmpty()) header("Authorization", "Bearer $key")
                 } else if (hasDashboardCreds) {
-                    # Surface Dashboard : on n'envoie pas de Bearer (le Dashboard gère son propre
-                    # auth via les en-têtes qu'il attend). On teste que l'adresse est joignable.
+                    // Surface Dashboard : on n'envoie pas de Bearer (le Dashboard gère son propre
+                    // auth via les en-têtes qu'il attend). On teste que l'adresse est joignable.
                 } else {
-                    # Aucune auth n'est configurée : on teste sans credentials.
+                    // Aucune auth n'est configurée : on teste sans credentials.
                 }
             }
             .build()
