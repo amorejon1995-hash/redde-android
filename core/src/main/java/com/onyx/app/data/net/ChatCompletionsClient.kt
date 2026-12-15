@@ -132,8 +132,24 @@ class ChatCompletionsClient(
             .header("Accept", "application/json")
             .header("User-Agent", OnyxHttp.USER_AGENT)
             .apply {
-                val key = config.effectiveApiKey.trim()
-                if (key.isNotEmpty()) header("Authorization", "Bearer $key")
+                // **Critère de surface** : déterminer quelle auth tester pour cette entrée.
+                // - Si la clé API effective est présente → surface clé API (envoi Bearer).
+                // - Si le Dashboard a identifiant/mot de passe → surface Dashboard (pas de Bearer,
+                //   le Dashboard gère son propre auth).
+                // - Si aucune auth n'est configurée → test sans credentials.
+                // Jamais on ne envoie une clé API quand l'entrée utilise le Dashboard.
+                val useApiKeyAuth = config.effectiveApiKey.isNotBlank()
+                val hasDashboardCreds = config.hasServeCredentials && !useApiKeyAuth
+                if (useApiKeyAuth) {
+                    # Surface clé API : on envoie la clé du serveur en Bearer.
+                    val key = config.effectiveApiKey.trim()
+                    if (key.isNotEmpty()) header("Authorization", "Bearer $key")
+                } else if (hasDashboardCreds) {
+                    # Surface Dashboard : on n'envoie pas de Bearer (le Dashboard gère son propre
+                    # auth via les en-têtes qu'il attend). On teste que l'adresse est joignable.
+                } else {
+                    # Aucune auth n'est configurée : on teste sans credentials.
+                }
             }
             .build()
 

@@ -81,6 +81,7 @@ class AndroidMicLevelMeter(
 
     @Volatile
     private var opened: Boolean = false
+    private lateinit var record: AudioRecord
     override val isAvailable: Boolean get() = opened
 
     @SuppressLint("MissingPermission")
@@ -96,7 +97,7 @@ class AndroidMicLevelMeter(
             VoiceDiagnostics.note("voice: micro de niveau indisponible (getMinBufferSize=$minBuffer)")
             return
         }
-        val record = runCatching {
+        record = runCatching {
             AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 SAMPLE_RATE,
@@ -107,10 +108,12 @@ class AndroidMicLevelMeter(
         }.getOrNull()
         if (record == null || record.state != AudioRecord.STATE_INITIALIZED) {
             runCatching { record?.release() }
+            record = null
             opened = false
             VoiceDiagnostics.note("voice: micro de niveau indisponible (AudioRecord non initialisé)")
             return
         }
+        record.startRecording()
         opened = true
         running = true
         VoiceDiagnostics.note("voice: micro de niveau ouvert (le moteur ne livrait rien d'exploitable)")
@@ -135,6 +138,11 @@ class AndroidMicLevelMeter(
         thread = null
         _level.value = 0f
         _rmsDb.value = SpeechState.SILENT_DB
+        if (record != null) {
+            record.stop()
+            record.release()
+        }
+        record = null
     }
 
     override fun release() = stop()

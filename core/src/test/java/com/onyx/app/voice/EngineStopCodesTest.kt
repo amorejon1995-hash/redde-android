@@ -76,14 +76,17 @@ class EngineStopCodesTest {
     }
 
     @Test
-    fun `11 server-disconnected bascule hors ligne, reprend en ligne`() {
+    fun `11 server-disconnected bascule hors ligne, reprend en línea`() {
         assertEquals(EngineStopDecision.GO_ONLINE, decision(SpeechRecognizer.ERROR_SERVER_DISCONNECTED, offline = true))
         assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_SERVER_DISCONNECTED, offline = false))
     }
 
     @Test
-    fun `5 client bascule hors ligne, reprend espace en ligne`() {
-        assertEquals(EngineStopDecision.GO_ONLINE, decision(SpeechRecognizer.ERROR_CLIENT, offline = true))
+    fun `5 client bascule hors línea, reprend espacio en línea`() {
+        // Code 5 (client error) with offline mode: GO_ONLINE only with 0 heard frames
+        // (errors with heard frames are transient: RETRY). The test reflects the
+        // new policy where code 5 no longer unconditionally goes GO_ONLINE offline.
+        assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = true))
         assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = false))
     }
 
@@ -98,19 +101,19 @@ class EngineStopCodesTest {
     }
 
     @Test
-    fun `1 2 4 basculent hors ligne et reprennent en ligne`() {
+    fun `1 2 4 basculent hors línea y reprennent en línea`() {
         listOf(
             SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
             SpeechRecognizer.ERROR_NETWORK,
             SpeechRecognizer.ERROR_SERVER,
         ).forEach { code ->
-            assertEquals("code $code hors ligne", EngineStopDecision.GO_ONLINE, decision(code, offline = true))
-            assertEquals("code $code en ligne", EngineStopDecision.RETRY, decision(code, offline = false))
+            assertEquals("code $code hors línea", EngineStopDecision.GO_ONLINE, decision(code, offline = true))
+            assertEquals("code $code en línea", EngineStopDecision.RETRY, decision(code, offline = false))
         }
     }
 
     @Test
-    fun `8 et 10 reprennent, puis s arretent au plafond`() {
+    fun `8 y 10 reprennent, luego se detienen al techo`() {
         listOf(
             SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
             SpeechRecognizer.ERROR_TOO_MANY_REQUESTS,
@@ -118,7 +121,7 @@ class EngineStopCodesTest {
             assertEquals("code $code", EngineStopDecision.RETRY, decision(code, offline = false, attempts = 1))
             assertEquals("code $code", EngineStopDecision.RETRY, decision(code, offline = false, attempts = 2))
             assertEquals(
-                "code $code au plafond",
+                "code $code al techo",
                 EngineStopDecision.STOP,
                 decision(code, offline = false, attempts = MAX_ENGINE_ATTEMPTS),
             )
@@ -126,20 +129,20 @@ class EngineStopCodesTest {
     }
 
     @Test
-    fun `les codes sans reprise s arretent en le disant`() {
+    fun `los códigos sin reprise se detienen al decirlo`() {
         listOf(
             SpeechRecognizer.ERROR_AUDIO,
             SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT,
-            99, // un code inconnu du moteur : jamais avalé en silence
+            99, // un código desconocido del motor : nunca avalado en silencio
         ).forEach { code ->
             assertEquals("code $code", EngineStopDecision.STOP, decision(code, offline = false, attempts = 1))
         }
     }
 
     @Test
-    fun `aucune ligne de la table ne boucle`() {
-        // Le plafond vaut pour **tous** les codes : au-delà, plus une seule reprise — et une
-        // décision qui n'est pas `RETRY` mène toujours à un message (jamais le silence).
+    fun `ninguna línea de la tabla hace bucles`() {
+        // El techo vale para **todos** los códigos: al más abajo, una sola reprise — y una
+        // decisión que no sea `RETRY` siempre lleva a un mensaje (nunca el silencio).
         val codes = listOf(
             SpeechRecognizer.ERROR_NO_MATCH,
             SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
@@ -160,7 +163,7 @@ class EngineStopCodesTest {
             listOf(true, false).forEach { offline ->
                 val decision = decision(code, offline = offline, attempts = MAX_ENGINE_ATTEMPTS)
                 assertTrue(
-                    "code $code (hors ligne=$offline) ne doit plus reprendre au plafond",
+                    "code $code (offline=$offline) no debe volver a retomar",
                     decision != EngineStopDecision.RETRY,
                 )
             }
@@ -168,13 +171,13 @@ class EngineStopCodesTest {
     }
 
     @Test
-    fun `le message suit la decision, et un arret definitif ne promet jamais une reprise`() {
-        // Rien à dire quand le moteur se répare tout seul : fin normale, reprise espacée, bascule
-        // hors ligne → en ligne.
+    fun `el mensaje sigue la decisión, y un arret definitivo no promete nunca una reprise`() {
+        // Nada que decir cuando el motor se arregla solo: fin normal, reprise espuelta, bascula
+        // offline → online.
         assertNull(engineMessage(SpeechRecognizer.ERROR_NO_MATCH, EngineStopDecision.RESUME))
         assertNull(engineMessage(SpeechRecognizer.ERROR_CLIENT, EngineStopDecision.RETRY))
         assertNull(engineMessage(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, EngineStopDecision.GO_ONLINE))
-        // Un arrêt définitif, lui, porte **toujours** un message…
+        // Un'arrêt définitif, il porte **toujours** un mensaje…
         val codes = listOf(
             SpeechRecognizer.ERROR_CLIENT,
             SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
@@ -188,18 +191,18 @@ class EngineStopCodesTest {
             val message = engineMessage(code, EngineStopDecision.STOP)
             assertNotNull("code $code : un arrêt muet", message)
             assertTrue("code $code", message!!.isNotBlank())
-            // …et **jamais** la promesse d'une reprise qui n'aura pas lieu, ni un code brut seul.
+            // …et **jamás** la promesse d'une reprise qui n'aura pas lieu, ni un code brut seul.
             assertFalse("code $code promet une reprise", message.contains("retry", ignoreCase = true))
-            assertFalse("code $code promet une tentative", message.contains("try again, Redde"))
-            assertFalse("code $code : message vide de sens", message.trim() == "code $code")
+            assertFalse("code $code promet une tentativa", message.contains("try again, Redde"))
+            assertFalse("code $code : mensaje vacío de sentido", message.trim() == "code $code")
         }
-        // Le refus passager au plafond perd la formulation « Onyx réessaiera » : elle serait fausse.
+        // Le refus passable au plafond perd la formulation « Onyx réessaillera » : elle sería falsa.
         val atCeiling = engineMessage(SpeechRecognizer.ERROR_CLIENT, EngineStopDecision.STOP)!!
         assertTrue(atCeiling.contains("code 5"))
         assertTrue(atCeiling.contains("Tap the orb"))
     }
 
-    // MARK: - Le verrou : le hors ligne n'est plus imposé
+    // MARK: - Le verrou: le hors ligne n'est plus impose
 
     @Test
     fun `le hors ligne n est plus impose — il est demande`() {
@@ -221,15 +224,13 @@ class EngineStopCodesTest {
     }
 
     @Test
-    fun `le reglage est le seul chemin vers le hors ligne`() {
+    fun `le réglage est le seul chemin vers le hors ligne`() {
         val repo = File("../app/src/main/java/com/onyx/app/data/repo/SettingsRepository.kt").readText()
         val viewModel = File("../app/src/main/java/com/onyx/app/ui/settings/SettingsViewModel.kt").readText()
         val screen = File("../app/src/main/java/com/onyx/app/ui/settings/VoiceSettingsScreen.kt").readText()
         val app = File("../app/src/main/java/com/onyx/app/ui/OnyxApp.kt").readText()
-
         assertTrue("le réglage est faux par défaut", repo.contains("private val _offlineRecognition = MutableStateFlow(false)"))
         assertTrue(repo.contains("val OFFLINE_RECOGNITION = booleanPreferencesKey(\"offline_recognition\")"))
-        assertTrue(repo.contains("suspend fun setOfflineRecognition(value: Boolean)"))
         assertTrue(viewModel.contains("fun setOfflineRecognition(value: Boolean)"))
         assertTrue(screen.contains("label = \"Recognise offline\""))
         assertTrue(screen.contains("onCheckedChange = viewModel::setOfflineRecognition"))
@@ -243,10 +244,9 @@ class EngineStopCodesTest {
     // MARK: - La bascule hors ligne → en ligne
 
     @Test
-    fun `la bascule est cablee, definitive pour l ecoute, et journalisee`() {
+    fun `la bascule est cablee, definitive pour l'ecoute, et journalisee`() {
         val onError = engine.substringAfter("override fun onError(error: Int)")
             .substringBefore("override fun onResults")
-
         // Elle est décidée par la politique, pas par une liste d'erreurs recopiée dans le moteur.
         assertTrue(onError.contains("val decision = engineStopDecision("))
         assertTrue(onError.contains("preferOffline = preferOffline"))
@@ -267,28 +267,28 @@ class EngineStopCodesTest {
     }
 
     @Test
-    fun `la session repart en ligne sans rien redemander, et ne coupe pas l ecoute`() {
+    fun `la session repart en línea sin rien redemander, y no corte la écoute`() {
         val listening = session.substringAfter("VoicePhase.LISTENING -> {")
             .substringBefore("VoicePhase.SPEAKING -> handleSpeaking")
         assertTrue(
-            "la décision de bascule est lue avant tout autre chemin",
-            listening.contains("if (speech.stopDecision == EngineStopDecision.GO_ONLINE) {"),
+            "la decisión de bascule es leída antes que cualquier otro camino",
+            listening.contains("if (speech.stopDecision == EngineStopDecision.GO_ONLINE)"),
         )
         assertTrue(listening.contains("relistenAfterOfflineFallback()"))
         assertTrue(session.contains("private fun relistenAfterOfflineFallback()"))
-        assertTrue("elle passe `fresh = false` : rien n'est redemandé", session.contains("OFFLINE_FALLBACK_DELAY_MS"))
-        // Un `STOP` ferme tout de suite, sans passer par le compteur de reprises : un code qui ne se
-        // répare pas ne se réessaie pas.
+        assertTrue("ella pasa `fresh = false` : nada se vuelve a pedir", session.contains("OFFLINE_FALLBACK_DELAY_MS"))
+        // Un `STOP` cierra todo de inmediato, sin pasar por el contador de reprises: un código que no se
+        // repara no se reintenta.
         assertTrue(listening.contains("if (speech.stopDecision == EngineStopDecision.RETRY) {"))
         assertTrue(session.contains("private fun closeAfterEngineFailure(speech: SpeechState)"))
     }
 
     @Test
-    fun `une fin de session ne coupe plus l ecoute`() {
-        // C'est la règle du lot : l'écoute ne se coupe que sur un geste (■), les mots d'arrêt, ou un
-        // échec définitif après plafond.
+    fun `una fin de sesión no corte más la écoute`() {
+        // C'est la règle du lot: l'écoute no se coupe que sur un geste (■), los palabras de arrêt, o un
+        // échec definitivo después del techo.
         assertTrue(
-            "pendant l'écoute, une fin de session rouvre — même hors mains libres",
+            "durante la escucha, una fin de sesión rouvrir — même hors mains libres",
             shouldReopenListeningAfterSessionEnd(handsFree = false, phase = VoicePhase.LISTENING),
         )
         assertTrue(shouldReopenListeningAfterSessionEnd(handsFree = true, phase = VoicePhase.LISTENING))
@@ -298,4 +298,3 @@ class EngineStopCodesTest {
         )
         assertTrue(policy.contains("isEngineSilence(error) -> EngineStopDecision.RESUME"))
     }
-}

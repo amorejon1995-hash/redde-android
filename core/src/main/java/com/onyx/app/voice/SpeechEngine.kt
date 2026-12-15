@@ -203,6 +203,7 @@ class SpeechEngine(
         }
         if (fresh) {
             consecutiveErrors = 0
+            fellBackOnline = false
             // Une demande neuve rouvre le doute : c'est la seule fois où « pas de réponse » se
             // juge sur cette écoute-là.
             answered = false

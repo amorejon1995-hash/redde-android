@@ -101,11 +101,15 @@ internal fun isEngineSilence(error: Int): Boolean =
  *   service se lie. D'où le symptôme : la **première** entrée dans la scène vocale échoue, et
  *   les suivantes marchent (le service, lui, est lié depuis).
  *
- * C'est aussi ce qui rendait la reprise automatique inutile : elle jetait le moteur à chaque
- * fois, donc elle reproduisait l'échec qu'elle était censée réparer.
- */
-internal fun needsFreshRecognizerAfter(error: Int, readyForSpeech: Boolean): Boolean =
-    !isEngineSilence(error) && readyForSpeech
+ /* C'est aussi ce qui rendait la reprise automatique inutile : elle jetait le moteur à chaque
+  * fois, donc elle reproduisait l'échec qu'elle était censée réparer.
+  *
+  * Code 11 (server-disconnected) always needs a fresh recognizer, because the previous
+  * recognizer's session is dead and cannot recover.
+  */
+ internal fun needsFreshRecognizerAfter(error: Int, readyForSpeech: Boolean): Boolean =
+     error == android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED ||
+         (!isEngineSilence(error) && readyForSpeech)
 
 /**
  * Le moteur **hors ligne** a-t-il avoué ne pas pouvoir servir cette langue ?
@@ -122,8 +126,7 @@ internal fun offlineEngineExplainsFailure(error: Int): Boolean =
         error == android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED ||
         error == android.speech.SpeechRecognizer.ERROR_SERVER ||
         error == android.speech.SpeechRecognizer.ERROR_NETWORK ||
-        error == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT ||
-        error == android.speech.SpeechRecognizer.ERROR_CLIENT
+        error == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT
 
 /** Ce qu'il faut faire après un arrêt du moteur de reconnaissance : la décision, et rien d'autre. */
 enum class EngineStopDecision {
