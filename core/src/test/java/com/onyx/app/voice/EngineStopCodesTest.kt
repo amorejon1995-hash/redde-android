@@ -39,8 +39,15 @@ class EngineStopCodesTest {
     private val policy = File("src/main/java/com/onyx/app/voice/EngineFailure.kt").readText()
     private val session = File("src/main/java/com/onyx/app/voice/VoiceSession.kt").readText()
 
-    private fun decision(error: Int, offline: Boolean, attempts: Int = 1) =
-        engineStopDecision(error = error, preferOffline = offline, attempts = attempts)
+    private fun decision(
+    error: Int,
+    offline: Boolean,
+    attempts: Int = 1,
+    frameCount: Int = 0,
+    readyForSpeech: Boolean = false,
+) =
+        engineStopDecision(error = error, preferOffline = offline, attempts = attempts,
+            frameCount = frameCount, readyForSpeech = readyForSpeech)
 
     // MARK: - La table, code par code
 
@@ -54,16 +61,16 @@ class EngineStopCodesTest {
     }
 
     @Test
-    fun `13 language-unavailable bascule en ligne quand le hors ligne etait demande`() {
+    fun `13 language-unavailable bascule en línea quand le hors ligne etait demande`() {
         assertEquals(
             "hors ligne demandé : on bascule",
             EngineStopDecision.GO_ONLINE,
-            decision(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, offline = true),
+            decision(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, offline = true, frameCount = 0),
         )
         assertEquals(
             "déjà en ligne : la langue manque vraiment, on le dit",
             EngineStopDecision.STOP,
-            decision(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, offline = false),
+            decision(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, offline = false, frameCount = 0),
         )
         assertTrue(offlineEngineExplainsFailure(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE))
     }
@@ -83,14 +90,19 @@ class EngineStopCodesTest {
 
     @Test
     fun `5 client bascule hors línea, reprend espacio en línea`() {
-        // Code 5 (client error) with offline mode: GO_ONLINE only with 0 heard frames
-        // (errors with heard frames are transient: RETRY). The test reflects the
-        // new policy where code 5 no longer unconditionally goes GO_ONLINE offline.
-        // With heard frames (frameCount > 0): RETRY. Without heard frames (fresh start, readyForSpeech=true): GO_ONLINE.
+        // Code 5 (client error) policy:
+        // - With heard frames (frameCount > 0): RETRY (transient, retry in same mode)
+        // - Fresh start without frames, readyForSpeech=true: GO_ONLINE
+        // - Fresh start without frames, readyForSpeech=false: RETRY (acotado en mismo modo)
         // Unit test with default frameCount=0, readyForSpeech=false: RETRY for both cases.
         // The real policy is verified when SpeechEngine.onError passes the actual frameCount/readyForSpeech.
-        assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = true))
-        assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = false))
+        // Code 5 with 122 heard frames -> RETRY, no GO_ONLINE
+        assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = true, frameCount = 122))
+        assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = false, frameCount = 122))
+        // Code 5 fresh start (no frames), readyForSpeech=true -> GO_ONLINE
+        assertEquals(EngineStopDecision.GO_ONLINE, decision(SpeechRecognizer.ERROR_CLIENT, offline = false, frameCount = 0, readyForSpeech = true))
+        // Code 5 fresh start (no frames), readyForSpeech=false -> RETRY
+        assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = false, frameCount = 0, readyForSpeech = false))
     }
 
     @Test
