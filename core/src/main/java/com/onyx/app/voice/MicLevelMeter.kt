@@ -146,6 +146,8 @@ class AndroidMicLevelMeter(
             currentRecord.release()
         }
         record = null
+        count = 0
+        opened = false
     }
 
     override fun release() = stop()

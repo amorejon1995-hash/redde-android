@@ -331,11 +331,13 @@ class SpeechEngine(
                     val sessionStarted = readyForSpeech
                     lastFailureStartedSession = sessionStarted
                     val decision = engineStopDecision(
-                        error = error,
-                        preferOffline = preferOffline,
-                        attempts = consecutiveErrors,
-                        maxAttempts = engineMaxAttempts(sessionStarted),
-                    )
+                    error = error,
+                    preferOffline = preferOffline,
+                    attempts = consecutiveErrors,
+                    maxAttempts = engineMaxAttempts(sessionStarted),
+                    frameCount = frameCount,
+                    readyForSpeech = readyForSpeech,
+                )
                     if (decision == EngineStopDecision.GO_ONLINE) {
                         // Le moteur hors ligne ne sait pas cette langue. La bascule n'est **pas**
                         // un échec : le compteur repart à zéro pour que l'essai en ligne ait tout

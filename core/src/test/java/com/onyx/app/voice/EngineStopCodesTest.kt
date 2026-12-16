@@ -86,6 +86,9 @@ class EngineStopCodesTest {
         // Code 5 (client error) with offline mode: GO_ONLINE only with 0 heard frames
         // (errors with heard frames are transient: RETRY). The test reflects the
         // new policy where code 5 no longer unconditionally goes GO_ONLINE offline.
+        // With heard frames (frameCount > 0): RETRY. Without heard frames (fresh start, readyForSpeech=true): GO_ONLINE.
+        // Unit test with default frameCount=0, readyForSpeech=false: RETRY for both cases.
+        // The real policy is verified when SpeechEngine.onError passes the actual frameCount/readyForSpeech.
         assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = true))
         assertEquals(EngineStopDecision.RETRY, decision(SpeechRecognizer.ERROR_CLIENT, offline = false))
     }

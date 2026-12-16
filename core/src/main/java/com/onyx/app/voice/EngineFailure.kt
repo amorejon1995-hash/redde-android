@@ -176,13 +176,21 @@ internal fun engineStopDecision(
     preferOffline: Boolean,
     attempts: Int,
     maxAttempts: Int = MAX_ENGINE_ATTEMPTS,
+    frameCount: Int = 0,
+    readyForSpeech: Boolean = false,
 ): EngineStopDecision = when {
-    // Une fin de session normale n'est pas une erreur : l'écoute se rouvre.
+// Une fin de session normale n'est pas une erreur : l'écoute se rouvre.
     isEngineSilence(error) -> EngineStopDecision.RESUME
     // Le hors ligne demandé n'a pas su servir la langue : bascule, une fois, jamais redemandée.
     preferOffline && offlineEngineExplainsFailure(error) -> EngineStopDecision.GO_ONLINE
     // 9 (insufficient-permissions) : la permission ne se donne pas en réessayant — dit tout de suite.
     error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> EngineStopDecision.STOP
+    // Code 5 (client error) : avec des tramas oídas -> RETRY (transitoire), sans tramas et
+    // session fraîche -> GO_ONLINE. La politica nueva recibe frameCount/readyForSpeech
+    // de SpeechEngine.onError para distinguir el arranque fresco del modo retry.
+    error == android.speech.SpeechRecognizer.ERROR_CLIENT -> if (frameCount > 0) EngineStopDecision.RETRY
+        else if (readyForSpeech) EngineStopDecision.GO_ONLINE else if (attempts < maxAttempts) EngineStopDecision.RETRY
+        else EngineStopDecision.STOP
     // Le reste : une reprise espacée tant qu'il reste du budget, puis l'arrêt dit.
     else -> onlineDecision(error, attempts, maxAttempts)
 }
