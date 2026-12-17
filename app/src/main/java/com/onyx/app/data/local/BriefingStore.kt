@@ -36,11 +36,20 @@ class BriefingStore(private val text: TextStore) {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
+    /**
+     * How many times the kept briefings' JSON has actually been parsed (error #44):
+     * reading the sheet's data must come from the ViewModel's in-memory copy, so
+     * composing a sheet never raises this. Tests pin that.
+     */
+    var briefingsParseCount: Int = 0
+        private set
+
     // -- Briefings ---------------------------------------------------------------
 
     /** The briefings kept for this connection, newest first, none older than a week. */
     fun briefings(scope: String, now: Long = System.currentTimeMillis()): List<AgentBriefing> {
         val raw = text.get("briefings:$scope") ?: return emptyList()
+        briefingsParseCount++
         val rows = runCatching { json.parseToJsonElement(raw).jsonArray }.getOrNull() ?: return emptyList()
         return rows.mapNotNull { element -> (element as? JsonObject)?.let { briefingFrom(it) } }
             .filter { now - it.shownAt < AgentBriefing.KEPT_FOR }

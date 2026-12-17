@@ -106,6 +106,19 @@ class EngineStopCodesTest {
     }
 
     @Test
+    fun `11 server-disconnected exige un reconocedor nuevo aunque la sesion no hubiera empezado`() {
+        // La asercion plantada del code 11 (ficha 42/43): tras un server-disconnected el
+        // siguiente intento usa un reconocedor NUEVO, hubiera o no empezado la sesion —
+        // el objeto viejo queda ligado a una conexion muerta.
+        assertTrue(
+            needsFreshRecognizerAfter(SpeechRecognizer.ERROR_SERVER_DISCONNECTED, readyForSpeech = false),
+        )
+        assertTrue(
+            needsFreshRecognizerAfter(SpeechRecognizer.ERROR_SERVER_DISCONNECTED, readyForSpeech = true),
+        )
+    }
+
+    @Test
     fun `9 insufficient-permissions s arrete et le dit, sans reprendre`() {
         assertEquals(EngineStopDecision.STOP, decision(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS, offline = true))
         assertEquals(EngineStopDecision.STOP, decision(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS, offline = false))

@@ -51,19 +51,31 @@ class BriefingsViewModel(
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
+    /**
+     * Every briefing kept here, parsed ONCE per [reload] (error #44): the sheet
+     * used to call [earlier] during composition, and each call re-read and
+     * re-parsed the whole store on the main thread, so the sheet's buttons
+     * answered late. Composition now reads only this in-memory copy; the store
+     * is parsed again only when [reload] runs (a change, or coming forward).
+     */
+    private var cachedAll: List<AgentBriefing> = emptyList()
+
+    /** The jobs' notice choices, read with the same reload (never per composition). */
+    private var cachedChoices: Map<String, com.onyx.app.data.model.JobNoticeEntry> = emptyMap()
+
     /** The deck: each job once, its newest run not read yet, less the ones over. */
     val deck: List<AgentBriefing.DeckCard>
         get() = AgentBriefing.deck(_state.value.briefings, System.currentTimeMillis())
 
     /** Every briefing kept here, read or not (the deck's foot counts them for All Briefings). */
-    val totalCount: Int get() = store.briefings(scope).size
+    val totalCount: Int get() = cachedAll.size
 
     /** Every briefing kept here (All Briefings draws them, snoozed ones too). */
-    val all: List<AgentBriefing> get() = store.briefings(scope)
+    val all: List<AgentBriefing> get() = cachedAll
 
     val open: AgentBriefing?
         get() = _state.value.briefings.firstOrNull { it.id == _state.value.openId }
-            ?: _state.value.openId?.let { id -> store.briefings(scope).firstOrNull { it.id == id } }
+            ?: _state.value.openId?.let { id -> cachedAll.firstOrNull { it.id == id } }
 
     init {
         reload()
@@ -71,7 +83,9 @@ class BriefingsViewModel(
 
     fun reload() {
         val now = System.currentTimeMillis()
-        val showing = store.briefings(scope, now)
+        cachedAll = store.briefings(scope, now)
+        cachedChoices = store.choices(scope)
+        val showing = cachedAll
             .filter { it.showing(now) }
             .sortedByDescending { it.shownAt }
         if (showing != _state.value.briefings) {
@@ -79,13 +93,14 @@ class BriefingsViewModel(
         }
     }
 
-    /** The same job's other runs kept here, newest first. */
+    /** The same job's other runs kept here, newest first — from memory, never a store parse. */
     fun earlier(than: AgentBriefing): List<AgentBriefing> =
-        store.briefings(scope).filter { it.jobKey == than.jobKey && it.id != than.id && it.at <= than.at }
+        cachedAll.filter { it.jobKey == than.jobKey && it.id != than.id && it.at <= than.at }
             .sortedByDescending { it.at }
 
-    /** How this job's runs reach the person. */
-    fun notice(briefing: AgentBriefing): JobNoticeChoice = store.choiceFor(scope, briefing.jobKey)
+    /** How this job's runs reach the person — from the choices read at the last reload. */
+    fun notice(briefing: AgentBriefing): JobNoticeChoice =
+        cachedChoices[briefing.jobKey]?.choice ?: JobNoticeChoice.NOTIFY
 
     fun setNotice(choice: JobNoticeChoice, forBriefing: AgentBriefing) {
         setNotice(choice, forBriefing.jobKey, forBriefing.heading)
