@@ -5,6 +5,7 @@ import com.onyx.app.localization.OnyxLocalization
 import com.onyx.app.ui.chat.PendingAttachment
 import com.onyx.app.data.model.OutboxItem
 import com.onyx.app.data.model.PrefillProgress
+import com.onyx.app.data.model.Waiting
 import com.onyx.app.data.model.ServerConfig
 import com.onyx.app.data.model.SubagentActivity
 import com.onyx.app.data.model.SubagentStatus
@@ -20,6 +21,16 @@ data class ChatUiState(
     val conversationId: String? = null,
     /** Server session identifier used by the conversation projects and settings. */
     val serverSessionId: String? = null,
+    /**
+     * La aprobación que el servidor espera en esta sesión (#45): vive fuera del
+     * hilo, en la lista de esperas del servidor, y la conversación la pinta como
+     * tarjeta accionable mientras la espera dure.
+     */
+    val sessionAsk: Waiting.Ask? = null,
+    /** Una respuesta a [sessionAsk] está en camino al servidor. */
+    val askAnswering: Boolean = false,
+    /** Lo que una respuesta vino a ser cuando no llegó (sin servidor, espera cambiada). */
+    val askNote: String? = null,
     /** The name given to the conversation by "Rename" (`Conversation.name` of the reference); `null`
      *  as long as no name has been given, in which case the header shows the first question. */
     val conversationName: String? = null,

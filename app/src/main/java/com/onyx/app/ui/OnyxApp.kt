@@ -2661,6 +2661,8 @@ fun OnyxApp() {
                 onStop = chatViewModel::stop,
                 onRetry = chatViewModel::retry,
                 onClearError = chatViewModel::clearError,
+                onAnswerSessionAsk = { approve -> chatViewModel.answerSessionAsk(approve) },
+                onRefreshSessionAsk = { chatViewModel.refreshSessionAsk() },
                 onNewConversation = { startFreshConversation() },
                 onStartNewSession = chatViewModel::startNewSessionFromOverflow,
                 onOpenConversations = if (showListButton) {

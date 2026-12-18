@@ -1,6 +1,7 @@
 package com.onyx.app.ui.chat
 
 import androidx.compose.runtime.Immutable
+import com.onyx.app.data.model.Waiting
 import com.onyx.app.data.model.ServerConfig
 import com.onyx.app.data.model.SubagentActivity
 import com.onyx.app.data.model.TokenUsage
@@ -104,6 +105,10 @@ data class ChatScreenState(
     val settledLastId: String?,
     /** The approvals waiting for a decision (a scan, not a text). */
     val pendingApprovals: Int,
+    /** La aprobación que el servidor espera en esta sesión (#45), su respuesta en curso y su nota. */
+    val sessionAsk: Waiting.Ask? = null,
+    val askAnswering: Boolean = false,
+    val askNote: String? = null,
     /** The last known context fill, for the top chip. */
     val contextUsage: TokenUsage?,
 ) {
@@ -173,6 +178,9 @@ data class ChatScreenState(
                 settledCount = settled,
                 settledLastId = messages.getOrNull(settled - 1)?.id,
                 pendingApprovals = approvals,
+                sessionAsk = ui.sessionAsk,
+                askAnswering = ui.askAnswering,
+                askNote = ui.askNote,
                 contextUsage = messages.lastOrNull { it.usage?.contextUsed != null }?.usage,
             )
         }

@@ -11,6 +11,12 @@ import com.onyx.app.data.model.ChatRequest
 import com.onyx.app.data.model.ChatTurn
 import com.onyx.app.data.model.Conversation
 import com.onyx.app.data.model.Role
+import com.onyx.app.data.model.Waiting
+import com.onyx.app.push.AnswerResult
+import com.onyx.app.push.PluginCommands
+import com.onyx.app.push.PluginReply
+import com.onyx.app.push.PushAnswerer
+import com.onyx.app.push.PushCrypto
 import com.onyx.app.data.model.ServerConfig
 import com.onyx.app.data.model.SubagentActivity
 import com.onyx.app.data.model.ToolActivity
@@ -119,6 +125,14 @@ class ChatViewModel(
      * conversation or destroying the activity does not stop it, and the thread finds it on return.
      */
     private val turns: TurnStore,
+    /** #45: la lectura de las esperas del servidor (el comando `waiting` del plugin), inyectable para tests. */
+    private val askDispatch: suspend (ServerConfig, String) -> PluginReply = { cfg, arg ->
+        PluginCommands(cfg).dispatchAuto(arg)
+    },
+    /** #45: la respuesta de una aprobación por el camino de las notificaciones, inyectable para tests. */
+    private val askAnswerer: suspend (ServerConfig, Waiting.Ask, Boolean) -> AnswerResult = { cfg, ask, approve ->
+        PushAnswerer(cfg).answerApproval(ask.session, PushCrypto.digestOf(ask.text), approve)
+    },
 ) : AndroidViewModel(application) {
 
     private var conversationId: String = UUID.randomUUID().toString()
@@ -1298,6 +1312,7 @@ class ChatViewModel(
         resumeDetachedTurn(target)
         loadRemoteThread(target)
         reconcileWithServer(target)
+        refreshSessionAsk()
     }
 
     /**
@@ -2266,6 +2281,59 @@ class ChatViewModel(
             )
         }
         persistCurrent()
+    }
+
+    /**
+     * #45 — lee las esperas del servidor y se queda con la aprobación viva de la
+     * sesión abierta: la conversación la pinta como tarjeta accionable mientras
+     * la espera dure. Se llama al abrir la conversación y, con ella abierta,
+     * cada 30 s desde la pantalla (la ventana de una aprobación es de minutos).
+     */
+    fun refreshSessionAsk() {
+        val server = _state.value.server
+        val sessionId = _state.value.serverSessionId?.takeIf { it.isNotBlank() }
+        if (sessionId == null) {
+            if (_state.value.sessionAsk != null) {
+                _state.update { it.copy(sessionAsk = null, askNote = null) }
+            }
+            return
+        }
+        viewModelScope.launch {
+            val reply = runCatching { askDispatch(server, "waiting") }.getOrNull()
+            val listing = (reply as? PluginReply.Output)?.let { Waiting.parse(it.output) }
+            val ask = SessionAsks.pendingApproval(listing?.asks, sessionId, System.currentTimeMillis() / 1000)
+            _state.update { st ->
+                if (st.serverSessionId != sessionId) st
+                else st.copy(sessionAsk = ask, askNote = if (ask == null) null else st.askNote)
+            }
+        }
+    }
+
+    /**
+     * #45 — responde la aprobación que la conversación muestra, por el camino de
+     * las notificaciones (reanuda la sesión y comprueba que la espera sigue
+     * siendo ésa). Si la espera cambió, se vuelve a leer y la conversación
+     * pinta la petición vigente; si la respuesta no llegó, la nota lo dice.
+     */
+    fun answerSessionAsk(approve: Boolean) {
+        val ask = _state.value.sessionAsk ?: return
+        if (_state.value.askAnswering) return
+        val server = _state.value.server
+        _state.update { it.copy(askAnswering = true, askNote = null) }
+        viewModelScope.launch {
+            val result = runCatching { askAnswerer(server, ask, approve) }.getOrDefault(AnswerResult.FAILED)
+            _state.update { it.copy(askAnswering = false) }
+            when (result) {
+                AnswerResult.ANSWERED -> {
+                    _state.update { it.copy(sessionAsk = null) }
+                    refreshSessionAsk()
+                }
+                AnswerResult.ANOTHER, AnswerResult.NOTHING_WAITING -> refreshSessionAsk()
+                AnswerResult.FAILED -> _state.update {
+                    it.copy(askNote = OnyxLocalization["The answer did not reach the server."])
+                }
+            }
+        }
     }
 
     /** Answers an approval request, in the gateway's wording (`once`… `deny`). */

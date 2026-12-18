@@ -85,6 +85,7 @@ import com.onyx.app.ui.chat.components.MessageRow
 import com.onyx.app.ui.chat.components.BranchConfirmAlert
 import com.onyx.app.ui.common.ToastHost
 import com.onyx.app.ui.common.messageArrival
+import com.onyx.app.ui.chat.components.SessionAskCard
 import com.onyx.app.ui.chat.components.OnyxComposer
 import com.onyx.app.ui.chat.components.CompactComposerDock
 import androidx.compose.runtime.DisposableEffect
@@ -186,6 +187,10 @@ fun ChatScreen(
     onStop: () -> Unit,
     onRetry: () -> Unit,
     onClearError: () -> Unit,
+    /** #45: responde la aprobación que el servidor espera en esta sesión (true = aprobar, false = denegar). */
+    onAnswerSessionAsk: (Boolean) -> Unit = { _ -> },
+    /** #45: vuelve a leer las esperas del servidor para la sesión abierta. */
+    onRefreshSessionAsk: () -> Unit = {},
     onNewConversation: () -> Unit,
     /**
      * The way out under the server's « too large » notice ([ContextOverflowNotice]): a new
@@ -512,6 +517,18 @@ fun ChatScreen(
     val rootFocus = remember { FocusRequester() }
     val composerFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { rootFocus.requestFocus() } }
+
+    // #45: con la conversación abierta, su aprobación pendiente se lee al abrir
+    // y cada 30 s: la ventana de la espera es de minutos y la tarjeta tiene que
+    // aparecer (y desaparecer, si se responde en otra superficie) sin salir.
+    LaunchedEffect(state.serverSessionId) {
+        if (state.serverSessionId != null) {
+            while (true) {
+                onRefreshSessionAsk()
+                kotlinx.coroutines.delay(30_000)
+            }
+        }
+    }
     val hasDraft = state.input.isNotBlank() || state.attachments.isNotEmpty()
 
     fun closeTopmost(): Boolean = when {
@@ -1827,6 +1844,20 @@ fun ChatScreen(
             CompactComposerDock(
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
+            // #45: la aprobación que el servidor espera en esta sesión, sobre el
+            // compositor mientras la espera viva — responderla aquí es responderla
+            // donde la tarjeta de «Waiting on You» manda venir.
+            state.sessionAsk?.let { ask ->
+                SessionAskCard(
+                    ask = ask,
+                    answering = state.askAnswering,
+                    note = state.askNote,
+                    onAnswer = onAnswerSessionAsk,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
             // **La citation du side chat qui commence (R6)** : le message cité,
             // au-dessus du compositeur, jusqu'au premier envoi (ou sa croix).
             if (sideQuote != null) {
