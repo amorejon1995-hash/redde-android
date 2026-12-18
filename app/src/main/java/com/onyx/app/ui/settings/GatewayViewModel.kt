@@ -32,6 +32,7 @@ data class GatewayUiState(
     val outcome: String? = null,
     val update: ServeGatewayApi.UpdateInfo? = null,
     val canUpdate: Boolean = true,
+    val checkingUpdates: Boolean = false,
 )
 
 /**
@@ -59,14 +60,17 @@ class GatewayViewModel(private val config: ServerConfig) : ViewModel() {
             try {
                 val status = gateway.status()
                 val servers = runCatching { gateway.mcpServers() }.getOrDefault(emptyList())
-                val update = runCatching { gateway.checkUpdate() }.getOrNull()
+                val updateResult = runCatching { gateway.checkUpdate() }
+                val updateError = updateResult.exceptionOrNull()
+                val updateSupported = !(updateError is TransportError.Http && updateError.status == 404)
+                val update = updateResult.getOrNull()
                 _state.update {
                     it.copy(
                         loading = false,
                         status = status,
                         servers = servers,
-                        update = update,
-                        canUpdate = update != null,
+                        update = update?.takeIf { info -> info.available },
+                        canUpdate = updateSupported,
                     )
                 }
             } catch (error: CancellationException) {
@@ -130,13 +134,49 @@ class GatewayViewModel(private val config: ServerConfig) : ViewModel() {
 
     fun checkForUpdates() {
         viewModelScope.launch {
-            val update = runCatching { gateway.checkUpdate() }.getOrNull()
             _state.update {
                 it.copy(
-                    update = update,
-                    canUpdate = update != null,
-                    outcome = if (update == null) OnyxLocalization["Hermes is up to date."] else null,
+                    checkingUpdates = true,
+                    outcome = OnyxLocalization["Checking for updates…"],
                 )
+            }
+            try {
+                val update = gateway.checkUpdate()
+                val current = update?.currentVersion?.takeIf { it.isNotBlank() }
+                    ?: _state.value.status?.version?.takeIf { it.isNotBlank() }
+                val outcome = when {
+                    update != null && update.available ->
+                        OnyxLocalization.format("Update available: %1\$s", update.latestVersion)
+                    current != null ->
+                        OnyxLocalization.format("Hermes %1\$s is up to date.", current)
+                    else ->
+                        OnyxLocalization["Hermes is up to date."]
+                }
+                _state.update {
+                    it.copy(
+                        checkingUpdates = false,
+                        update = update?.takeIf { info -> info.available },
+                        canUpdate = true,
+                        outcome = outcome,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: TransportError.Http) {
+                _state.update {
+                    it.copy(
+                        checkingUpdates = false,
+                        canUpdate = error.status != 404,
+                        outcome = error.userMessage(),
+                    )
+                }
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(
+                        checkingUpdates = false,
+                        outcome = humanFailure(error, OnyxLocalization["Couldn't check for updates."]),
+                    )
+                }
             }
         }
     }

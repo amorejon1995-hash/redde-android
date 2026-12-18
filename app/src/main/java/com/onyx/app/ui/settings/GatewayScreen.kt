@@ -368,10 +368,13 @@ private fun MaintenanceSection(
 
         if (state.canUpdate) {
             OnyxRowDivider()
-            OnyxRow(onClick = onCheckForUpdates) {
-                BasicText("Check for Updates", style = theme.body.copy(color = theme.accent))
+            OnyxRow(onClick = if (state.checkingUpdates) null else onCheckForUpdates) {
+                BasicText(
+                    if (state.checkingUpdates) "Checking for updates…" else "Check for Updates",
+                    style = theme.body.copy(color = if (state.checkingUpdates) theme.secondaryText else theme.accent),
+                )
             }
-            state.update?.let { update ->
+            state.update?.takeIf { it.available }?.let { update ->
                 OnyxRowDivider()
                 LabeledRow(
                     label = "Hermes ${update.currentVersion}".trim(),

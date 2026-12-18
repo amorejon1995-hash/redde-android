@@ -288,13 +288,15 @@ class ServeGatewayApi(private val client: ServeClient) {
     suspend fun checkUpdate(): UpdateInfo? {
         val payload = client.request("api/hermes/update/check").asObject() ?: return null
         val available = payload.get("available").asBool() ?: payload.get("update_available").asBool() ?: false
-        val latest = payload.firstString("latest", "latest_version", "version")
-        if (!available && latest == null) return null
+        val latest = payload.firstString("latest", "latest_version", "version")?.takeIf { it.isNotBlank() }
+        val current = payload.firstString("current", "current_version").orEmpty()
+        val summary = payload.firstString("summary", "message").orEmpty()
+        if (!available && current.isEmpty() && latest == null) return null
         return UpdateInfo(
-            available = available,
-            currentVersion = payload.firstString("current", "current_version").orEmpty(),
+            available = available && latest != null,
+            currentVersion = current,
             latestVersion = latest.orEmpty(),
-            summary = payload.firstString("summary", "message").orEmpty(),
+            summary = summary,
         )
     }
 
