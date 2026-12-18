@@ -222,12 +222,18 @@ object ModelCatalog {
     suspend fun fetchAllProgressive(
         config: ServerConfig,
         onPartial: suspend (List<ProfileCatalog>) -> Unit,
-    ): List<ProfileCatalog> = fetchAllProgressiveInternal(
-        config = config,
-        fetchProfileList = { fetchProfiles(config) },
-        fetchProfileOptions = { name, timeout -> fetchModelOptions(config, name, timeout) },
-        onPartial = onPartial,
-    )
+    ): List<ProfileCatalog> {
+        // (#52) Paint the cached catalog at once when there is one; the fresh
+        // fetch still runs and replaces it as the profiles answer.
+        val cached = cachedCatalog(config)
+        if (cached.isNotEmpty()) onPartial(cached)
+        return fetchAllProgressiveInternal(
+            config = config,
+            fetchProfileList = { fetchProfiles(config) },
+            fetchProfileOptions = { name, timeout -> fetchModelOptions(config, name, timeout) },
+            onPartial = onPartial,
+        )
+    }
 
     internal suspend fun fetchAllProgressiveInternal(
         config: ServerConfig,

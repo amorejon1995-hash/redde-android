@@ -542,14 +542,20 @@ class TurnSession(
         // **Aucun fragment brut dans la ligne d'erreur** : elle est redactée — jamais le JSON du
         // fil, jamais un chemin interne, jamais une commande.
         val reason = StreamLeak.redact(if (translated) error.detail else error.userMessage())
-        update(message.copy(isStreaming = false, error = reason))
+        // Sanitize HTML error bodies - show only the HTTP code and a summary, not raw HTML
+        val sanitizedReason = if (error is TransportError.Http && error.body.contains("<")) {
+            "The server returned HTTP error ${error.status}."
+        } else {
+            reason
+        }
+        update(message.copy(isStreaming = false, error = sanitizedReason))
         _live.update {
             it.copy(
                 phase = it.phase.copy(
                     step = TurnStep.FAILED,
                     isStreaming = false,
                     prefill = null,
-                    error = reason,
+                    error = sanitizedReason,
                     connectivity = error.isConnectivity,
                     lastEventAt = now,
                 ),

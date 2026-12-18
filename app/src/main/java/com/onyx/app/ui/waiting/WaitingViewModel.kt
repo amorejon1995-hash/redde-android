@@ -36,11 +36,14 @@ class WaitingViewModel(
      * the session still waits on, and answers only that. Injectable for tests.
      */
     private val answerer: suspend (Waiting.Ask, Boolean) -> AnswerResult = { ask, approve ->
+        // Use requestId instead of text digest to avoid issues with commands >300 chars
+        // Only pass fallbackDigest if requestId is blank (for backward compatibility)
+        val fallback = if (ask.requestId.isBlank()) PushCrypto.digestOf(ask.text) else null
         PushAnswerer(config).answerApprovalById(
             stored = ask.session,
             requestId = ask.requestId,
             approve = approve,
-            fallbackDigest = PushCrypto.digestOf(ask.text),
+            fallbackDigest = fallback,
         )
     },
 ) : ViewModel() {
