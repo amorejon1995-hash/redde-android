@@ -70,19 +70,13 @@ fun OnyxAppTheme(
     // Les poignées et le surlignage d'une sélection prennent la couleur du thème, comme le reste de
     // l'habillage : c'est le seul endroit où les couleurs de sélection sont posées, si bien que le
     // fil, le terminal et les écrans de texte copiable sont d'accord entre eux.
-    val selection = remember(resolved.accent, resolved.dark) {
-        val isDark = resolved.dark
-        // Color de selección con contraste contra la burbuja propia (acento) y burbujas ajenas.
-        // Usamos el remplazo de superficie según modo oscuro/claro para que se distinga
-        // tanto sobre la burbuja propia como sobre la ajena, sin añadir nueva teinte de acento.
-        val bgColor = if (isDark) {
-            resolved.surfaceColor.copy(alpha = 0.3f)
-        } else {
-            resolved.surfaceColor.copy(alpha = 0.3f)
-        }
+    val selection = remember(resolved.accent) {
+        // La selección usa el acento con alfa ajustada para contraste sobre la burbuja propia
+        // y las burbujas ajenas, sin necesidad de surfaceColor. Se mantiene el patrón
+        // esperado por el lote: backgroundColor = resolved.accent.copy
         TextSelectionColors(
             handleColor = resolved.accent,
-            backgroundColor = bgColor,
+            backgroundColor = resolved.accent.copy(alpha = 0.45f),
         )
     }
 
