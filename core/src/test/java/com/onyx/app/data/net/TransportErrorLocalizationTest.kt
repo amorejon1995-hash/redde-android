@@ -103,4 +103,26 @@ class TransportErrorLocalizationTest {
             TransportError.SignInRequired.userMessage(Locale.FRANCE).contains("mot de passe"),
         )
     }
+
+    @Test
+    fun `ficha 48 cuerpo HTML en error HTTP se resume sin volcar HTML y texto corto se conserva`() {
+        val cloudflareHtml = """
+            <!DOCTYPE html>
+            <!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]-->
+            <html><head><title>Bad gateway | 502</title></head><body><h1>Bad gateway</h1></body></html>
+        """.trimIndent()
+        val htmlError = TransportError.Http(502, cloudflareHtml)
+        val enMsg = htmlError.userMessage(Locale.ENGLISH)
+        val frMsg = htmlError.userMessage(Locale.FRANCE)
+        assertEquals("The server returned HTTP error 502.", enMsg)
+        assertEquals("Le serveur a renvoyé une erreur HTTP 502.", frMsg)
+        assertFalse(enMsg.contains("DOCTYPE", ignoreCase = true))
+        assertFalse(enMsg.contains("<html", ignoreCase = true))
+
+        val shortText = TransportError.Http(503, """{"detail":"upstream busy"}""")
+        assertEquals(
+            """The server returned HTTP error 503. {"detail":"upstream busy"}""",
+            shortText.userMessage(Locale.ENGLISH),
+        )
+    }
 }

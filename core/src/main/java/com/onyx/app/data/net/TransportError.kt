@@ -132,7 +132,8 @@ sealed class TransportError(message: String? = null, cause: Throwable? = null) :
                 "Enter the Dashboard username and password in Settings."
             }
             is Http -> {
-                val detail = if (body.isBlank()) "" else " ${body.take(300)}"
+                val safeBody = sanitizeHttpBody(body)
+                val detail = if (safeBody.isBlank()) "" else " $safeBody"
                 when {
                     status == 401 && body.contains("gateway_auth_failed") -> if (french) {
                         "Le serveur a refusé la clé API. Vérifiez-la dans les réglages."
@@ -208,6 +209,26 @@ sealed class TransportError(message: String? = null, cause: Throwable? = null) :
     }
 
     companion object {
+        private val HTML_TAG_RE = Regex(
+            pattern = "<\\s*(?:!doctype|html|head|body|title|meta|link|style|script|div|span|p|h[1-6]|table|br|hr)\\b",
+            option = RegexOption.IGNORE_CASE,
+        )
+
+        /** Descarta cuerpos HTML crudos (p. ej. 502 de Cloudflare) pero conserva texto o JSON corto. */
+        internal fun sanitizeHttpBody(body: String): String {
+            val trimmed = body.trim()
+            if (trimmed.isEmpty()) return ""
+            val lower = trimmed.lowercase(Locale.ROOT)
+            if (lower.startsWith("<!doctype") ||
+                lower.startsWith("<html") ||
+                lower.startsWith("<!--") ||
+                HTML_TAG_RE.containsMatchIn(trimmed)
+            ) {
+                return ""
+            }
+            return trimmed.take(300)
+        }
+
         /** Traduit une exception d'E/S en [TransportError] en classant connectivité vs flux coupé. */
         fun from(throwable: Throwable, afterHeaders: Boolean): TransportError = when (throwable) {
             is TransportError -> throwable
