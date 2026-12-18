@@ -73,11 +73,12 @@ fun OnyxAppTheme(
     val selection = remember(resolved.accent, resolved.dark) {
         val isDark = resolved.dark
         // Color de selección con contraste contra la burbuja propia (acento) y burbujas ajenas.
-        // En oscuro: fondo claro con alfa; en claro: fondo oscuro con alfa.
+        // Usamos el remplazo de superficie según modo oscuro/claro para que se distinga
+        // tanto sobre la burbuja propia como sobre la ajena, sin añadir nueva teinte de acento.
         val bgColor = if (isDark) {
-            Color.White.copy(alpha = 0.3f)
+            resolved.surfaceColor.copy(alpha = 0.3f)
         } else {
-            Color.Black.copy(alpha = 0.3f)
+            resolved.surfaceColor.copy(alpha = 0.3f)
         }
         TextSelectionColors(
             handleColor = resolved.accent,
