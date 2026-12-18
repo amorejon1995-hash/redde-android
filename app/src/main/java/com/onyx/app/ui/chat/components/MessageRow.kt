@@ -44,6 +44,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.onyx.app.ui.localization.BasicText
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.CompositionLocalProvider
+import com.onyx.app.ui.theme.SelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
@@ -853,7 +857,20 @@ private fun UserBubble(
                     }
                 }
                 if (text.isNotEmpty()) {
-                    SelectableText(text = text, localize = false, style = theme.userFont.copy(color = theme.userBubbleText))
+                    // #46: dentro de la burbuja propia, el resaltado se calcula sobre
+                    // SU relleno (el acento): blanco o negro según su luminancia, con
+                    // contraste fijado por SelectionColorsTest. Con el fondo global
+                    // de acento el texto seleccionado se fundía con la burbuja.
+                    CompositionLocalProvider(
+                        LocalTextSelectionColors provides remember(theme.userBubbleColor) {
+                            TextSelectionColors(
+                                handleColor = SelectionColors.handleFor(theme.userBubbleColor),
+                                backgroundColor = SelectionColors.backgroundFor(theme.userBubbleColor),
+                            )
+                        },
+                    ) {
+                        SelectableText(text = text, localize = false, style = theme.userFont.copy(color = theme.userBubbleText))
+                    }
                 }
                 // Un fichier joint n'est pas qu'une image : un PDF, un texte ou une archive se
                 // montrent en pastille, et s'ouvrent au tap (le PDF dans le lecteur de l'app).
