@@ -8,8 +8,10 @@ import com.onyx.app.ui.design.ServerPrice
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -79,7 +81,42 @@ object ModelCatalog {
      */
     private const val MODEL_OPTIONS_RETRY_TIMEOUT_SECONDS = 30L
 
+    /** TTL del caché de opciones por perfil (5 minutos). */
+    internal const val CACHE_TTL_MS = 5 * 60 * 1000L
+
+    private data class CachedOptions(
+        val providers: List<ProviderModels>,
+        val fetchedAtMs: Long,
+    )
+
+    private val modelOptionsCache = java.util.concurrent.ConcurrentHashMap<String, CachedOptions>()
+    private val profilesCache = java.util.concurrent.ConcurrentHashMap<String, Pair<List<ProfileRow>, Long>>()
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    private fun cacheKey(config: ServerConfig, profile: String): String =
+        "${config.apiBaseUrl.trimEnd('/')}|$profile"
+
+    internal fun clearCache() {
+        modelOptionsCache.clear()
+        profilesCache.clear()
+    }
+
+    /** Devuelve el catálogo en caché vigente si existe, sin hacer red. */
+    fun cachedCatalog(config: ServerConfig, nowMs: Long = System.currentTimeMillis()): List<ProfileCatalog> {
+        if (!config.isUsable) return emptyList()
+        val serverKey = config.apiBaseUrl.trimEnd('/')
+        val cachedProfiles = profilesCache[serverKey]
+            ?.takeIf { nowMs - it.second < CACHE_TTL_MS }
+            ?.first
+            ?: return emptyList()
+        val options = cachedProfiles.mapNotNull { row ->
+            val entry = modelOptionsCache[cacheKey(config, row.name)]
+                ?.takeIf { nowMs - it.fetchedAtMs < CACHE_TTL_MS }
+            entry?.let { row.name to it.providers }
+        }.toMap()
+        if (options.isEmpty()) return emptyList()
+        return buildCatalog(cachedProfiles, options)
+    }
 
     /**
      * Les modèles du serveur actif, ou une liste vide quand il ne répond rien d'exploitable.
@@ -175,10 +212,32 @@ object ModelCatalog {
      * Un profil dont la liste ne répond pas n'interrompt rien : il sort en [ProfileState.PARTIAL]
      * (son modèle configuré est connu) ou [ProfileState.UNREACHABLE], et les autres restent entiers.
      */
-    suspend fun fetchAll(config: ServerConfig): List<ProfileCatalog> = withContext(Dispatchers.IO) {
+    suspend fun fetchAll(config: ServerConfig): List<ProfileCatalog> =
+        fetchAllProgressive(config) {}
+
+    /**
+     * Carga progresiva del catálogo: prioriza el perfil activo y emite actualizaciones parciales
+     * vía [onPartial] conforme cada perfil responde, sin bloquear la UI esperando a perfiles lentos.
+     */
+    suspend fun fetchAllProgressive(
+        config: ServerConfig,
+        onPartial: suspend (List<ProfileCatalog>) -> Unit,
+    ): List<ProfileCatalog> = fetchAllProgressiveInternal(
+        config = config,
+        fetchProfileList = { fetchProfiles(config) },
+        fetchProfileOptions = { name, timeout -> fetchModelOptions(config, name, timeout) },
+        onPartial = onPartial,
+    )
+
+    internal suspend fun fetchAllProgressiveInternal(
+        config: ServerConfig,
+        fetchProfileList: suspend () -> List<ProfileRow>,
+        fetchProfileOptions: suspend (String, Long) -> List<ProviderModels>,
+        onPartial: suspend (List<ProfileCatalog>) -> Unit,
+    ): List<ProfileCatalog> = withContext(Dispatchers.IO) {
         if (!config.isUsable) return@withContext emptyList()
 
-        val profiles = runCatching { fetchProfiles(config) }.getOrDefault(emptyList())
+        val profiles = runCatching { fetchProfileList() }.getOrDefault(emptyList())
 
         // Le tableau de bord n'a pas répondu : on retombe sur le serveur actif, avec son seul
         // modèle. Si ce seul modèle est l'alias de la passerelle, il est montré quand même :
@@ -186,49 +245,62 @@ object ModelCatalog {
         if (profiles.isEmpty()) {
             val models = runCatching { fetch(config) }.getOrDefault(emptyList())
             val name = config.effectiveProfile ?: DEFAULT_PROFILE
-            if (models.isEmpty()) {
+            val fallback = if (models.isEmpty()) {
                 val offers = runCatching { fetchGatewayOffers(config, name) }.getOrDefault(emptyList())
                 if (offers.isNotEmpty()) {
-                    return@withContext listOf(
-                        ProfileCatalog(profile = name, models = offers, state = ProfileState.READY),
-                    )
+                    listOf(ProfileCatalog(profile = name, models = offers, state = ProfileState.READY))
+                } else {
+                    if (!config.hasServeCredentials) return@withContext emptyList()
+                    listOf(ProfileCatalog(profile = name, models = models, state = ProfileState.UNREACHABLE))
                 }
+            } else {
+                listOf(ProfileCatalog(profile = name, models = models, state = ProfileState.READY))
             }
-            if (models.isEmpty() && !config.hasServeCredentials) return@withContext emptyList()
-            val state = if (models.isEmpty()) ProfileState.UNREACHABLE else ProfileState.READY
-            return@withContext listOf(ProfileCatalog(profile = name, models = models, state = state))
+            onPartial(fallback)
+            return@withContext fallback
         }
 
-        // Les listes de chaque profil, lues **en parallèle** : six profils ne se paient pas l'un
-        // après l'autre. Une qui échoue (délai, 401, profil sans fournisseur connecté) rend `null`
-        // pour **ce seul** profil.
-        val firstPass: Map<String, List<ProviderModels>?> = coroutineScope {
-            profiles.associate { profile ->
-                profile.name to async {
-                    runCatching { fetchModelOptions(config, profile.name) }.getOrNull()
+        // Perfil en uso primero (ficha #47): ordenar el perfil activo al frente.
+        val effectiveProfile = config.effectiveProfile ?: DEFAULT_PROFILE
+        val idx = profiles.indexOfFirst { it.name == effectiveProfile }
+        val profileOrder = if (idx > 0) {
+            listOf(profiles[idx]) + profiles.filterIndexed { i, _ -> i != idx }
+        } else {
+            profiles
+        }
+
+        val optionsMutex = Mutex()
+        val firstPass = linkedMapOf<String, List<ProviderModels>?>()
+
+        // Lanzamos primero el perfil activo y los demás en paralelo, emitiendo conforme responde cada uno.
+        coroutineScope {
+            profileOrder.forEach { profile ->
+                launch {
+                    val rows = runCatching {
+                        fetchProfileOptions(profile.name, MODEL_OPTIONS_TIMEOUT_SECONDS)
+                    }.getOrNull()
+                    val snapshot = optionsMutex.withLock {
+                        firstPass[profile.name] = rows
+                        buildCatalog(
+                            profiles = profiles,
+                            options = firstPass.mapNotNull { (n, r) -> r?.let { n to it } }.toMap(),
+                        )
+                    }
+                    onPartial(snapshot)
                 }
-            }.mapValues { (_, deferred) -> deferred.await() }
+            }
         }
 
         // **Un seul second essai, séquentiel, pour les profils restés sans rangée utilisable**
-        // (échec, délai dépassé, ou liste vide — le #40(b) : cache froid du serveur, les
-        // fournisseurs « disparaissent » et le profil ne montre que son modèle configuré). Le
-        // premier passage a chauffé le cache ; relire ces seuls profils, l'un après l'autre et
-        // non en une seconde rafale parallèle, les fait réapparaître sans rouvrir la feuille.
         val options = retryMissingOptions(profiles, firstPass) { name ->
-            fetchModelOptions(config, name, MODEL_OPTIONS_RETRY_TIMEOUT_SECONDS)
+            fetchProfileOptions(name, MODEL_OPTIONS_RETRY_TIMEOUT_SECONDS)
         }
 
         val catalogs = buildCatalog(
             profiles = profiles,
             options = options.mapNotNull { (name, rows) -> rows?.let { name to it } }.toMap(),
         )
-        // **Un profil resté vide reçoit l'offre de sa passerelle.** Son tableau de bord n'a
-        // rien publié pour lui (aucun fournisseur connecté, aucune option), mais sa route
-        // `/p/<profil>/v1/models` sert au moins l'alias — le modèle que le chat lui demande
-        // déjà. Le montrer vaut mieux qu'une feuille qui déclare « aucun modèle » sous un
-        // bot qui répond.
-        catalogs.map { entry ->
+        val finalCatalog = catalogs.map { entry ->
             if (entry.models.isNotEmpty()) {
                 entry
             } else {
@@ -241,13 +313,26 @@ object ModelCatalog {
                 }
             }
         }
+        onPartial(finalCatalog)
+        finalCatalog
     }
 
     /** `GET api/profiles` : le registre des profils du tableau de bord. Vide s'il n'est pas joignable. */
-    suspend fun fetchProfiles(config: ServerConfig): List<ProfileRow> {
+    suspend fun fetchProfiles(
+        config: ServerConfig,
+        nowMs: Long = System.currentTimeMillis(),
+    ): List<ProfileRow> {
         if (!config.hasServeCredentials) return emptyList()
+        val serverKey = config.apiBaseUrl.trimEnd('/')
+        profilesCache[serverKey]
+            ?.takeIf { nowMs - it.second < CACHE_TTL_MS }
+            ?.let { return it.first }
         val payload = ServeClient(config).request(PROFILES_ROUTE)
-        return parseProfiles(payload.toString())
+        val parsed = parseProfiles(payload.toString())
+        if (parsed.isNotEmpty()) {
+            profilesCache[serverKey] = parsed to nowMs
+        }
+        return parsed
     }
 
     /**
@@ -258,14 +343,23 @@ object ModelCatalog {
         config: ServerConfig,
         profile: String,
         timeoutSeconds: Long = MODEL_OPTIONS_TIMEOUT_SECONDS,
+        nowMs: Long = System.currentTimeMillis(),
     ): List<ProviderModels> {
         if (!config.hasServeCredentials) return emptyList()
+        val key = cacheKey(config, profile)
+        modelOptionsCache[key]
+            ?.takeIf { nowMs - it.fetchedAtMs < CACHE_TTL_MS }
+            ?.let { return it.providers }
         val payload = ServeClient(config).request(
             path = MODEL_OPTIONS_ROUTE,
             query = mapOf("profile" to profile),
             timeoutSeconds = timeoutSeconds,
         )
-        return parseModelOptions(payload.toString())
+        val result = parseModelOptions(payload.toString())
+        if (result.isNotEmpty()) {
+            modelOptionsCache[key] = CachedOptions(result, nowMs)
+        }
+        return result
     }
 
     /** Vrai si une liste d'options porte au moins un modèle utilisable. */

@@ -1128,11 +1128,26 @@ fun OnyxApp() {
         // montre ainsi tous les profils, pas le seul alias de la passerelle.
         LaunchedEffect(showModelSheet, roomModelBot, editorModelSheet, state.server.id) {
             if (!showModelSheet && roomModelBot == null && !editorModelSheet) return@LaunchedEffect
-            modelChoicesLoading = true
-            val catalog = runCatching { com.onyx.app.data.net.ModelCatalog.fetchAll(state.server) }
-                .getOrDefault(emptyList())
-            modelChoices = catalog.flatMap { it.models }
-            modelProfiles = catalog.map { com.onyx.app.ui.design.ProfileView(it.profile, it.state) }
+            val cached = com.onyx.app.data.net.ModelCatalog.cachedCatalog(state.server)
+            if (cached.isNotEmpty()) {
+                modelChoices = cached.flatMap { it.models }
+                modelProfiles = cached.map { com.onyx.app.ui.design.ProfileView(it.profile, it.state) }
+                modelChoicesLoading = false
+            } else {
+                modelChoicesLoading = true
+            }
+            val active = state.server.effectiveProfile ?: com.onyx.app.data.net.ModelCatalog.DEFAULT_PROFILE
+            runCatching {
+                com.onyx.app.data.net.ModelCatalog.fetchAllProgressive(state.server) { catalog ->
+                    modelChoices = catalog.flatMap { it.models }
+                    modelProfiles = catalog.map { com.onyx.app.ui.design.ProfileView(it.profile, it.state) }
+                    if (catalog.any { it.profile == active && it.models.isNotEmpty() } ||
+                        catalog.any { it.state == com.onyx.app.ui.design.ProfileState.READY }
+                    ) {
+                        modelChoicesLoading = false
+                    }
+                }
+            }
             modelChoicesLoading = false
         }
         var photoSet by remember { mutableStateOf<List<com.onyx.app.data.model.Attachment>>(emptyList()) }
