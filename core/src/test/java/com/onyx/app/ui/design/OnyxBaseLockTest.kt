@@ -509,6 +509,7 @@ class OnyxBaseLockTest {
                 "app/src/main/java/com/onyx/app/ui/chat/TranscriptExport.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/VideoPlayerScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/ApprovalCard.kt",
+                "app/src/main/java/com/onyx/app/ui/chat/components/SessionAskCard.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/CookingScreen.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/BranchFromHereAlert.kt",
                 "app/src/main/java/com/onyx/app/ui/chat/components/ChatActionSheet.kt",

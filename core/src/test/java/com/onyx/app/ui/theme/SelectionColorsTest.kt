@@ -65,24 +65,6 @@ class SelectionColorsTest {
     }
 
     @Test
-    fun `el fondo global contrasta con las superficies planas de su modo`() {
-        for ((name, fill) in lightSurfaces) {
-            val shown = SelectionColors.compositeOver(SelectionColors.globalFor(dark = false), fill)
-            assertTrue(
-                "global claro sobre $name: contraste ${SelectionColors.contrastRatio(shown, fill)} < 1.9",
-                SelectionColors.contrastRatio(shown, fill) >= 1.9f,
-            )
-        }
-        for ((name, fill) in darkSurfaces) {
-            val shown = SelectionColors.compositeOver(SelectionColors.globalFor(dark = true), fill)
-            assertTrue(
-                "global oscuro sobre $name: contraste ${SelectionColors.contrastRatio(shown, fill)} < 1.9",
-                SelectionColors.contrastRatio(shown, fill) >= 1.9f,
-            )
-        }
-    }
-
-    @Test
     fun `el fondo de seleccion nunca deriva del acento (es neutro)`() {
         for ((_, fill) in ownBubbleFills) {
             val bg = SelectionColors.backgroundFor(fill)

@@ -14,11 +14,12 @@ import androidx.compose.ui.graphics.Color
  * en la burbuja propia de las siete paletas que la app trae, en claro y en oscuro —
  * lo fija `SelectionColorsTest`, que recorre esas paletas.
  *
- * Dos niveles, como dos superficies hay:
- *  - [globalFor]: el fondo por defecto de la app (superficies planas, respuestas
- *    planas, campos): se decide por el modo, porque ahí el fondo es la página.
- *  - [backgroundFor]: el fondo dentro de una burbuja de relleno conocido (la propia
- *    y la ajena): se decide por el relleno, porque ahí el fondo es la burbuja.
+ * El fondo **global** del tema sigue siendo el acento (regla de la casa, fijada
+ * por `ComposerFieldWhiteBandTest`: la selección del tema sigue al acento y nunca
+ * es blanca — el campo de escritura la reposa además localmente). Donde el acento
+ * se vuelve ilegible es **dentro de la burbuja propia**, y ahí —como hace el campo
+ * con la suya— la selección se reposa localmente: eso es [backgroundFor], que la
+ * burbuja aplica sobre su propio relleno.
  */
 object SelectionColors {
 
@@ -42,10 +43,6 @@ object SelectionColors {
     /** El asa de selección acorde con [backgroundFor]: el mismo color, sólido. */
     fun handleFor(fill: Color): Color =
         if (relativeLuminance(fill) < LUMINANCE_THRESHOLD) Color.White else Color.Black
-
-    /** Fondo de selección por defecto (superficies planas), según el modo. */
-    fun globalFor(dark: Boolean): Color =
-        if (dark) Color.White.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.32f)
 
     /** Composición fuente-sobre de [overlay] sobre un [fill] opaco. */
     fun compositeOver(overlay: Color, fill: Color): Color {

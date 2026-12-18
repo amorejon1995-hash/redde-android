@@ -70,15 +70,15 @@ fun OnyxAppTheme(
     // Les poignées et le surlignage d'une sélection prennent la couleur du thème, comme le reste de
     // l'habillage : c'est le seul endroit où les couleurs de sélection sont posées, si bien que le
     // fil, le terminal et les écrans de texte copiable sont d'accord entre eux.
-    val selection = remember(resolved.dark) {
-        // #46: el fondo global es el de las superficies planas, decidido por el modo
-        // (SelectionColors.globalFor). Dentro de la burbuja propia manda el fondo
-        // calculado sobre su relleno (SelectionColors.backgroundFor, en UserBubble).
-        // El acento queda prohibido como fondo de selección: sobre la burbuja propia,
-        // que es del color de acento, el resaltado se fundía y no se leía.
+    val selection = remember(resolved.accent) {
+        // La selección del tema sigue al acento (regla de la casa, fijada por
+        // ComposerFieldWhiteBandTest). #46: dentro de la burbuja propia —que ES
+        // del color de acento— este fondo se fundía con el relleno; la burbuja
+        // reposa la selección localmente sobre su relleno (SelectionColors en
+        // UserBubble), como el campo de escritura reposa la suya.
         TextSelectionColors(
             handleColor = resolved.accent,
-            backgroundColor = SelectionColors.globalFor(resolved.dark),
+            backgroundColor = resolved.accent.copy(alpha = 0.45f),
         )
     }
 
