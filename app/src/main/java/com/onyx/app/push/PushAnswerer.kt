@@ -79,6 +79,44 @@ object WaitingFinder {
         return Waiting.None
     }
 
+    /**
+     * Localiza la espera viva por su `requestId` / `prompt_id` (Ficha #50): las tarjetas en la
+     * app leen `pending.py`, que recorta `text` a 300 caracteres, así que el digest del texto
+     * recortado nunca coincide con el comando completo en comandos >300 chars; el `id` sí es exacto.
+     */
+    fun findApprovalById(resume: JsonObject, requestId: String): Waiting {
+        if (requestId.isBlank()) return Waiting.None
+        val runtime = resume.str("session_id")
+        val approvalPrompts = resume.arr("prompts").filter { it.str("kind") == "approval" }
+        if (approvalPrompts.isNotEmpty()) {
+            val match = approvalPrompts.firstOrNull { prompt ->
+                prompt.str("prompt_id") == requestId || prompt.str("request_id") == requestId
+            } ?: return Waiting.Other("command")
+            return Waiting.ApprovalCanonical(
+                runtimeId = runtime,
+                promptId = match.str("prompt_id").ifEmpty { match.str("request_id") },
+                generation = match.long("execution_generation") ?: 0,
+                choices = choicesOf(match),
+            )
+        }
+        val approvalOpens = resume.arr("open_requests").filter { it.str("method") == "approval" }
+        if (approvalOpens.isNotEmpty()) {
+            val match = approvalOpens.firstOrNull { open ->
+                val params = open["params"] as? JsonObject ?: JsonObject(emptyMap())
+                open.str("id") == requestId ||
+                    params.str("request_id") == requestId ||
+                    params.str("prompt_id") == requestId
+            } ?: return Waiting.Other("command")
+            return Waiting.Unanswerable
+        }
+        val pending = resume["pending_approval"] as? JsonObject
+        if (pending != null && pending.str("request_id").isNotEmpty()) {
+            if (pending.str("request_id") != requestId) return Waiting.Other("command")
+            return Waiting.ApprovalLegacy(runtime, pending.str("request_id"), choicesOf(pending))
+        }
+        return Waiting.None
+    }
+
     fun findQuestion(resume: JsonObject, digest: String): Waiting {
         val runtime = resume.str("session_id")
         val prompts = resume.arr("prompts")
@@ -144,43 +182,72 @@ class PushAnswerer(private val server: ServerConfig) {
         val rpc = ServeRpc(server)
         return try {
             val resume = resume(rpc, stored)
-            when (val waiting = WaitingFinder.findApproval(resume, digest)) {
-                is Waiting.ApprovalCanonical -> {
-                    val pair = WaitingFinder.yesNo(waiting.choices)
-                    val choice = if (approve) pair?.first ?: "once" else pair?.second ?: "deny"
-                    rpc.call(
-                        "approval.respond",
-                        buildJsonObject {
-                            put("session_id", waiting.runtimeId)
-                            put("prompt_id", waiting.promptId)
-                            put("execution_generation", waiting.generation)
-                            put("choice", choice)
-                        },
-                        timeoutMillis = 30_000,
-                    )
-                    AnswerResult.ANSWERED
-                }
-                is Waiting.ApprovalLegacy -> {
-                    val pair = WaitingFinder.yesNo(waiting.choices)
-                    val choice = if (approve) pair?.first ?: "once" else pair?.second ?: "deny"
-                    rpc.call(
-                        "approval.respond",
-                        buildJsonObject {
-                            put("session_id", waiting.runtimeId)
-                            put("request_id", waiting.requestId)
-                            put("choice", choice)
-                        },
-                        timeoutMillis = 30_000,
-                    )
-                    AnswerResult.ANSWERED
-                }
-                is Waiting.Other -> AnswerResult.ANOTHER
-                else -> AnswerResult.NOTHING_WAITING
-            }
+            respondApproval(rpc, WaitingFinder.findApproval(resume, digest), approve)
         } catch (error: Exception) {
             AnswerResult.FAILED
         } finally {
             rpc.close()
+        }
+    }
+
+    /**
+     * Responde una aprobación por su `requestId` (Ficha #50), con fallback al digest si un plugin
+     * antiguo no incluyó `id`.
+     */
+    suspend fun answerApprovalById(
+        stored: String,
+        requestId: String,
+        approve: Boolean,
+        fallbackDigest: String? = null,
+    ): AnswerResult {
+        if (requestId.isBlank() && fallbackDigest != null) {
+            return answerApproval(stored, fallbackDigest, approve)
+        }
+        val rpc = ServeRpc(server)
+        return try {
+            val resume = resume(rpc, stored)
+            val waiting = WaitingFinder.findApprovalById(resume, requestId)
+            respondApproval(rpc, waiting, approve)
+        } catch (error: Exception) {
+            AnswerResult.FAILED
+        } finally {
+            rpc.close()
+        }
+    }
+
+    private suspend fun respondApproval(rpc: ServeRpc, waiting: Waiting, approve: Boolean): AnswerResult {
+        return when (waiting) {
+            is Waiting.ApprovalCanonical -> {
+                val pair = WaitingFinder.yesNo(waiting.choices)
+                val choice = if (approve) pair?.first ?: "once" else pair?.second ?: "deny"
+                rpc.call(
+                    "approval.respond",
+                    buildJsonObject {
+                        put("session_id", waiting.runtimeId)
+                        put("prompt_id", waiting.promptId)
+                        put("execution_generation", waiting.generation)
+                        put("choice", choice)
+                    },
+                    timeoutMillis = 30_000,
+                )
+                AnswerResult.ANSWERED
+            }
+            is Waiting.ApprovalLegacy -> {
+                val pair = WaitingFinder.yesNo(waiting.choices)
+                val choice = if (approve) pair?.first ?: "once" else pair?.second ?: "deny"
+                rpc.call(
+                    "approval.respond",
+                    buildJsonObject {
+                        put("session_id", waiting.runtimeId)
+                        put("request_id", waiting.requestId)
+                        put("choice", choice)
+                    },
+                    timeoutMillis = 30_000,
+                )
+                AnswerResult.ANSWERED
+            }
+            is Waiting.Other -> AnswerResult.ANOTHER
+            else -> AnswerResult.NOTHING_WAITING
         }
     }
 

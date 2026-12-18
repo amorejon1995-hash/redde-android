@@ -129,9 +129,14 @@ class ChatViewModel(
     private val askDispatch: suspend (ServerConfig, String) -> PluginReply = { cfg, arg ->
         PluginCommands(cfg).dispatchAuto(arg)
     },
-    /** #45: la respuesta de una aprobación por el camino de las notificaciones, inyectable para tests. */
+    /** #45 / #50: la respuesta de una aprobación por id de espera (con fallback a digest), inyectable para tests. */
     private val askAnswerer: suspend (ServerConfig, Waiting.Ask, Boolean) -> AnswerResult = { cfg, ask, approve ->
-        PushAnswerer(cfg).answerApproval(ask.session, PushCrypto.digestOf(ask.text), approve)
+        PushAnswerer(cfg).answerApprovalById(
+            stored = ask.session,
+            requestId = ask.requestId,
+            approve = approve,
+            fallbackDigest = PushCrypto.digestOf(ask.text),
+        )
     },
 ) : AndroidViewModel(application) {
 

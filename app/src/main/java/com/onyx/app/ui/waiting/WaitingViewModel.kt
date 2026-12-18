@@ -36,7 +36,12 @@ class WaitingViewModel(
      * the session still waits on, and answers only that. Injectable for tests.
      */
     private val answerer: suspend (Waiting.Ask, Boolean) -> AnswerResult = { ask, approve ->
-        PushAnswerer(config).answerApproval(ask.session, PushCrypto.digestOf(ask.text), approve)
+        PushAnswerer(config).answerApprovalById(
+            stored = ask.session,
+            requestId = ask.requestId,
+            approve = approve,
+            fallbackDigest = PushCrypto.digestOf(ask.text),
+        )
     },
 ) : ViewModel() {
 
