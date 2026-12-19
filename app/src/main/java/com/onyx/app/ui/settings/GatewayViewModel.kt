@@ -62,7 +62,6 @@ class GatewayViewModel(private val config: ServerConfig) : ViewModel() {
                 val servers = runCatching { gateway.mcpServers() }.getOrDefault(emptyList())
                 val updateResult = runCatching { gateway.checkUpdate() }
                 val updateError = updateResult.exceptionOrNull()
-                val updateSupported = !(updateError is TransportError.Http && updateError.status == 404)
                 val update = updateResult.getOrNull()
                 _state.update {
                     it.copy(
@@ -70,7 +69,7 @@ class GatewayViewModel(private val config: ServerConfig) : ViewModel() {
                         status = status,
                         servers = servers,
                         update = update?.takeIf { info -> info.available },
-                        canUpdate = updateSupported,
+                        canUpdate = true,
                     )
                 }
             } catch (error: CancellationException) {
